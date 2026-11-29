@@ -22,6 +22,10 @@ import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv,
 import { rxPanel, rxLine } from './rx-ui';
 import { rxOlderThanYear, rxIsEmpty, type Rx } from './rx';
 import { encodeResult, decodeResult, waLink, followUpDays, addDays, icsEvent } from './report';
+import { recordCheck, findByName } from './history';
+import { trendBlock, trendText, simExtras, clinicBox } from './extras';
+import { followUpCard, followUpDue, setFollowUp, followCounts, isReferred } from './followup';
+import { slipElement, mountSlip, unmountSlip } from './slip';
 
 const root = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -34,6 +38,8 @@ const sampleLang = (LANGS.find((l) => l.code === params.get('lang'))?.code ?? 'e
 /** Finest line the scripted Amma sees, per test step (index into the staircase lines; N8 for the reading check). */
 const SAMPLE_SEES: Record<string, number> = { 'eye-right': lineIndex('6/9'), 'eye-left': lineIndex('6/18'), 'pinhole-left': lineIndex('6/9'), near: NEAR_SIZES.indexOf(8) };
 const samplePause = (ms: number) => (FAST ? 40 : ms);
+
+type FuTx = (key: string, vars?: Record<string, string | number>) => string;
 
 interface Ctx {
   lang: Lang;
@@ -123,9 +129,36 @@ function home() {
             return h('a', { class: `person ${light}`, href: `#/result/${p.id}`, 'data-testid': 'person' }, h('span', { class: 'dot' }), h('span', {}, p.name));
           }),
         ),
+      peopleExtras(people, s.passLine),
       disclaimer(),
     ),
   );
+}
+
+/** Under the person pills: the trend since last time, and the "Did they see an eye doctor?" card once a day or more has passed. */
+function peopleExtras(people: Person[], passLine: string) {
+  const items = people
+    .map((p) => {
+      const light = personLight(p, passLine);
+      const lines = trendText(p, tx as FuTx, langInfo(lang()).bcp47);
+      const due = followUpDue(p, light);
+      if (!lines.length && !due) return null;
+      return h(
+        'div',
+        { class: 'person-extra', 'data-testid': 'person-extra' },
+        h('strong', {}, p.name),
+        ...lines.map((l) => h('p', { class: 'hint', 'data-testid': 'person-trend' }, l)),
+        due &&
+          followUpCard(p, {
+            tx: tx as FuTx,
+            onSave: (fu) => setFollowUp(p.id, fu),
+            onRemind: () => remindDownload(p, addDays(p.at ? new Date(p.at) : new Date(), followUpDays(light, urgent(p)))),
+            onSlip: () => (location.hash = `#/result/${p.id}/slip`),
+          }),
+      );
+    })
+    .filter((x): x is HTMLDivElement => !!x);
+  return items.length > 0 && h('section', { class: 'people-extras' }, ...items);
 }
 
 function eyeMark() {
@@ -158,7 +191,7 @@ async function runCheck(sample = false) {
     setLangAttr();
     showSampleBanner();
   }
-  const keep = (p: Person) => sampling || savePerson(p); // the sample person is never stored
+  const keep = (p: Person) => sampling || recordCheck(p); // the sample person is never stored
   const ctx: Ctx = { lang: lang(), signal: flow.signal };
   let release: (() => void) | null = null;
   try {
@@ -262,7 +295,7 @@ function whoScreen(ctx: Ctx): Promise<Person> {
   name.select();
   if (sampling) (name.value = 'Amma'), (age.value = '54');
   return clicked(next, ctx.signal).then(() => ({
-    id: newId(),
+    id: (sampling ? undefined : findByName(name.value)?.id) ?? newId(), // same name = same person: the new check joins their history
     name: name.value.trim() || `${tx('who.name')} ${n}`,
     age: age.value ? Number(age.value) : null,
     at: new Date().toISOString(),
@@ -804,7 +837,9 @@ async function duoQ(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm
 function resultScreen(id: string) {
   const p = getPeople().find((x) => x.id === id);
   if (!p) return home();
+  const wantSlip = location.hash.endsWith('/slip'); // from the home follow-up card
   renderResult(p, false, `result/${id}`);
+  if (wantSlip) setTimeout(() => window.print(), 50);
 }
 
 function sharedScreen(code: string) {
@@ -848,7 +883,16 @@ function simulatePanel(p: Person, passLine: string) {
         h('p', { class: 'sr-only' }, tx('sim.colourAlt')),
         h('div', { class: 'sim-row', 'aria-hidden': 'true' }, colourPane(tx('sim.colourNormal'), false, 'sim-colour-normal'), colourPane(tx('sim.colourRg'), true, 'sim-colour-rg')),
       ),
+    ...simExtras(p, passLine, tested, tx as FuTx),
     h('p', { class: 'hint' }, tx('sim.foot')),
+  );
+}
+
+function remindDownload(p: Person, due: Date) {
+  download(
+    `eye-recheck-${due.toISOString().slice(0, 10)}.ics`,
+    icsEvent({ uid: `${p.id}-${due.toISOString().slice(0, 10)}@eye-check`, date: due, title: tx('share.icsTitle', { name: p.name }), note: tx('share.icsNote') }),
+    'text/calendar',
   );
 }
 
@@ -923,12 +967,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
     }
   };
   // The calendar entry carries the name and date only, never the result.
-  const remind = () =>
-    download(
-      `eye-recheck-${due.toISOString().slice(0, 10)}.ics`,
-      icsEvent({ uid: `${p.id}-${due.toISOString().slice(0, 10)}@eye-check`, date: due, title: tx('share.icsTitle', { name: p.name }), note: tx('share.icsNote') }),
-      'text/calendar',
-    );
+  const remind = () => remindDownload(p, due);
   const shareBox = h(
     'section',
     { class: 'share', 'data-testid': 'share' },
@@ -968,6 +1007,32 @@ function renderResult(p: Person, shared: boolean, step: string) {
     );
   };
   if (!shared) showRx();
+  // Referral slip (print / save as PDF), follow-up and the person's history: this phone only, never on a shared result or the sample.
+  const local = !shared && !sampling;
+  const slipBtn =
+    light !== 'green' &&
+    h('button', { class: 'secondary', type: 'button', 'data-testid': 'slip-print', onclick: () => window.print() }, tx('slip.button'));
+  if (local || shared) {
+    mountSlip(
+      slipElement(p, {
+        tx: tx as FuTx,
+        txEn: (k, v) => t(k as CopyKey, 'en', v),
+        lang: lang(),
+        passLine,
+        light,
+        headKey: head[light][0],
+        nextKey: head[light][1],
+        showWhere: light !== 'green',
+        appLink: `${location.origin}${location.pathname}`,
+        dateText: (p.at ? new Date(p.at) : new Date()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+        brand: BRAND,
+      }),
+    );
+  }
+  const fuCard =
+    local && isReferred(light)
+      ? followUpCard(p, { tx: tx as FuTx, onSave: (fu) => setFollowUp(p.id, fu), onRemind: days > 0 ? remind : undefined, onSlip: () => window.print() })
+      : null;
   screen(
     step,
     h(
@@ -980,13 +1045,17 @@ function renderResult(p: Person, shared: boolean, step: string) {
       h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
       h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
       nearRow,
+      local && trendBlock(p, light, tx as FuTx, langInfo(lang()).bcp47),
       !shared && !sampling && rxBox,
       simulatePanel(p, passLine),
       notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
       light !== 'green' && h('p', { class: 'where' }, tx('res.where')),
       child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
       days > 0 && h('p', { class: 'recheck', 'data-testid': 'recheck' }, tx('res.recheck', { date: dateText })),
+      fuCard,
+      slipBtn,
       shareBox,
+      local && clinicBox(p, tx as FuTx, download),
       shared
         ? h('button', { class: 'primary', 'data-testid': 'save-shared', onclick: saveShared }, tx('res.save'))
         : h('button', { class: 'primary', 'data-testid': 'another', onclick: () => ((location.hash = '#/check'), undefined) }, tx('res.another')),
@@ -1117,6 +1186,19 @@ async function runScreener() {
   }
 }
 
+/** Roster cell for a referred child: went / booked / not yet, saved on the phone. (Peek: follow-up lifts attendance, see followup.ts.) */
+function followCell(s: Session, p: Screened) {
+  if (!refer(p)) return h('td', {});
+  const opts = [['went', 'fu.went'], ['booked', 'fu.booked'], ['not-yet', 'fu.notYet']] as const;
+  return h(
+    'td',
+    { class: 'fu-cell' },
+    ...opts.map(([v, key]) =>
+      h('button', { type: 'button', class: `chip${p.followUp === v ? ' on' : ''}`, 'aria-pressed': String(p.followUp === v), 'data-testid': `scr-fu-${v}`, onclick: () => ((p.followUp = v), saveSession(s), sessionScreen(s.id)) }, tx(key)),
+    ),
+  );
+}
+
 function sessionScreen(id: string) {
   flow?.abort();
   setLangAttr();
@@ -1136,11 +1218,12 @@ function sessionScreen(id: string) {
       h('h1', { tabindex: -1 }, s.group),
       h('p', { class: 'hint' }, `${s.passLine} · ${acuityAlt(s.passLine)} · ${s.distanceMm / 1000} m · ${new Date(s.at).toLocaleDateString(langInfo(lang()).bcp47)}`),
       h('section', { class: `light ${sum.referred ? 'amber' : 'green'}`, 'data-testid': 'scr-summary' }, h('p', { class: 'light-head' }, tx('scr.summary', sum))),
+      sum.referred > 0 && h('p', { class: 'hint', 'data-testid': 'scr-follow' }, tx('fu.sumLine', followCounts(s))),
       h(
         'table',
         { class: 'roster', 'data-testid': 'roster' },
-        h('thead', {}, h('tr', {}, h('th', {}, tx('who.name')), h('th', {}, tx('eye.right')), h('th', {}, tx('eye.left')))),
-        h('tbody', {}, ...rows.map((p) => h('tr', { class: refer(p) ? 'refer' : '', 'data-testid': 'roster-row' }, h('td', {}, p.name), cell(p.right), cell(p.left)))),
+        h('thead', {}, h('tr', {}, h('th', {}, tx('who.name')), h('th', {}, tx('eye.right')), h('th', {}, tx('eye.left')), sum.referred > 0 && h('th', {}, tx('fu.rowQ')))),
+        h('tbody', {}, ...rows.map((p) => h('tr', { class: refer(p) ? 'refer' : '', 'data-testid': 'roster-row' }, h('td', {}, p.name), cell(p.right), cell(p.left), sum.referred > 0 && followCell(s, p)))),
       ),
       sum.referred > 0 && h('p', { class: 'where' }, tx('scr.referNote')),
       h('button', { class: 'secondary', 'data-testid': 'scr-csv', onclick: () => download(`${s.group.replace(/[^\p{L}\p{N}]+/gu, '-')}-${s.at.slice(0, 10)}.csv`, sessionCsv(s, labels), 'text/csv') }, tx('scr.csv')),
@@ -1152,6 +1235,7 @@ function sessionScreen(id: string) {
 // ---------- Router ----------
 
 function route() {
+  unmountSlip();
   sampling = false;
   document.body.classList.remove('sampling');
   document.getElementById('sample-banner')?.remove();

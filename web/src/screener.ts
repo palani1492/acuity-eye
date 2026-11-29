@@ -25,6 +25,8 @@ export interface Screened {
   /** true = passed the line in that eye, false = refer, null = not tested. */
   right: boolean | null;
   left: boolean | null;
+  /** Did the referred person see an eye doctor? Set later by the screener (see followup.ts). */
+  followUp?: 'went' | 'not-yet' | 'booked';
 }
 
 export interface Session {
