@@ -1,0 +1,23 @@
+# Safety
+
+This is a screening tool, not a prescription and not a diagnosis. Every result screen says **"Screening only. Not a prescription."**
+
+## Rules built into the app
+1. **Red flags beat the vision result.** Five yes/no questions come before the extra checks: sudden loss of sight, a curtain or shadow over sight, a painful red eye, an eye injury, and diabetes. Any of the first four shows **"Go to an eye hospital today"** in red, whatever the acuity. It says to call 108 only if the person cannot get there. The app never dials a number. Diabetes adds a yearly retina-check note. (`web/src/verdict.ts`, `urgent()`)
+2. **No false "you're fine".** Pass is 6/12 in *each* eye (WHO 2023). The simulated-patient gate fails the build if a truly 6/18-or-worse eye passes more than 0.5% of the time (now 0.11%). (`eval/run.ts`)
+3. **Unheard is never wrong.** If speech is unclear, the app asks again, up to 2 times, then shows tap arrows. Only a recognised direction or "can't see" is scored. A confident wrong answer cannot lower or raise a score without being heard as a word.
+4. **Pinhole tells glasses from disease.** If a weak eye does not improve with the pinhole, the result is red: see an eye doctor within a week. It does not say "you need glasses".
+5. **Reading glasses are a suggestion to try, not a prescription.** The power by age is a common optometry rule of thumb and is shown only for ages 40 and over. Under 40, it says see an optometrist.
+6. **Extra checks are hints.** The colour plates, Amsler grid and line clock add a note for the optometrist. They never turn a refer into a pass.
+7. **Children** are tested by a teacher or health worker in screener mode. The child points and the adult answers.
+
+## Privacy
+- Results are kept on the phone (localStorage). No account, no server database.
+- The family share link carries the result in the URL `#fragment`, which browsers do not send to the server.
+- The calendar reminder (.ics) has no health detail, only "eye re-check".
+- Voice: on the live site the browser's own recogniser is used (in Chrome it runs on Google's servers). With a Sarvam key on the server, short audio clips go to Sarvam for speech-to-text and are not stored by the app. The offline own-voice matcher runs entirely on the phone.
+
+## Limits we state openly
+- All accuracy numbers so far are synthetic. The real-people check is `docs/VALIDATION-PLAN.md`.
+- Phone screens, room light and distance vary. The card match fixes screen size; distance relies on a tape, tiles or arm spans.
+- It does not test for glaucoma, retinal detachment, squint or eye pressure. The red-flag questions route those symptoms to a hospital.
