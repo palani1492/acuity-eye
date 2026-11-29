@@ -209,7 +209,8 @@ export class Listener {
       const now = performance.now();
       this.opts.onLevel?.(Math.min(1, rms * 7));
       // Far-field: a voice from 3 m is often only 2-3x the room noise, so the gate sits lower than for a held phone.
-      const threshold = Math.max(0.007, floor * 2.4);
+      // Far speech (3 m, noise-suppressed) can sit only a few thousandths above the floor; 0.007 / 2.4x missed it at -26 dB.
+      const threshold = Math.max(0.004, floor * 1.6);
       if (rms > threshold) {
         voicedMs += 50;
         lastVoice = now;

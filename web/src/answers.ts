@@ -22,7 +22,7 @@ const EN: Table = {
     left: ['left'],
     right: ['right', 'write', 'rite'],
   },
-  cantsee: ["can't see", 'cant see', 'cannot see', "don't know", 'dont know', 'not sure', 'nothing', 'no idea', 'pass', 'not clear', 'blurry'],
+  cantsee: ["can't see", 'cant see', 'cannot see', "don't know", 'dont know', 'not sure', 'nothing', 'no idea', 'pass', 'not clear', 'blurry', 'kansi', 'kandsi', 'cansee'],
   no: ['no', 'not', 'sorry', 'wait', 'nope', 'wrong', 'actually'],
 };
 

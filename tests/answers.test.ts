@@ -37,6 +37,8 @@ describe('parseAnswer', () => {
   it("can't see wins, even with नहीं inside it", () => {
     expect(ans('नहीं दिख रहा', 'hi')).toBe('cantsee');
     expect(ans("I can't see it", 'en')).toBe('cantsee');
+    expect(ans('Kansi', 'en')).toBe('cantsee'); // how Sarvam writes a far "can't see" (voice eval, 30 Nov)
+    expect(ans('Kandsi.', 'en')).toBe('cantsee');
     expect(ans('ஒன்னும் தெரியல', 'ta')).toBe('cantsee');
   });
   it('unclear is never a guess', () => {

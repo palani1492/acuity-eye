@@ -55,7 +55,7 @@ export class VoiceInput<T> {
     private parse: (alts: string[], lang: Lang) => T | null,
     private h: VoiceHandlers<T>,
   ) {
-    this.l = new Listener(lang, { serverStt, maxWaitMs: 6000, endSilenceMs: 340, minSpeechMs: 120, onState: h.onState });
+    this.l = new Listener(lang, { serverStt, maxWaitMs: 6000, endSilenceMs: 260, minSpeechMs: 100, onState: h.onState });
   }
   get supported() {
     return this.l.supported;
