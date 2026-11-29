@@ -24,7 +24,7 @@ export function trendText(p: Person, tx: Tx, bcp47: string): string[] {
  * "Since last time": a sentence and a small sparkline per eye, the distance note, and the 2-line-drop flag.
  * The flag is amber at most and is plain text (not a new light) when the result is already red, so it never overrides a red flag.
  */
-export function trendBlock(p: Person, light: string, tx: Tx, bcp47: string): HTMLElement | null {
+export function trendBlock(p: Person, light: string, tx: Tx, bcp47: string, refers = true): HTMLElement | null {
   const t = personTrend(p);
   if (!t) return null;
   const hist = historyOf(p);
@@ -41,7 +41,7 @@ export function trendBlock(p: Person, light: string, tx: Tx, bcp47: string): HTM
     h('h2', {}, tx('hist.title')),
     ...eyes,
     t.distance && h('p', { class: 'hint', 'data-testid': 'trend-distance' }, tx('hist.distance', { from: t.distance.from / 1000, to: t.distance.to / 1000 })),
-    t.worse2 && h('p', { class: `trend-flag${light === 'red' ? ' plain' : ''}`, 'data-testid': 'trend-flag', role: 'status' }, tx('hist.flag')),
+    t.worse2 && refers && h('p', { class: `trend-flag${light === 'red' ? ' plain' : ''}`, 'data-testid': 'trend-flag', role: 'status' }, tx('hist.flag')),
   );
 }
 

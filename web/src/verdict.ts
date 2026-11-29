@@ -22,11 +22,39 @@ export function pinholeHelps(e: EyeResult): boolean {
  * 6/60 E is red unless the pinhole brought it up: that is the WHO blindness range. Never green with an eye untested.
  */
 export function verdict(p: Pick<Person, 'right' | 'left'>, passLine: string): Light {
+  const v = chartVerdict(p, passLine);
+  return v === 'green' && borderlineEyes(p).length ? 'amber' : v;
+}
+
+/** Eyes whose result was too close to call (borderline.ts). Never softens a red or amber; it only keeps a pass from showing green. */
+export function borderlineEyes(p: Pick<Person, 'right' | 'left'>): ('right' | 'left')[] {
+  return (['right', 'left'] as const).filter((k) => p[k]?.borderline);
+}
+
+/** True when the chart alone says green but an eye is borderline: the "check this eye again" state. */
+export function onlyBorderline(p: Pick<Person, 'right' | 'left'>, passLine: string): boolean {
+  return chartVerdict(p, passLine) === 'green' && borderlineEyes(p).length > 0;
+}
+
+function chartVerdict(p: Pick<Person, 'right' | 'left'>, passLine: string): Light {
   const eyes = [p.right, p.left];
   const failing = eyes.filter((e): e is EyeResult => !!e && !eyePasses(e, passLine));
   if (failing.some((e) => (e.pinhole ? !pinholeHelps(e) : e.line === null))) return 'red';
   if (failing.length || eyes.some((e) => !e)) return 'amber';
   return 'green';
+}
+
+/**
+ * Does this result send the person to an eye doctor? Red and real amber do. Two ambers do not: "borderline, check this
+ * eye again" (a re-check comes first) and the preview-chart cap, where green is shown as amber "for information"
+ * (optotypes.ts capLight). Both say amber but must not get referral framing: the "Did you go?" card, the referral
+ * slip, the class went/booked counts or a "see a doctor" trend flag. A grid or dial worry still counts.
+ */
+export function needsDoctor(p: Person, passLine: string): boolean {
+  const light = personLight(p, passLine);
+  if (light !== 'amber') return light === 'red';
+  const gridWorry = !!(p.amsler?.right || p.amsler?.left);
+  return !(onlyBorderline(p, passLine) && !gridWorry);
 }
 
 /** Any red-flag symptom: go to an eye hospital today, whatever the chart says. */

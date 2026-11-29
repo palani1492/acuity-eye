@@ -95,9 +95,14 @@ test('letters: the symbol is drawn at the same physical size as the E, and spoke
   await page.getByTestId('dist-ready').click();
   await page.getByTestId('eye-start').click();
   const e = page.getByTestId('optotype');
-  const box = await e.boundingBox();
-  expect(box!.height).toBeCloseTo(436.3, 0); // 6/60 at 3 m, same as the E
-  expect(box!.width).toBeCloseTo(436.3, 0);
+  // The symbol's own 5x5 box (inside the crowding frame when one fits). 6/60 at 3 m = 436.3 px; the stroke snaps to whole
+  // device pixels (screenfit.ts), so the size is 435 px on the 1x laptop and 436.67 px on the 3x phone, same as the E.
+  const dpr = await page.evaluate(() => window.devicePixelRatio);
+  const inner = e.locator('svg');
+  const box = (await (await inner.count() ? inner : e).boundingBox())!;
+  const want = (Math.round((436.3 / 5) * dpr) * 5) / dpr;
+  expect(box.height).toBeCloseTo(want, 0);
+  expect(box.width).toBeCloseTo(want, 0);
   await expect(page.locator('main.test')).toHaveAttribute('data-voice', 'on');
   const SAY: Record<string, string> = { C: 'see', D: 'dee', H: 'aitch', K: 'kay', N: 'en', O: 'oh', R: 'aar', S: 'ess', V: 'vee', Z: 'zed' };
   for (let i = 0; i < 3; i++) {

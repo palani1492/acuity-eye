@@ -10,7 +10,7 @@
  * outer size (5 strokes) and the stroke weight equal the E's at every line. The shapes are our own drawings; they
  * follow the Sloan 5x5 proportions but are not copied from any font, and the pictures are not the LEA symbols.
  */
-import { Staircase, DIRS, seededRng, type StairOptions, type StairResult } from './staircase';
+import { Staircase, DIRS, seededRng, type StairOptions, type StairResult, type StairEntry, type StairConfig } from './staircase';
 import type { Light } from './verdict';
 import type { Person } from './store';
 import { h, svg } from './ui';
@@ -103,9 +103,11 @@ export interface StairLike {
   next(): { lineIdx: number; dir: string } | null;
   answer(a: string): void;
   undo(): void;
-  history(): readonly unknown[];
+  history(): readonly StairEntry[];
   result(): StairResult;
   isDone(): boolean;
+  /** Line rules of this run (borderline.ts reads them). */
+  config(): StairConfig;
 }
 
 export class SymbolStair implements StairLike {
@@ -166,6 +168,9 @@ export class SymbolStair implements StairLike {
   }
   result() {
     return this.st.result();
+  }
+  config() {
+    return this.st.config();
   }
 }
 

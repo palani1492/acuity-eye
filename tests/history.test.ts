@@ -3,6 +3,7 @@ import { HISTORY_CAP, historyOf, recordCheck, snapshot, trendLines, trendOf, spa
 import { getPeople, write, type CheckEntry, type Person } from '../web/src/store';
 import { t } from '../web/src/i18n';
 import { followUpDue, followCounts, isReferred, DAY_MS } from '../web/src/followup';
+import { needsDoctor } from '../web/src/verdict';
 import { fhirBundle, LOINC_FAR, LOINC_NEAR } from '../web/src/fhir';
 import type { Session } from '../web/src/screener';
 
@@ -170,5 +171,35 @@ describe('FHIR export', () => {
     expect(text).not.toContain('Kumar');
     expect(text).not.toContain('"age"');
     expect(text).not.toContain('birthDate');
+  });
+});
+
+describe('borderline is amber but not a referral', () => {
+  const edge = (line: string, lm: number) => ({ ...eye(line, lm), borderline: true as const });
+  const base = { id: 'b', name: 'B', age: 30, at: '2026-06-12T10:00:00Z', distanceMm: 3000 };
+  it('history keeps the verdict "borderline" and no follow-up card is due for it', () => {
+    const p: Person = { ...base, right: edge('6/12', L('6/12')), left: eye('6/6', 0) };
+    expect(snapshot(p, '6/12').verdict).toBe('borderline');
+    expect(isReferred(snapshot(p, '6/12').verdict)).toBe(false);
+    expect(needsDoctor(p, '6/12')).toBe(false);
+    // The result screen and the home list pass the light through needsDoctor: green when it is not a referral.
+    expect(followUpDue(p, needsDoctor(p, '6/12') ? 'amber' : 'green', new Date('2026-06-14T10:00:00Z'))).toBe(false);
+  });
+  it('a real fail, a red eye or a grid worry on a borderline eye still refers', () => {
+    expect(needsDoctor({ ...base, right: eye('6/24', L('6/24')), left: edge('6/12', L('6/12')) }, '6/12')).toBe(true);
+    expect(needsDoctor({ ...base, right: eye(null, 1.3), left: eye('6/6', 0) }, '6/12')).toBe(true);
+    expect(needsDoctor({ ...base, right: edge('6/12', L('6/12')), left: eye('6/6', 0), amsler: { right: true } }, '6/12')).toBe(true);
+  });
+  it('a re-check replaces the same check entry (same `at`), keeps the answer to "did you go", adds no new entry', () => {
+    const first: Person = { ...base, right: edge('6/12', L('6/12')), left: eye('6/6', 0) };
+    recordCheck(first);
+    write('people', getPeople().map((x) => ({ ...x, followUp: { status: 'booked' as const, at: first.at } })));
+    const saved = getPeople()[0];
+    recordCheck({ ...saved, right: eye('6/9', L('6/9')) });
+    const [p] = getPeople();
+    expect(p.history).toHaveLength(1);
+    expect(p.history![0].right?.line).toBe('6/9');
+    expect(p.history![0].verdict).toBe('green');
+    expect(p.followUp?.status).toBe('booked');
   });
 });

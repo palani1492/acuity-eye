@@ -5,6 +5,12 @@
 import type { Person } from './store';
 import type { Light } from './verdict';
 
+/** Per-eye flags kept out of the eye objects in a link: borderline = "bl", limited = "lm". Old links have neither. */
+const FLAGS = [
+  ['borderline', 'bl'],
+  ['limited', 'lm'],
+] as const;
+
 const KEYS = ['name', 'age', 'at', 'distanceMm', 'right', 'left', 'near', 'flags', 'colour', 'amsler', 'dial', 'duo', 'chart'] as const;
 
 function b64urlEncode(s: string): string {
@@ -22,6 +28,12 @@ function b64urlDecode(s: string): string {
 export function encodeResult(p: Person): string {
   const o: Record<string, unknown> = { v: 1 };
   for (const k of KEYS) if (p[k] !== undefined) o[k] = p[k];
+  // Eye flags travel as two short top-level keys ("r", "l", "rl") instead of a field inside each eye.
+  for (const [flag, short] of FLAGS) {
+    const eyes = (['right', 'left'] as const).filter((k) => p[k]?.[flag]);
+    if (eyes.length) o[short] = eyes.map((k) => k[0]).join('');
+    for (const k of eyes) o[k] = { ...(o[k] as object), [flag]: undefined };
+  }
   return b64urlEncode(JSON.stringify(o));
 }
 
@@ -35,6 +47,13 @@ export function decodeResult(code: string): Person | null {
     if (!eyeOk(o.right) || !eyeOk(o.left)) return null;
     const p = { id: 'shared', age: null, at: '', ...Object.fromEntries(KEYS.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])) } as Person;
     p.name = p.name.slice(0, 60);
+    // Flags come only from the two short keys; any flag typed inside an eye object is dropped.
+    for (const k of ['right', 'left'] as const) {
+      const e = p[k];
+      if (!e) continue;
+      const { borderline: _b, limited: _l, ...plain } = e;
+      p[k] = { ...plain, ...Object.fromEntries(FLAGS.filter(([, short]) => typeof o[short] === 'string' && (o[short] as string).includes(k[0])).map(([flag]) => [flag, true])) };
+    }
     if (p.chart !== 'letters' && p.chart !== 'pictures') delete p.chart;
     return p;
   } catch {

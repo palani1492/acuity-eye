@@ -132,8 +132,11 @@ test('the E is drawn at the true physical size for 3 m', async ({ page }) => {
   await page.getByTestId('who-next').click();
   await page.getByTestId('dist-ready').click();
   await page.getByTestId('eye-start').click();
-  const box = await page.getByTestId('optotype').boundingBox();
-  expect(box!.height).toBeCloseTo(436.3, 0); // 6/60 at 3 m = 43.63 mm × 10 px/mm
+  // The E itself (not its crowding frame). 6/60 at 3 m = 43.63 mm × 10 px/mm = 436.3 px. The stroke snaps to whole
+  // device pixels (screenfit.ts): 87 px on the 1x laptop (E = 435 px), 262 device px on the 3x phone (E = 436.67 px).
+  const dpr = await page.evaluate(() => window.devicePixelRatio);
+  const box = await page.getByTestId('optotype').locator('path.e').boundingBox();
+  expect(box!.height).toBeCloseTo((Math.round((436.3 / 5) * dpr) * 5) / dpr, 0);
 });
 
 /** Say something to the fake recogniser once it is listening. */
@@ -421,6 +424,8 @@ test('sample run: plays a whole check by itself, shows the banner and captions, 
   await expect(page.getByTestId('res-right')).toContainText('6/9');
   await expect(page.getByTestId('res-left')).toContainText('6/18');
   await expect(page.getByTestId('res-left')).toContainText('with pinhole: 6/9');
+  // The scripted run never lands on a borderline result: no tag, no re-check button.
+  await expect(page.locator('[data-testid^="edge-"], [data-testid^="retest-"]')).toHaveCount(0);
   // See what Amma sees: blurred "Now" (6/18), sharp "With glasses" (the pinhole helped).
   await expect(page.getByTestId('sim')).toContainText('See what Amma sees');
   await expect(page.getByTestId('sim-now')).toBeVisible();

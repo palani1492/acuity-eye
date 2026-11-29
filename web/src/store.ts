@@ -15,6 +15,10 @@ export interface EyeScore {
   line: string | null;
   logmar: number;
   trials: number;
+  /** Too close to call (borderline.ts): never shown as a pass; the family is offered a re-check of this eye. */
+  borderline?: true;
+  /** The line is the finest this screen can draw (screenfit.ts): read it as "6/9 or better". */
+  limited?: true;
 }
 
 export interface EyeResult extends EyeScore {

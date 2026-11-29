@@ -4,8 +4,11 @@ import { t, type CopyKey } from './i18n';
 import { LANGS, langInfo, type Lang } from './langs';
 import { LINES, acuityAlt, letterHeightMm, CARD_WIDTH_MM, CARD_HEIGHT_MM, lineByName, nearEquivalent, NEAR_MM, NEAR_SIZES, lineIndex } from './optics';
 import { Staircase, seededRng, type Answer, type Dir, type StairOptions } from './staircase';
+import { framedEsvg, framedSvg, crowdingFrame } from './crowding';
+import { isBorderline } from './borderline';
+import { planLines } from './screenfit';
 import { getSettings, setSettings, validCalibration, setCalibration, savePerson, saveRx, getPeople, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
-import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower, pinholeHelps } from './verdict';
+import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower, pinholeHelps, onlyBorderline, needsDoctor } from './verdict';
 import { blurPx, sceneSvg, coloursSvg } from './simulate';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
@@ -22,7 +25,7 @@ import { prepChecklist } from './prep';
 import { voiceBadge } from './voice-status';
 import { buzz } from './haptics';
 import { canUseMic } from './mic';
-import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
+import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, retest, isRetest, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
 import { rxPanel, rxLine } from './rx-ui';
 import { rxOlderThanYear, rxIsEmpty, type Rx } from './rx';
 import { ContrastRun, type TrialEngine, CONTRAST_DISTANCE_MM, CONTRAST_LOGMAR, STEP_COUNT, greyFor, stepLabel, stepLogCS, contrastBand } from './contrast';
@@ -30,7 +33,7 @@ import { RULER_CM, openNearCam, readingAdd, formatAdd, type NearCam } from './ne
 import { encodeResult, decodeResult, waLink, followUpDays, addDays, icsEvent } from './report';
 import { recordCheck, findByName } from './history';
 import { trendBlock, trendText, simExtras, clinicBox } from './extras';
-import { followUpCard, followUpDue, setFollowUp, followCounts, isReferred } from './followup';
+import { followUpCard, followUpDue, setFollowUp, followCounts } from './followup';
 import { slipElement, mountSlip, unmountSlip } from './slip';
 import { isPreviewChart, validChart, SymbolStair, symbolSvg, symbolPad, symbolFromKey, capLight, type ChartType, type StairLike } from './optotypes';
 import { parseLetterVoice } from './letters';
@@ -152,7 +155,7 @@ function peopleExtras(people: Person[], passLine: string) {
     .map((p) => {
       const light = personLight(p, passLine);
       const lines = trendText(p, tx as FuTx, langInfo(lang()).bcp47);
-      const due = followUpDue(p, light);
+      const due = followUpDue(p, needsDoctor(p, passLine) ? light : 'green');
       if (!lines.length && !due) return null;
       return h(
         'div',
@@ -184,12 +187,19 @@ function demoE() {
 
 const ROT: Record<Dir, number> = { right: 0, down: 90, left: 180, up: 270 };
 
-/** Tumbling E, 5×5 strokes, arms pointing `dir`. `sizePx` = full letter height in CSS px. */
-function optotype(dir: Dir, sizePx: number) {
-  const s = svg(
-    `<svg viewBox="0 0 5 5" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0H5V1H1V2H5V3H1V4H5V5H0Z" fill="currentColor" transform="rotate(${ROT[dir]} 2.5 2.5)"/></svg>`,
-  );
-  return s;
+/**
+ * Tumbling E, 5×5 strokes, arms pointing `dir`. `sizePx` = full letter height in CSS px. `avail` = the biggest square
+ * the stage can hold: when it is given the E gets its crowding frame (crowding.ts), else it is drawn bare.
+ */
+function optotype(dir: Dir, sizePx: number, avail = sizePx) {
+  return svg(framedEsvg(sizePx, ROT[dir], avail).svg);
+}
+
+/** A letter or picture with the same crowding frame (the symbol's 5x5 box is clipped inside it, as when drawn bare). */
+function framedSymbol(sym: string, sizePx: number, avail: number) {
+  const bare = symbolSvg(sym, sizePx);
+  if (!crowdingFrame(sizePx, avail).framed) return bare;
+  return svg(framedSvg(`<svg width="5" height="5" viewBox="0 0 5 5">${bare.innerHTML}</svg>`, sizePx, avail, `data-symbol="${sym}"`).svg);
 }
 
 // ---------- Check flow ----------
@@ -213,13 +223,7 @@ async function runCheck(sample = false) {
     if (isPreviewChart(activeChart())) person.chart = activeChart() as 'letters' | 'pictures';
     release = await requestWakeLock();
     for (const eye of ['right', 'left'] as const) {
-      await coverScreen(ctx, eye);
-      const score = await acuityTest(ctx, eye, pxPerMm, distanceMm, false);
-      person[eye] = score;
-      if (!eyePasses(score, getSettings().passLine)) {
-        const pin = await pinholeScreen(ctx, eye, pxPerMm, distanceMm);
-        if (pin) person[eye] = { ...score, pinhole: pin };
-      }
+      person[eye] = await testEye(ctx, eye, pxPerMm, distanceMm);
       keep(person);
     }
     const near = await nearScreen(ctx, pxPerMm);
@@ -499,17 +503,54 @@ type Pick = Answer | 'undo' | { fix: Answer };
 
 /** One eye at distance, full staircase on the Snellen lines. */
 async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number, pinhole: boolean): Promise<EyeScore> {
+  // Lines this screen cannot draw truthfully are not tested; sizes snap to whole device pixels (screenfit.ts).
+  const fit = planLines(pxPerMm, window.devicePixelRatio || 1, distanceMm);
   const r = await optoTest(ctx, {
     step: `${pinhole ? 'pinhole' : 'eye'}-${eye}`,
     label: tx(eye === 'right' ? 'eye.right' : 'eye.left') + (pinhole ? ' · ⦿' : ''),
     seedOff: (eye === 'left' ? 1 : 0) + (pinhole ? 2 : 0),
     intro: pinhole || activeChart() !== 'e' ? null : 'eye.how',
     chart: activeChart(),
-    sizePx: (i) => letterHeightMm(LINES[i].logmar, distanceMm) * pxPerMm,
+    sizePx: (i) => fit.lines[i].heightCss,
     name: (i) => LINES[i].name,
+    stair: { maxIdx: fit.maxIdx },
+    borderlineAt: pinhole || activeChart() !== 'e' ? undefined : getSettings().passLine,
   });
   const line = r.idx === null ? null : LINES[r.idx];
-  return { line: line?.name ?? null, logmar: line ? line.logmar : 1.3, trials: r.trials };
+  return { line: line?.name ?? null, logmar: line ? line.logmar : 1.3, trials: r.trials, ...(r.borderline && { borderline: true }), ...(r.limited && { limited: true }) };
+}
+
+/** One eye, start to finish: cover prompt, chart, pinhole when the eye falls short. Used by the check and by "check this eye again". */
+async function testEye(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number): Promise<EyeResult> {
+  await coverScreen(ctx, eye);
+  const score = await acuityTest(ctx, eye, pxPerMm, distanceMm, false);
+  if (eyePasses(score, getSettings().passLine)) return score;
+  const pin = await pinholeScreen(ctx, eye, pxPerMm, distanceMm);
+  return pin ? { ...score, pinhole: pin } : score;
+}
+
+/** "Check this eye again": re-run one eye of a saved person and replace that eye's result. */
+async function runRetest(id: string, eye: 'right' | 'left') {
+  const p = getPeople().find((x) => x.id === id);
+  if (!p) return home();
+  flow?.abort();
+  flow = new AbortController();
+  sampling = false;
+  const ctx: Ctx = { lang: lang(), signal: flow.signal };
+  let release: (() => void) | null = null;
+  try {
+    const pxPerMm = validCalibration(window.devicePixelRatio)?.pxPerMm ?? (await cardScreen(ctx));
+    release = await requestWakeLock();
+    p[eye] = await testEye(ctx, eye, pxPerMm, p.distanceMm);
+    recordCheck(p); // same check (same `at`): replaces its history entry, keeps the "did you go" answer
+    release?.();
+    release = null;
+    location.hash = `#/result/${p.id}`;
+  } catch (e) {
+    if (!(e instanceof Aborted)) throw e;
+  } finally {
+    release?.();
+  }
 }
 
 interface OptoSpec {
@@ -530,10 +571,12 @@ interface OptoSpec {
   quiet?: boolean;
   /** Chart type (default the tumbling E). Letters and pictures are previews (optotypes.ts). */
   chart?: ChartType;
+  /** Pass line to judge "borderline" against (borderline.ts). Omit for tests that have none (pinhole, reading, faint letters, preview charts). */
+  borderlineAt?: string;
 }
 
 /** Tumbling-E staircase. Answers come from voice, the tap pad or the keyboard; all three always work. */
-async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; trials: number }> {
+async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; trials: number; borderline: boolean; limited: boolean }> {
   const chart = o.chart ?? 'e';
   const st: StairLike = (o.engine as unknown as StairLike | undefined) ?? (isPreviewChart(chart)
     ? new SymbolStair(chart, { ...o.stair, seed: SEED ? Number(SEED) + o.seedOff : undefined })
@@ -634,7 +677,11 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
   try {
     let first = true;
     for (let tr = st.next(); tr; tr = st.next()) {
-      const e = isPreviewChart(chart) ? symbolSvg(tr.dir, o.sizePx(tr.lineIdx)) : optotype(tr.dir as Dir, o.sizePx(tr.lineIdx));
+      // The stage is empty here (cleared after each answer), so its size is the room the framed symbol has.
+      // No frame for the faint-letters check (engine/paint): it measures contrast, not crowding.
+      const size = o.sizePx(tr.lineIdx);
+      const room = o.engine || o.paint ? size : Math.min(stage.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight);
+      const e = isPreviewChart(chart) ? framedSymbol(tr.dir, size, room) : optotype(tr.dir as Dir, size, room);
       e.setAttribute('data-testid', 'optotype');
       e.setAttribute('data-dir', tr.dir);
       e.setAttribute('data-line', o.name(tr.lineIdx));
@@ -673,7 +720,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
     voice?.stop();
   }
   const r = st.result();
-  return { idx: r.line ? lineIndex(r.line) : null, trials: r.trials };
+  return { idx: r.line ? lineIndex(r.line) : null, trials: r.trials, borderline: !!o.borderlineAt && !o.engine && isBorderline(st, o.borderlineAt), limited: !!r.limited };
 }
 
 /** Sample run: Amma sees every E down to her scripted line and says "can't see" below it. Shown as a caption, then answered. */
@@ -970,16 +1017,24 @@ function renderResult(p: Person, shared: boolean, step: string) {
     const ok = eyePasses(e, passLine);
     return h(
       'div',
-      { class: `eye-row ${ok ? 'ok' : 'low'}`, 'data-testid': `res-${eye}` },
+      { class: `eye-row ${e?.borderline ? 'edge' : ok ? 'ok' : 'low'}`, 'data-testid': `res-${eye}` },
       h('span', { class: 'eye-name' }, tx(eye === 'right' ? 'eye.right' : 'eye.left')),
       h('strong', {}, e ? (e.line ?? tx('res.notseen')) : '—'),
       e?.line && h('small', { class: 'alt', 'data-testid': `alt-${eye}` }, acuityAlt(e.line)),
+      e?.limited && e.line && h('small', { class: 'alt', 'data-testid': `limited-${eye}` }, tx('acc.orBetter', { line: e.line })),
+      e?.borderline && h('small', { class: 'edge-tag', 'data-testid': `edge-${eye}` }, tx('acc.tag')),
+      // Re-run only this eye. Not on a shared link (someone else's phone) and not in the sample.
+      e?.borderline && !shared && !sampling && h('button', { class: 'secondary again', type: 'button', 'data-testid': `retest-${eye}`, onclick: () => (location.hash = `#/retest/${p.id}/${eye}`) }, tx('acc.again')),
       e?.pinhole && h('span', { class: 'pin' }, tx('res.pinhole', { line: e.pinhole.line ?? tx('res.notseen') })),
     );
   };
+  // Chart green but an eye is borderline: "check this eye again", unless the grid note is the bigger worry.
+  const doctor = needsDoctor(p, passLine);
+  const gridWorry = !!(p.amsler?.right || p.amsler?.left);
+  const borderHead = onlyBorderline(p, passLine) && !gridWorry && !isUrgent;
   const head: Record<typeof light, [CopyKey, CopyKey]> = {
     green: ['res.green', 'res.greenNext'],
-    amber: verdict(p, passLine) === 'green' ? (isPreviewChart(p.chart) ? ['opt.head', 'opt.headNext'] : ['res.grid', 'res.gridNext']) : ['res.amber', 'res.amberNext'],
+    amber: borderHead || onlyBorderline(p, passLine) || verdict(p, passLine) === 'green' ? (borderHead ? ['acc.head', 'acc.next'] : isPreviewChart(p.chart) ? ['opt.head', 'opt.headNext'] : ['res.grid', 'res.gridNext']) : ['res.amber', 'res.amberNext'],
     red: isUrgent ? ['res.urgent', 'res.urgentNext'] : ['res.red', 'res.redNext'],
   };
   const eyeName = (e: 'right' | 'left') => tx(e === 'right' ? 'eye.right' : 'eye.left').toLowerCase();
@@ -1008,7 +1063,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
       h('p', {}, nearPasses(near.n) ? tx('res.nearOk') : power ? tx('res.readers', { power }) : tx('res.nearYoung')),
     );
   // Glasses advice for children when glasses are the likely fix (not for urgent symptoms).
-  const child = p.age !== null && p.age < 18 && light !== 'green' && !isUrgent && !(isPreviewChart(p.chart) && verdict(p, passLine) === 'green');
+  const child = p.age !== null && p.age < 18 && light !== 'green' && !isUrgent && !borderHead && !(isPreviewChart(p.chart) && verdict(p, passLine) === 'green');
   const days = followUpDays(light, isUrgent);
   const tested = p.at ? new Date(p.at) : new Date();
   const due = addDays(tested, days);
@@ -1078,7 +1133,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
   // Referral slip (print / save as PDF), follow-up and the person's history: this phone only, never on a shared result or the sample.
   const local = !shared && !sampling;
   const slipBtn =
-    light !== 'green' &&
+    doctor &&
     h('button', { class: 'secondary', type: 'button', 'data-testid': 'slip-print', onclick: () => window.print() }, tx('slip.button'));
   if (local || shared) {
     mountSlip(
@@ -1090,7 +1145,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
         light,
         headKey: head[light][0],
         nextKey: head[light][1],
-        showWhere: light !== 'green',
+        showWhere: doctor,
         appLink: `${location.origin}${location.pathname}`,
         dateText: (p.at ? new Date(p.at) : new Date()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
         brand: BRAND,
@@ -1098,7 +1153,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
     );
   }
   const fuCard =
-    local && isReferred(light)
+    local && doctor
       ? followUpCard(p, { tx: tx as FuTx, onSave: (fu) => setFollowUp(p.id, fu), onRemind: days > 0 ? remind : undefined, onSlip: () => window.print() })
       : null;
   screen(
@@ -1115,11 +1170,11 @@ function renderResult(p: Person, shared: boolean, step: string) {
       h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
       nearRow,
       nearPointRow(p),
-      local && trendBlock(p, light, tx as FuTx, langInfo(lang()).bcp47),
+      local && trendBlock(p, light, tx as FuTx, langInfo(lang()).bcp47, !borderHead && !(isPreviewChart(p.chart) && verdict(p, passLine) === 'green')),
       hasRx && !shared && !sampling && rxBox,
       simulatePanel(p, passLine),
       notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
-      light !== 'green' && h('p', { class: 'where' }, tx('res.where')),
+      doctor && h('p', { class: 'where' }, tx('res.where')),
       child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
       days > 0 && h('p', { class: 'recheck', 'data-testid': 'recheck' }, tx('res.recheck', { date: dateText })),
       fuCard,
@@ -1358,6 +1413,7 @@ async function runScreener() {
     if (isPreviewChart(activeChart())) s.chart = activeChart() as 'letters' | 'pictures';
     const pxPerMm = validCalibration(window.devicePixelRatio)?.pxPerMm ?? (await cardScreen(ctx));
     s.distanceMm = await distanceScreen(ctx);
+    const fit = planLines(pxPerMm, window.devicePixelRatio || 1, s.distanceMm);
     release = await requestWakeLock();
     for (;;) {
       const p = await nextPersonScreen(ctx, s);
@@ -1370,13 +1426,16 @@ async function runScreener() {
           label: `${p.name} · ${tx(eye === 'right' ? 'eye.right' : 'eye.left')}`,
           seedOff: n * 2 + (eye === 'left' ? 1 : 0),
           intro: null,
-          sizePx: (i) => letterHeightMm(LINES[i].logmar, s.distanceMm) * pxPerMm,
+          sizePx: (i) => fit.lines[i].heightCss,
           name: (i) => LINES[i].name,
           stair: { mode: 'fixed', fixedLine: s.passLine, perLine: SCREEN_PER_LINE, passNeeded: SCREEN_PASS_NEEDED },
           swipe: !s.chart,
           chart: s.chart ?? 'e',
+          borderlineAt: s.chart ? undefined : s.passLine,
         });
-        p[eye] = r.idx !== null;
+        p[eye] = r.idx !== null && !r.borderline;
+        // A shaky pass is a retest, stored as "not passed" so an older reader still refers it.
+        if (r.idx !== null && r.borderline) p.retest = { ...p.retest, [eye]: true };
       }
       s.people.push(p);
       saveSession(s);
@@ -1412,10 +1471,12 @@ function sessionScreen(id: string) {
   const s = getSessions().find((x) => x.id === id);
   if (!s) return home();
   const sum = summary(s);
-  const labels = { pass: tx('scr.pass'), refer: tx('scr.refer'), notTested: tx('scr.notTested') };
-  const cell = (v: boolean | null) => h('td', { class: v === false ? 'low' : '' }, v === null ? '—' : v ? labels.pass : labels.refer);
-  // Referred people first: they are the list the screener acts on.
-  const rows = [...s.people].sort((a, b) => Number(refer(b)) - Number(refer(a)));
+  const labels = { pass: tx('scr.pass'), refer: tx('scr.refer'), notTested: tx('scr.notTested'), retest: tx('acc.retest') };
+  const cell = (p: Screened, eye: 'right' | 'left') =>
+    h('td', { class: p[eye] === false ? (isRetest(p, eye) ? 'edge' : 'low') : '' }, p[eye] === null ? '—' : isRetest(p, eye) ? labels.retest : p[eye] ? labels.pass : labels.refer);
+  // Referred people first, then retests: they are the list the screener acts on.
+  const rank = (p: Screened) => (refer(p) ? 2 : retest(p) ? 1 : 0);
+  const rows = [...s.people].sort((a, b) => rank(b) - rank(a));
   screen(
     `screen/${id}`,
     h(
@@ -1424,14 +1485,14 @@ function sessionScreen(id: string) {
       h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
       h('h1', { tabindex: -1 }, s.group),
       h('p', { class: 'hint' }, `${s.passLine} · ${acuityAlt(s.passLine)} · ${s.distanceMm / 1000} m · ${new Date(s.at).toLocaleDateString(langInfo(lang()).bcp47)}`),
-      h('section', { class: `light ${sum.referred || s.chart ? 'amber' : 'green'}`, 'data-testid': 'scr-summary' }, h('p', { class: 'light-head' }, tx('scr.summary', sum))),
+      h('section', { class: `light ${sum.referred || sum.retest || s.chart ? 'amber' : 'green'}`, 'data-testid': 'scr-summary' }, h('p', { class: 'light-head' }, tx(sum.retest ? 'acc.scrSummary' : 'scr.summary', sum))),
       s.chart && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${s.chart}` as CopyKey), ' · ', tx('opt.note')),
-      sum.referred > 0 && h('p', { class: 'hint', 'data-testid': 'scr-follow' }, tx('fu.sumLine', followCounts(s))),
+      sum.referred > 0 && !s.chart && h('p', { class: 'hint', 'data-testid': 'scr-follow' }, tx('fu.sumLine', followCounts(s))),
       h(
         'table',
         { class: 'roster', 'data-testid': 'roster' },
-        h('thead', {}, h('tr', {}, h('th', {}, tx('who.name')), h('th', {}, tx('eye.right')), h('th', {}, tx('eye.left')), sum.referred > 0 && h('th', {}, tx('fu.rowQ')))),
-        h('tbody', {}, ...rows.map((p) => h('tr', { class: refer(p) ? 'refer' : '', 'data-testid': 'roster-row' }, h('td', {}, p.name), cell(p.right), cell(p.left), sum.referred > 0 && followCell(s, p)))),
+        h('thead', {}, h('tr', {}, h('th', {}, tx('who.name')), h('th', {}, tx('eye.right')), h('th', {}, tx('eye.left')), sum.referred > 0 && !s.chart && h('th', {}, tx('fu.rowQ')))),
+        h('tbody', {}, ...rows.map((p) => h('tr', { class: refer(p) ? 'refer' : retest(p) ? 'retest' : '', 'data-testid': 'roster-row' }, h('td', {}, p.name), cell(p, 'right'), cell(p, 'left'), sum.referred > 0 && !s.chart && followCell(s, p)))),
       ),
       sum.referred > 0 && h('p', { class: 'where' }, tx('scr.referNote')),
       h('button', { class: 'secondary', 'data-testid': 'scr-csv', onclick: () => download(`${s.group.replace(/[^\p{L}\p{N}]+/gu, '-')}-${s.at.slice(0, 10)}.csv`, sessionCsv(s, labels), 'text/csv') }, tx('scr.csv')),
@@ -1452,6 +1513,8 @@ function route() {
   // Flow screens rewrite the hash with replaceState; arriving here by reload or history means the flow is gone.
   if (hash.startsWith('#/check/')) return flow && !flow.signal.aborted ? undefined : home();
   if (hash === '#/screen') return void runScreener();
+  const rt = hash.match(/^#\/retest\/(\w+)\/(right|left)$/);
+  if (rt) return void runRetest(rt[1], rt[2] as 'right' | 'left');
   const sc = hash.match(/^#\/screen\/(\w+)/);
   if (sc) return sessionScreen(sc[1]);
   const r = hash.match(/^#\/r\/([A-Za-z0-9_-]+)/);

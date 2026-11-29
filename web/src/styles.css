@@ -1400,3 +1400,27 @@ body.sampling {
     transition: none;
   }
 }
+
+/* Accuracy: borderline eyes, screen limit and the crowding frame (overnight-accuracy) */
+.eye-row.edge {
+  border-color: var(--amber);
+  background: var(--amber-bg);
+}
+.eye-row.edge strong {
+  color: var(--amber);
+}
+.eye-row .edge-tag {
+  color: var(--amber);
+  font-weight: 700;
+}
+.eye-row .again {
+  margin-top: 6px;
+  min-height: 48px;
+}
+.roster td.edge {
+  color: var(--amber);
+  font-weight: 700;
+}
+.roster tr.retest td:first-child {
+  font-weight: 700;
+}

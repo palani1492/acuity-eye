@@ -4,7 +4,7 @@
  */
 import { lineIndex } from './optics';
 import { getPeople, getSettings, savePerson, type CheckEntry, type EyeResult, type Person } from './store';
-import { personLight } from './verdict';
+import { needsDoctor, personLight } from './verdict';
 
 export const HISTORY_CAP = 20;
 
@@ -21,7 +21,8 @@ export function snapshot(p: Person, passLine: string): CheckEntry {
     ...(p.right ? { right: slim(p.right) } : {}),
     ...(p.left ? { left: slim(p.left) } : {}),
     ...(p.near ? { near: p.near.n } : {}),
-    verdict: personLight(p, passLine),
+    // 'borderline' = amber that is not a referral (check this eye again): isReferred() is false for it.
+    verdict: personLight(p, passLine) === 'amber' && !needsDoctor(p, passLine) ? 'borderline' : personLight(p, passLine),
   };
 }
 
