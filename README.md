@@ -29,7 +29,7 @@ A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and sa
 ## How the voice works
 1. **Browser speech** (keyless): answers are matched against per-language word tables, including English loanwords ("லெஃப்ட்") and sound-alike keys (`web/src/answers.ts`).
 2. **Sarvam speech-to-text**, when the server has `SARVAM_API_KEY` (`server/`).
-3. **Own-voice matcher** (`web/src/voicekey.ts`, experimental): offline and on the phone. The person says each word twice; answers are matched by MFCC + DTW.
+3. **Own-voice matcher** (`web/src/voicekey.ts`, research module): built and evaluated offline (MFCC + DTW, the person says each word twice), but not yet wired into the app. It failed our own 90% kill rule, so it stays out until real-speaker tests (Round 3).
 4. **Taps always work.** Unclear speech is asked again and never scored as wrong.
 
 The prompts are recorded Sarvam Bulbul clips in 4 languages (`web/public/audio/`), so phones without a Tamil or Kannada voice still speak.

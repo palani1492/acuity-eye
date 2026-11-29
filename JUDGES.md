@@ -57,7 +57,7 @@ docker compose up    # http://localhost:3000, works with no API key
 |---|---|---|
 | Simulated patients: 10,000 virtual eyes per scenario through the real staircase | 99.5% within 1 line of true acuity; sensitivity 97.0%, specificity 97.6% at 6/12; **a 6/18-or-worse eye passed 0.11% of the time** (gate: under 0.5%, fails CI) | `eval/results/patients.md` |
 | Same, with speech heard wrong 5% of the time | 99.3% within 1 line; severe false pass 0.13% | same |
-| Own-voice matcher (offline, any language): held-out takes, 10 dB noise | en 91%, kn 93%, hi 78%, ta 75% correct; **0–2.5% wrong-confident**, the rest re-asked | `eval/voicekey/RESULTS.md` |
+| Own-voice matcher (research module, not wired into the app yet): held-out takes, 10 dB noise | en 91%, kn 93%, hi 78%, ta 75% correct; **0–2.5% wrong-confident**, the rest re-asked | `eval/voicekey/RESULTS.md` |
 | Letter size | 6/6 at 3 m = 4.36 mm (unit test); the 6/60 E measures 43.6 mm on screen in a browser test | `tests/optics.test.ts`, `e2e/check.spec.ts` |
 
 **All of these numbers are synthetic** (virtual patients and computer voices). They test the procedure and the code, not real people. The clinical check, 30–50 people against a clinic chart, is planned for Round 3 (`docs/VALIDATION-PLAN.md`).
