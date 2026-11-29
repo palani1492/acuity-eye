@@ -6,7 +6,7 @@
  *
  * Source: Pelli, Robson & Wilkins (1988), Clin Vis Sci 2:187-199 (the chart: 0.15 log steps, 3 letters per step,
  * 1 m). Clinical practice treats about 1.65 log CS or better as normal for adults under 60, with lower values
- * acceptable in older age (age trend: Mantyjarvi & Laitinen 2001, J Cataract Refract Surg, normal values for the
+ * acceptable in older age (age trend: Mantyjarvi & Laitinen 2001, J Cataract Refract Surg 27(2):261-266, doi:10.1016/s0886-3350(00)00562-9, normal values for the
  * Pelli-Robson test). The age cut-offs below are a conservative reading of those norms, not copied from a table.
  *
  * SCREEN LIMITS. A phone is not a calibrated display: its gamma, brightness setting, glare and 8-bit steps all bend
