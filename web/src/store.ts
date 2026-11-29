@@ -1,6 +1,7 @@
 import { STORE_PREFIX } from './brand';
 import type { Lang } from './langs';
 import type { Rx } from './rx';
+import type { ChartType, PreviewChart } from './optotypes';
 
 export interface Calibration {
   pxPerMm: number;
@@ -44,6 +45,8 @@ export interface Person {
   nearPoint?: { cm: number; how: 'camera' | 'ruler' };
   /** Glasses prescription, typed or read from a photo (preview). Phone only: never in the share link (see KEYS in report.ts). */
   rx?: Rx;
+  /** Preview chart used (letters or pictures). Absent = the tumbling E. */
+  chart?: PreviewChart;
   /** Past checks of this person on this phone, oldest first, capped (see history.ts). Never in the share link. */
   history?: CheckEntry[];
   /** "Did they see an eye doctor?" answer for the latest check. Never in the share link. */
@@ -80,6 +83,8 @@ export interface Settings {
   voice: boolean;
   /** Experimental neural speech detector (Silero). Off by default; `?vad=silero` also turns it on. */
   vad?: boolean;
+  /** Chart type. Default tumbling E; letters and pictures are previews. */
+  chart: ChartType;
 }
 
 const mem = new Map<string, string>();
@@ -101,7 +106,7 @@ export function write(k: string, v: unknown) {
   }
 }
 
-export const DEFAULT_SETTINGS: Settings = { lang: 'en', distanceMm: 3000, passLine: '6/12', voice: true };
+export const DEFAULT_SETTINGS: Settings = { lang: 'en', distanceMm: 3000, passLine: '6/12', voice: true, chart: 'e' };
 
 export function getSettings(): Settings {
   return { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('settings', {}) };

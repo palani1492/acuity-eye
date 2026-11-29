@@ -32,6 +32,9 @@ import { recordCheck, findByName } from './history';
 import { trendBlock, trendText, simExtras, clinicBox } from './extras';
 import { followUpCard, followUpDue, setFollowUp, followCounts, isReferred } from './followup';
 import { slipElement, mountSlip, unmountSlip } from './slip';
+import { isPreviewChart, validChart, SymbolStair, symbolSvg, symbolPad, symbolFromKey, capLight, type ChartType, type StairLike } from './optotypes';
+import { parseLetterVoice } from './letters';
+import { chartPicker } from './chartpick';
 
 const root = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -125,6 +128,7 @@ function home() {
       h('p', { class: 'need' }, tx('home.steps')),
       voiceBadge(tx, voiceInputs, false),
       h('button', { class: 'primary', 'data-testid': 'start', onclick: () => ((location.hash = '#/check'), undefined) }, tx('home.start')),
+      chartPicker(tx),
       h('a', { class: 'link', href: `?sample=1&lang=${s.lang}`, 'data-testid': 'sample' }, tx('home.sample')),
       h('a', { class: 'link', href: '#/screen', 'data-testid': 'screener' }, tx('home.screener')),
       people.length > 0 &&
@@ -132,7 +136,7 @@ function home() {
           'section',
           { class: 'people' },
           ...people.map((p) => {
-            const light = personLight(p, s.passLine);
+            const light = capLight(p, personLight(p, s.passLine));
             return h('a', { class: `person ${light}`, href: `#/result/${p.id}`, 'data-testid': 'person' }, h('span', { class: 'dot' }), h('span', {}, p.name));
           }),
         ),
@@ -206,6 +210,7 @@ async function runCheck(sample = false) {
     const pxPerMm = validCalibration(window.devicePixelRatio)?.pxPerMm ?? (await cardScreen(ctx));
     const distanceMm = await distanceScreen(ctx);
     person.distanceMm = distanceMm;
+    if (isPreviewChart(activeChart())) person.chart = activeChart() as 'letters' | 'pictures';
     release = await requestWakeLock();
     for (const eye of ['right', 'left'] as const) {
       await coverScreen(ctx, eye);
@@ -448,6 +453,11 @@ const voiceInputs = () => {
 };
 
 const voiceOn = () => !sampling && getSettings().voice && voiceSupported();
+/** Chart in use: the stored setting, but the sample run and anything unknown always use the tumbling E. */
+const activeChart = (): ChartType => {
+  const c = getSettings().chart;
+  return sampling || !validChart(c) ? 'e' : c;
+};
 
 function voiceToggle() {
   if (sampling || !voiceSupported()) return null;
@@ -493,7 +503,8 @@ async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, dist
     step: `${pinhole ? 'pinhole' : 'eye'}-${eye}`,
     label: tx(eye === 'right' ? 'eye.right' : 'eye.left') + (pinhole ? ' · ⦿' : ''),
     seedOff: (eye === 'left' ? 1 : 0) + (pinhole ? 2 : 0),
-    intro: pinhole ? null : 'eye.how',
+    intro: pinhole || activeChart() !== 'e' ? null : 'eye.how',
+    chart: activeChart(),
     sizePx: (i) => letterHeightMm(LINES[i].logmar, distanceMm) * pxPerMm,
     name: (i) => LINES[i].name,
   });
@@ -517,30 +528,37 @@ interface OptoSpec {
   engine?: TrialEngine;
   paint?: (e: SVGSVGElement, idx: number) => void;
   quiet?: boolean;
+  /** Chart type (default the tumbling E). Letters and pictures are previews (optotypes.ts). */
+  chart?: ChartType;
 }
 
 /** Tumbling-E staircase. Answers come from voice, the tap pad or the keyboard; all three always work. */
 async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; trials: number }> {
-  const st = o.engine ?? new Staircase({ ...o.stair, rng: SEED ? seededRng(Number(SEED) + o.seedOff) : Math.random });
+  const chart = o.chart ?? 'e';
+  const st: StairLike = (o.engine as unknown as StairLike | undefined) ?? (isPreviewChart(chart)
+    ? new SymbolStair(chart, { ...o.stair, seed: SEED ? Number(SEED) + o.seedOff : undefined })
+    : new Staircase({ ...o.stair, rng: SEED ? seededRng(Number(SEED) + o.seedOff) : Math.random }));
   const stage = h('div', { class: 'stage', 'data-testid': 'stage' });
   const progress = h('p', { class: 'progress', 'data-testid': 'progress' });
   const status = h('p', { class: 'voice-status', 'data-testid': 'voice-status', 'aria-live': 'polite' });
   const caption = h('p', { class: 'caption', 'data-testid': 'caption' });
   let pick: ((a: Pick) => void) | null = null;
   const choose = (a: Pick) => () => pick?.(a);
-  const pad = h(
+  const ePad = h(
     'div',
     { class: 'pad', 'data-testid': 'pad' },
     ...ANSWERS.map((x) => h('button', { class: `arrow ${x.a}`, 'data-answer': x.a, 'aria-label': tx(x.key), onclick: choose(x.a) }, h('span', { 'aria-hidden': 'true' }, x.arrow), h('small', {}, tx(x.key)))),
     h('button', { class: 'cantsee', 'data-answer': 'cantsee', onclick: choose('cantsee') }, tx('ans.cantsee')),
   );
+  const pad = isPreviewChart(chart) ? symbolPad(chart, (a) => choose(a as Answer), (sym) => tx(`opt.pic.${sym}` as CopyKey), tx('ans.cantsee')) : ePad;
+  const previewBar = isPreviewChart(chart) && h('div', { class: 'preview-bar', 'data-testid': 'preview-chip' }, h('p', { class: 'preview-chip' }, tx('opt.preview')), h('p', { class: 'hint' }, tx(chart === 'letters' ? 'opt.hintLetters' : 'opt.hintPictures')));
   const undo = h('button', { class: 'link undo', 'data-testid': 'undo', onclick: choose('undo') }, tx('eye.undo'));
   const onKey = (e: KeyboardEvent) => {
     const map: Record<string, Answer | 'undo'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ' ': 'cantsee', x: 'cantsee', Backspace: 'undo' };
-    const a = map[e.key];
+    const a = isPreviewChart(chart) ? (symbolFromKey(chart, e.key) as Answer | 'undo' | null) : map[e.key];
     if (a && pick) (e.preventDefault(), pick(a));
   };
-  const word = (a: Answer) => tx(a === 'cantsee' ? 'ans.cantsee' : (`ans.${a}` as CopyKey));
+  const word = (a: Answer) => (chart === 'letters' && a !== 'cantsee' ? String(a) : tx(a === 'cantsee' ? 'ans.cantsee' : (`ans.${a}` as CopyKey)));
 
   // Voice: pause while the app talks so it never hears itself; "unclear" re-asks, never scores.
   let speaking = false;
@@ -555,8 +573,8 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
     }
   };
   const voice =
-    voiceOn()
-      ? new VoiceInput(ctx.lang, parseDirection, {
+    voiceOn() && chart !== 'pictures' // pictures: the adult taps; no listening for room chatter
+      ? new VoiceInput(ctx.lang, (chart === 'letters' ? parseLetterVoice : parseDirection) as unknown as typeof parseDirection, {
           onAnswer: (hd) => {
             if (!pick || speaking) return;
             status.textContent = tx(hd.correction ? 'voice.fixed' : 'voice.heard', { word: word(hd.answer) });
@@ -567,8 +585,9 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
             if (!pick || speaking) return;
             buzz('again');
             status.dataset.state = 'unclear';
-            status.textContent = tx(misses >= 2 ? 'voice.tap' : 'voice.again');
-            void talk(misses >= 2 ? 'voice.tap' : 'voice.again').catch(() => {});
+            const key = misses >= 2 && chart === 'e' ? 'voice.tap' : 'voice.again';
+            status.textContent = tx(key);
+            void talk(key).catch(() => {});
           },
           onState: (s, detail) => {
             if (s === 'error' && (detail === 'not-allowed' || detail === 'service-not-allowed')) {
@@ -589,7 +608,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       { class: 'test', 'data-voice': voice ? 'on' : 'off' },
       h('header', { class: 'test-top' }, h('span', {}, o.label), progress),
       stage,
-      h('footer', {}, voiceBadge(tx, voiceInputs), voice && status, sampling && caption, o.swipe && h('p', { class: 'hint', 'data-testid': 'swipe-hint' }, tx('scr.swipe')), pad, undo),
+      h('footer', {}, voiceBadge(tx, voiceInputs), previewBar, voice && status, sampling && caption, o.swipe && h('p', { class: 'hint', 'data-testid': 'swipe-hint' }, tx('scr.swipe')), pad, undo),
     ),
   );
   document.addEventListener('keydown', onKey);
@@ -615,7 +634,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
   try {
     let first = true;
     for (let tr = st.next(); tr; tr = st.next()) {
-      const e = optotype(tr.dir, o.sizePx(tr.lineIdx));
+      const e = isPreviewChart(chart) ? symbolSvg(tr.dir, o.sizePx(tr.lineIdx)) : optotype(tr.dir as Dir, o.sizePx(tr.lineIdx));
       e.setAttribute('data-testid', 'optotype');
       e.setAttribute('data-dir', tr.dir);
       e.setAttribute('data-line', o.name(tr.lineIdx));
@@ -626,14 +645,14 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       if (first) {
         if (o.intro) await say(ctx, o.intro).catch((err) => { if (err instanceof Aborted) throw err; });
         voice?.start();
-        if (voice && !status.textContent) status.textContent = tx('voice.say');
+        if (voice && !status.textContent) status.textContent = tx(chart === 'letters' ? 'opt.sayLetters' : 'voice.say');
       }
       first = false;
       beep();
       const a = await new Promise<Pick>((resolve, reject) => {
         pick = resolve;
         ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
-        if (sampling) void scriptedAnswer(tr, o.step, caption, ctx.signal).then(resolve, () => {});
+        if (sampling) void scriptedAnswer(tr as { lineIdx: number; dir: Dir }, o.step, caption, ctx.signal).then(resolve, () => {});
       });
       pick = null;
       if (a !== 'undo') buzz('accept'); // any input path: voice, tap, key or swipe
@@ -944,7 +963,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
   flow?.abort();
   setLangAttr();
   const passLine = getSettings().passLine;
-  const light = personLight(p, passLine);
+  const light = capLight(p, personLight(p, passLine));
   const isUrgent = urgent(p);
   const eyeRow = (eye: 'right' | 'left') => {
     const e = p[eye];
@@ -960,7 +979,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
   };
   const head: Record<typeof light, [CopyKey, CopyKey]> = {
     green: ['res.green', 'res.greenNext'],
-    amber: verdict(p, passLine) === 'green' ? ['res.grid', 'res.gridNext'] : ['res.amber', 'res.amberNext'],
+    amber: verdict(p, passLine) === 'green' ? (isPreviewChart(p.chart) ? ['opt.head', 'opt.headNext'] : ['res.grid', 'res.gridNext']) : ['res.amber', 'res.amberNext'],
     red: isUrgent ? ['res.urgent', 'res.urgentNext'] : ['res.red', 'res.redNext'],
   };
   const eyeName = (e: 'right' | 'left') => tx(e === 'right' ? 'eye.right' : 'eye.left').toLowerCase();
@@ -989,7 +1008,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
       h('p', {}, nearPasses(near.n) ? tx('res.nearOk') : power ? tx('res.readers', { power }) : tx('res.nearYoung')),
     );
   // Glasses advice for children when glasses are the likely fix (not for urgent symptoms).
-  const child = p.age !== null && p.age < 18 && light !== 'green' && !isUrgent;
+  const child = p.age !== null && p.age < 18 && light !== 'green' && !isUrgent && !(isPreviewChart(p.chart) && verdict(p, passLine) === 'green');
   const days = followUpDays(light, isUrgent);
   const tested = p.at ? new Date(p.at) : new Date();
   const due = addDays(tested, days);
@@ -1091,6 +1110,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
       shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
       h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
       h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
+      isPreviewChart(p.chart) && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${p.chart}` as CopyKey), ' · ', tx('opt.note')),
       h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
       nearRow,
       nearPointRow(p),
@@ -1260,6 +1280,7 @@ function screenerSetup(ctx: Ctx): Promise<Session> {
     ),
   );
   const start = h('button', { class: 'primary', 'data-testid': 'scr-start' }, tx('scr.start'));
+  const picker = chartPicker(tx);
   const past = getSessions().slice(-5).reverse();
   screen(
     'check/screen-setup',
@@ -1272,6 +1293,7 @@ function screenerSetup(ctx: Ctx): Promise<Session> {
       h('label', { for: 'group' }, tx('scr.group')),
       group,
       h('fieldset', { class: 'radios' }, h('legend', {}, tx('scr.line')), ...radios),
+      picker,
       start,
       past.length > 0 &&
         h('section', { class: 'people' }, h('h2', {}, tx('scr.past')), ...past.map((x) => h('a', { class: 'person', href: `#/screen/${x.id}`, 'data-testid': 'session' }, h('span', {}, `${x.group} · ${x.people.length}`)))),
@@ -1324,6 +1346,7 @@ async function runScreener() {
   let release: (() => void) | null = null;
   try {
     const s = await screenerSetup(ctx);
+    if (isPreviewChart(activeChart())) s.chart = activeChart() as 'letters' | 'pictures';
     const pxPerMm = validCalibration(window.devicePixelRatio)?.pxPerMm ?? (await cardScreen(ctx));
     s.distanceMm = await distanceScreen(ctx);
     release = await requestWakeLock();
@@ -1341,7 +1364,8 @@ async function runScreener() {
           sizePx: (i) => letterHeightMm(LINES[i].logmar, s.distanceMm) * pxPerMm,
           name: (i) => LINES[i].name,
           stair: { mode: 'fixed', fixedLine: s.passLine, perLine: SCREEN_PER_LINE, passNeeded: SCREEN_PASS_NEEDED },
-          swipe: true,
+          swipe: !s.chart,
+          chart: s.chart ?? 'e',
         });
         p[eye] = r.idx !== null;
       }
@@ -1391,7 +1415,8 @@ function sessionScreen(id: string) {
       h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
       h('h1', { tabindex: -1 }, s.group),
       h('p', { class: 'hint' }, `${s.passLine} · ${acuityAlt(s.passLine)} · ${s.distanceMm / 1000} m · ${new Date(s.at).toLocaleDateString(langInfo(lang()).bcp47)}`),
-      h('section', { class: `light ${sum.referred ? 'amber' : 'green'}`, 'data-testid': 'scr-summary' }, h('p', { class: 'light-head' }, tx('scr.summary', sum))),
+      h('section', { class: `light ${sum.referred || s.chart ? 'amber' : 'green'}`, 'data-testid': 'scr-summary' }, h('p', { class: 'light-head' }, tx('scr.summary', sum))),
+      s.chart && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${s.chart}` as CopyKey), ' · ', tx('opt.note')),
       sum.referred > 0 && h('p', { class: 'hint', 'data-testid': 'scr-follow' }, tx('fu.sumLine', followCounts(s))),
       h(
         'table',

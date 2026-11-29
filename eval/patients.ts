@@ -24,6 +24,8 @@ export interface SimOptions {
   mode: 'threshold' | 'fixed';
   fixedLine?: string;
   passNeeded?: number;
+  /** Symbols on the chart: 4 = tumbling E (default). Preview charts: letters 10, pictures 4. Guessing is right 1 time in this many. */
+  symbols?: number;
   /** Range of true logMAR, uniform. */
   range: [number, number];
 }
@@ -65,6 +67,8 @@ function trueLineIdx(T: number): number {
 
 export function simulate(partial: Partial<SimOptions> = {}, passLine = '6/12'): SimReport {
   const o = { ...DEFAULTS, ...partial };
+  const symbols = o.symbols ?? 4;
+  const n4 = symbols === 4;
   const rng = seededRng(o.seed);
   const pass = lineByName(passLine).logmar;
   const severe = lineByName('6/18').logmar;
@@ -83,10 +87,12 @@ export function simulate(partial: Partial<SimOptions> = {}, passLine = '6/12'): 
     const st = new Staircase({ mode: o.mode, fixedLine: o.fixedLine, passNeeded: o.passNeeded, rng });
     for (let tr = st.next(); tr; tr = st.next()) {
       const L = LINES[tr.lineIdx].logmar;
+      // 4 symbols: the original draw (unchanged RNG use, so every E row is reproduced exactly). More symbols: right with p = 1/symbols.
+      const guess = (): Answer => (n4 ? DIRS[Math.floor(rng() * 4)] : rng() < 1 / symbols ? tr.dir : (DIRS.find((d) => d !== tr.dir) as Answer));
       let a: Answer;
-      if (rng() < o.lapse) a = DIRS[Math.floor(rng() * 4)];
+      if (rng() < o.lapse) a = guess();
       else if (rng() < 1 / (1 + Math.exp(-(L - T) / o.slope))) a = tr.dir;
-      else a = rng() < o.pGuess ? DIRS[Math.floor(rng() * 4)] : 'cantsee';
+      else a = rng() < o.pGuess ? guess() : 'cantsee';
       if (a !== 'cantsee' && rng() < o.recogError) {
         const others = DIRS.filter((d) => d !== a);
         a = others[Math.floor(rng() * 3)];

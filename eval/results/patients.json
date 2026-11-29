@@ -241,5 +241,152 @@
     "falsePassSevere": 0.015256084271703597,
     "meanTrials": 3.1591,
     "p95Trials": 5
+  },
+  {
+    "id": "prev-letters",
+    "label": "Letters: adult, 10 letters (guess 1/10), pass 3 of 5",
+    "preview": true,
+    "options": {
+      "n": 10000,
+      "seed": 20261129,
+      "slope": 0.04,
+      "pGuess": 0.5,
+      "lapse": 0.02,
+      "recogError": 0,
+      "mode": "threshold",
+      "range": [
+        -0.1,
+        1.2
+      ],
+      "symbols": 10,
+      "passNeeded": 3
+    },
+    "eyes": 10000,
+    "bias": -0.003646314164116076,
+    "withinOneLine": 0.9998,
+    "exactLine": 0.8278,
+    "sensitivity": 0.97868638538495,
+    "specificity": 0.9661617789236223,
+    "falsePassSevere": 0,
+    "meanTrials": 10.9515,
+    "p95Trials": 17
+  },
+  {
+    "id": "prev-letters-g",
+    "label": "Letters: adult who always guesses, 3 of 5",
+    "preview": true,
+    "options": {
+      "n": 10000,
+      "seed": 20261129,
+      "slope": 0.04,
+      "pGuess": 1,
+      "lapse": 0.02,
+      "recogError": 0,
+      "mode": "threshold",
+      "range": [
+        -0.1,
+        1.2
+      ],
+      "symbols": 10,
+      "passNeeded": 3
+    },
+    "eyes": 10000,
+    "bias": -0.011481581162201424,
+    "withinOneLine": 0.9979,
+    "exactLine": 0.8153,
+    "sensitivity": 0.9744631456761462,
+    "specificity": 0.9675032175032175,
+    "falsePassSevere": 0.0003635041802980734,
+    "meanTrials": 11.2468,
+    "p95Trials": 17
+  },
+  {
+    "id": "prev-letters-s",
+    "label": "Letters: screener, one line 6/12, 3 of 5, always guesses",
+    "preview": true,
+    "options": {
+      "n": 10000,
+      "seed": 20261129,
+      "slope": 0.04,
+      "pGuess": 1,
+      "lapse": 0.02,
+      "recogError": 0,
+      "mode": "fixed",
+      "range": [
+        -0.1,
+        1.2
+      ],
+      "symbols": 10,
+      "passNeeded": 3,
+      "fixedLine": "6/12"
+    },
+    "eyes": 10000,
+    "bias": null,
+    "withinOneLine": null,
+    "exactLine": null,
+    "sensitivity": 0.9673834608168567,
+    "specificity": 0.9703679583197655,
+    "falsePassSevere": 0.008093525179856115,
+    "meanTrials": 3.3524,
+    "p95Trials": 5
+  },
+  {
+    "id": "prev-pictures",
+    "label": "Pictures: child (guess 80%, lapse 8%, softer edge), 4 pictures, pass 4 of 5",
+    "preview": true,
+    "options": {
+      "n": 10000,
+      "seed": 20261129,
+      "slope": 0.06,
+      "pGuess": 0.8,
+      "lapse": 0.08,
+      "recogError": 0,
+      "mode": "threshold",
+      "range": [
+        -0.1,
+        1.2
+      ],
+      "symbols": 4,
+      "passNeeded": 4
+    },
+    "eyes": 10000,
+    "bias": 0.042583337639214874,
+    "withinOneLine": 0.972,
+    "exactLine": 0.6504,
+    "sensitivity": 0.9816727272727273,
+    "specificity": 0.85184,
+    "falsePassSevere": 0.0010899182561307902,
+    "meanTrials": 12.416,
+    "p95Trials": 21
+  },
+  {
+    "id": "prev-pictures-s",
+    "label": "Pictures: child, screener, one line 6/12, 4 of 5",
+    "preview": true,
+    "options": {
+      "n": 10000,
+      "seed": 20261129,
+      "slope": 0.06,
+      "pGuess": 0.8,
+      "lapse": 0.08,
+      "recogError": 0,
+      "mode": "fixed",
+      "range": [
+        -0.1,
+        1.2
+      ],
+      "symbols": 4,
+      "passNeeded": 4,
+      "fixedLine": "6/12"
+    },
+    "eyes": 10000,
+    "bias": null,
+    "withinOneLine": null,
+    "exactLine": null,
+    "sensitivity": 0.9744408945686901,
+    "specificity": 0.8362235067437379,
+    "falsePassSevere": 0.009192501802451333,
+    "meanTrials": 3.1152,
+    "p95Trials": 5
   }
 ]

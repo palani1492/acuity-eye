@@ -36,6 +36,8 @@ export interface Session {
   distanceMm: number;
   at: string;
   people: Screened[];
+  /** Preview chart used (letters or pictures). Absent = the tumbling E. */
+  chart?: 'letters' | 'pictures';
 }
 
 export const refer = (p: Screened) => p.right === false || p.left === false;
@@ -49,8 +51,8 @@ export function summary(s: Session) {
 export function sessionCsv(s: Session, labels: { pass: string; refer: string; notTested: string }): string {
   const cell = (v: boolean | null) => (v === null ? labels.notTested : v ? labels.pass : labels.refer);
   return toCsv([
-    ['group', 'date', 'pass_line', 'distance_m', 'name', 'age', 'right_eye', 'left_eye', 'outcome', 'pass_line_20ft', 'pass_line_logmar'],
-    ...s.people.map((p) => [s.group, s.at.slice(0, 10), s.passLine, s.distanceMm / 1000, p.name, p.age, cell(p.right), cell(p.left), refer(p) ? labels.refer : labels.pass, snellenFeet(s.passLine), snellenLogmar(s.passLine)]),
+    ['group', 'date', 'pass_line', 'distance_m', 'name', 'age', 'right_eye', 'left_eye', 'outcome', 'pass_line_20ft', 'pass_line_logmar', ...(s.chart ? ['chart'] : [])],
+    ...s.people.map((p) => [s.group, s.at.slice(0, 10), s.passLine, s.distanceMm / 1000, p.name, p.age, cell(p.right), cell(p.left), refer(p) ? labels.refer : labels.pass, snellenFeet(s.passLine), snellenLogmar(s.passLine), ...(s.chart ? [`${s.chart} (preview, confirm with an eye check)`] : [])]),
   ]);
 }
 
