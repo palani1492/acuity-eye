@@ -1,0 +1,53 @@
+# Eye check: a family eye test you talk to
+
+A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and say which way the **E** points, in Tamil, Hindi, Kannada or English, or tap. It measures each eye, retests a weak eye with a pinhole, checks reading vision, asks five safety questions and tells the family what to do next, in their language.
+
+**Live:** https://eye-check-five.vercel.app · **No mic?** https://eye-check-five.vercel.app/?sample=1 · **Judges:** [JUDGES.md](JUDGES.md)
+
+## Why
+- 74 million Indians have vision impairment; 97% of it is avoidable, mostly through glasses or cataract surgery (RAAB 2015–19, Vashist 2022).
+- In the same survey, 74% of people aged 50 and over had uncorrected near vision: small print was hard and they had no reading glasses.
+- Detection is not the only gap. 20–67% of children don't wear the glasses they were given. Families need a reason and a next step, in their own language.
+- Existing phone tests (Peek Acuity, WHOeyes) are tap or swipe tests run by a health worker. Nobody does this by voice in Indian languages.
+
+## What it does
+| Step | How |
+|---|---|
+| Screen size | Hold a bank or Aadhaar card to the screen and match the box |
+| Distance | 3 m by tape, 5 floor tiles of 60 cm, or arm spans |
+| Distance vision, each eye | Tumbling E, logMAR steps 6/60 → 6/6, WHO rule (more than half right per line) |
+| Pinhole retest | If an eye is weak: improves → glasses likely; doesn't → see a doctor |
+| Reading vision | N-sizes at 40 cm, with a reading-glasses power to try by age |
+| Safety questions | Sudden loss, curtain, pain, injury → "Go to an eye hospital today" |
+| Extra checks | Colour plates, Amsler grid, line clock (astigmatism) |
+| Family result | Traffic light, what it means, where to go free, WhatsApp share, calendar re-check |
+| Screener mode | A teacher or ASHA tests a class: fixed line, refer list, CSV |
+
+## How the voice works
+1. **Browser speech** (keyless): answers are matched against per-language word tables, including English loanwords ("லெஃப்ட்") and sound-alike keys (`web/src/answers.ts`).
+2. **Sarvam speech-to-text**, when the server has `SARVAM_API_KEY` (`server/`).
+3. **Own-voice matcher** (`web/src/voicekey.ts`, experimental): offline and on the phone. The person says each word twice; answers are matched by MFCC + DTW.
+4. **Taps always work.** Unclear speech is asked again and never scored as wrong.
+
+The prompts are recorded Sarvam Bulbul clips in 4 languages (`web/public/audio/`), so phones without a Tamil or Kannada voice still speak.
+
+## Evidence (synthetic so far)
+- 10,000 virtual eyes per scenario through the real staircase: 99.5% within 1 line; a 6/18-or-worse eye passes 0.11% of the time (CI gate: under 0.5%). `eval/results/patients.md`
+- Own-voice matcher, held-out takes at 10 dB noise: 75–93% correct, 0–2.5% wrong-confident. `eval/voicekey/RESULTS.md`
+- 95 unit tests, 30 browser tests (phone and laptop), CI on every push.
+- The real-people check is planned for Round 3: [docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md). Safety rules: [docs/SAFETY.md](docs/SAFETY.md).
+
+## Run
+```bash
+npm ci
+npm run dev          # http://localhost:5173
+npm run check        # TypeScript + unit tests + simulated-patient gate
+npx playwright test  # browser tests, speech stubbed
+docker compose up    # http://localhost:3000, works with no key
+```
+Optional: `SARVAM_API_KEY` in `.env` enables server speech-to-text. `DAILY_STT_CAP` limits calls per day (default 3000).
+
+## Stack
+Vite + TypeScript PWA (works offline after the first visit), Express server, Vercel. Dependencies that touch the network: the browser's speech recogniser, and Sarvam (optional).
+
+Screening only. Not a prescription.
