@@ -710,6 +710,16 @@ body.sampling .test {
     grid-area: foot;
     margin-top: 12px;
   }
+  /* The side panel is narrow: Undo goes under the pad, in one row, instead of beside it (it was cut off at 1512 px). */
+  .test footer > .undo {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: center;
+    grid-auto-flow: column;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 12px;
+  }
   /* The ladder tapers like a printed chart: big lines at the top, small at the bottom. */
   .rung:nth-child(1) {
     font-size: 1.05rem;
