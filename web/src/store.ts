@@ -44,6 +44,27 @@ export interface Person {
   nearPoint?: { cm: number; how: 'camera' | 'ruler' };
   /** Glasses prescription, typed or read from a photo (preview). Phone only: never in the share link (see KEYS in report.ts). */
   rx?: Rx;
+  /** Past checks of this person on this phone, oldest first, capped (see history.ts). Never in the share link. */
+  history?: CheckEntry[];
+  /** "Did they see an eye doctor?" answer for the latest check. Never in the share link. */
+  followUp?: FollowUp;
+}
+
+/** One past check, kept small. verdict is the traffic-light string at the time (kept generic so new states slot in). */
+export interface CheckEntry {
+  at: string;
+  distanceMm: number;
+  right?: { line: string | null; logmar: number; pinhole?: { line: string | null; logmar: number } };
+  left?: { line: string | null; logmar: number; pinhole?: { line: string | null; logmar: number } };
+  /** Reading check: finest N size read, null = not even N24, undefined = not tested. */
+  near?: number | null;
+  verdict: string;
+}
+
+export interface FollowUp {
+  status: 'went' | 'not-yet' | 'booked';
+  at: string;
+  glasses?: boolean;
 }
 
 export const URGENT_FLAGS = ['sudden', 'curtain', 'pain', 'injury'] as const;
