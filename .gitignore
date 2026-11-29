@@ -11,3 +11,4 @@ spike/
 .env*
 
 web/public/mediapipe/wasm/
+web/public/ocr/

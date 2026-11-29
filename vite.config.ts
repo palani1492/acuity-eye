@@ -54,10 +54,30 @@ function mediapipeWasm(): Plugin {
   };
 }
 
+/**
+ * Self-hosts the on-device OCR (glasses prescription preview): copies the tesseract.js worker, its LSTM-only core
+ * and the fast English model into web/public/ocr/ (git-ignored), so no CDN is called at runtime.
+ */
+function ocrAssets(): Plugin {
+  return {
+    name: 'nazar-ocr-assets',
+    buildStart() {
+      const root = import.meta.dirname;
+      const out = join(root, 'web', 'public', 'ocr');
+      mkdirSync(join(out, 'lang'), { recursive: true });
+      const copy = (from: string, to: string) => existsSync(from) && copyFileSync(from, join(out, to));
+      copy(join(root, 'node_modules', 'tesseract.js', 'dist', 'worker.min.js'), 'worker.min.js');
+      const core = join(root, 'node_modules', 'tesseract.js-core');
+      if (existsSync(core)) for (const f of readdirSync(core)) if (/-lstm\.wasm\.js$/.test(f)) copy(join(core, f), f);
+      copy(join(root, 'web', 'vendor', 'eng.traineddata.gz'), join('lang', 'eng.traineddata.gz'));
+    },
+  };
+}
+
 export default defineConfig({
   root: 'web',
   publicDir: 'public',
-  plugins: [mediapipeWasm(), swManifest()],
+  plugins: [mediapipeWasm(), ocrAssets(), swManifest()],
   build: { outDir: '../dist', emptyOutDir: true },
   server: { port: 5174, proxy: { '/api': 'http://localhost:3000' } },
   test: {

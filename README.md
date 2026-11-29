@@ -22,6 +22,7 @@ A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and sa
 | Safety questions | Sudden loss, curtain, pain, injury → "Go to an eye hospital today" |
 | Extra checks | Colour plates, Amsler grid, line clock (astigmatism), red-green check (a short-sight hint) |
 | See what they see | The result shows a bus board blurred to the person's sight next to a sharp one, and a colour-blind preview if the plates suggest it |
+| Preview: prescription from a photo | Take or pick a photo of a printed glasses slip; it is read on the phone (no upload), you check every number in a form, and it is saved on the phone only. Typing it in works too. Shown on the result, with a hint if the slip is over a year old and an eye is below the pass line. Handwritten slips may not read |
 | Family result | Traffic light, what it means, where to go free, WhatsApp share, calendar re-check |
 | Screener mode | A teacher or ASHA tests a class: the child points, the adult swipes or taps; fixed line, refer list, CSV |
 
@@ -50,6 +51,6 @@ docker compose up    # http://localhost:3000, works with no key
 Optional: `SARVAM_API_KEY` in `.env` enables server speech-to-text. `DAILY_STT_CAP` limits calls per day (default 3000).
 
 ## Stack
-Vite + TypeScript PWA (works offline after the first visit), Express server, Vercel. Face detection for the distance preview: MediaPipe Tasks Vision (`@mediapipe/tasks-vision`, `blaze_face_short_range`), loaded only when the button is pressed, with its wasm and model served from this site (the wasm is copied from `node_modules` at build time). Dependencies that touch the network: the browser's speech recogniser, and Sarvam (optional).
+Vite + TypeScript PWA (works offline after the first visit), Express server, Vercel. Face detection for the distance preview: MediaPipe Tasks Vision (`@mediapipe/tasks-vision`, `blaze_face_short_range`), loaded only when the button is pressed, with its wasm and model served from this site (the wasm is copied from `node_modules` at build time). On-device OCR for the prescription preview: tesseract.js (worker, core and English model self-hosted, loaded only when a photo is used). Dependencies that touch the network: the browser's speech recogniser, and Sarvam (optional).
 
 Screening only. Not a prescription.

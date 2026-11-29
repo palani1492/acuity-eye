@@ -4,7 +4,7 @@ import { t, type CopyKey } from './i18n';
 import { LANGS, langInfo, type Lang } from './langs';
 import { LINES, acuityAlt, letterHeightMm, CARD_WIDTH_MM, CARD_HEIGHT_MM, lineByName, nearEquivalent, NEAR_MM, NEAR_SIZES, lineIndex } from './optics';
 import { Staircase, seededRng, type Answer, type Dir, type StairOptions } from './staircase';
-import { getSettings, setSettings, validCalibration, setCalibration, savePerson, getPeople, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
+import { getSettings, setSettings, validCalibration, setCalibration, savePerson, saveRx, getPeople, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
 import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower, pinholeHelps } from './verdict';
 import { blurPx, sceneSvg, coloursSvg } from './simulate';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
@@ -19,6 +19,8 @@ import { swipeDir } from './swipe';
 import { h, svg, wait, Aborted } from './ui';
 import { openDistGuard } from './distguard';
 import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
+import { rxPanel, rxLine } from './rx-ui';
+import { rxOlderThanYear, rxIsEmpty, type Rx } from './rx';
 import { encodeResult, decodeResult, waLink, followUpDays, addDays, icsEvent } from './report';
 
 const root = document.getElementById('app')!;
@@ -220,6 +222,26 @@ function whoScreen(ctx: Ctx): Promise<Person> {
   const young = h('p', { class: 'warn', hidden: true }, tx('who.young'));
   const next = h('button', { class: 'primary', 'data-testid': 'who-next' }, tx('common.next'));
   age.addEventListener('input', () => (young.hidden = !(Number(age.value) > 0 && Number(age.value) < 5)));
+  // Glasses prescription (preview): kept on the phone, attached to this person when they press Next.
+  let rx: Rx | undefined;
+  const rxBox = h('div', { class: 'rx-box' });
+  const showRx = () => {
+    const addBtn = h('button', { class: 'secondary', type: 'button', 'data-testid': 'rx-add', onclick: openRx }, tx('rx.add'));
+    rxBox.replaceChildren(
+      ...(rx && !rxIsEmpty(rx)
+        ? [h('p', { class: 'hint', 'data-testid': 'rx-line' }, rxLine(rx), ' ', h('button', { class: 'link', type: 'button', 'data-testid': 'rx-edit', onclick: openRx }, tx('rx.edit')))]
+        : [addBtn]),
+    );
+  };
+  const openRx = () =>
+    rxBox.replaceChildren(
+      rxPanel({
+        initial: rx,
+        onSave: (r) => ((rx = r), showRx()),
+        onCancel: showRx,
+      }),
+    );
+  showRx();
   screen(
     'check/who',
     h(
@@ -233,6 +255,7 @@ function whoScreen(ctx: Ctx): Promise<Person> {
       age,
       young,
       h('p', { class: 'hint' }, tx('who.glasses')),
+      rxBox,
       next,
     ),
   );
@@ -244,6 +267,7 @@ function whoScreen(ctx: Ctx): Promise<Person> {
     age: age.value ? Number(age.value) : null,
     at: new Date().toISOString(),
     distanceMm: getSettings().distanceMm,
+    ...(rx && !rxIsEmpty(rx) ? { rx } : {}),
   }));
 }
 
@@ -859,6 +883,9 @@ function renderResult(p: Person, shared: boolean, step: string) {
   for (const e of both(p.amsler)) notes.push([`amsler-${e}`, tx('res.amsler', { eye: eyeName(e) })]);
   for (const e of both(p.dial)) notes.push([`dial-${e}`, tx('res.dial', { eye: eyeName(e) })]);
   for (const e of ['right', 'left'] as const) if (p.duo?.[e]) notes.push([`duo-${e}`, tx(DUO_NOTE[p.duo[e]!], { eye: eyeName(e) })]);
+  // Hint: a slip dated over a year ago and an eye below the pass line.
+  const eyeLow = (['right', 'left'] as const).some((e) => p[e] && !eyePasses(p[e], passLine));
+  if (p.rx && rxOlderThanYear(p.rx) && eyeLow) notes.push(['rx-old', tx('rx.old')]);
   const near = p.near;
   const power = readerPower(p.age);
   const nearRow =
@@ -920,6 +947,27 @@ function renderResult(p: Person, shared: boolean, step: string) {
     savePerson(copy);
     location.hash = `#/result/${copy.id}`;
   };
+  // Glasses on file (preview). Phone only: not in the share link, and not shown on a shared result.
+  const rxBox = h('div', { class: 'rx-box', 'data-testid': 'rx-box' });
+  const showRx = () => {
+    const open = () =>
+      rxBox.replaceChildren(
+        rxPanel({
+          initial: p.rx,
+          onSave: (r) => {
+            saveRx(p.id, r);
+            renderResult({ ...p, rx: r }, false, step);
+          },
+          onCancel: showRx,
+        }),
+      );
+    rxBox.replaceChildren(
+      p.rx && !rxIsEmpty(p.rx)
+        ? h('p', { class: 'hint', 'data-testid': 'rx-line' }, rxLine(p.rx), ' ', h('button', { class: 'link', type: 'button', 'data-testid': 'rx-edit', onclick: open }, tx('rx.edit')))
+        : h('button', { class: 'secondary', type: 'button', 'data-testid': 'rx-add', onclick: open }, tx('rx.add')),
+    );
+  };
+  if (!shared) showRx();
   screen(
     step,
     h(
@@ -932,6 +980,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
       h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
       h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
       nearRow,
+      !shared && !sampling && rxBox,
       simulatePanel(p, passLine),
       notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
       light !== 'green' && h('p', { class: 'where' }, tx('res.where')),
