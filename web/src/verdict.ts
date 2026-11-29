@@ -18,11 +18,13 @@ export function pinholeHelps(e: EyeResult): boolean {
  * Traffic light for one person's distance vision.
  * green: both eyes reach the pass line. amber: an eye falls short but the pinhole helps, or the pinhole was not
  * tried (refractive error is the usual cause; WHO). red: an eye falls short and the pinhole does not help, which
- * points away from glasses (cataract, retina, optic nerve) and needs an eye doctor.
+ * points away from glasses (cataract, retina, optic nerve) and needs an eye doctor. An eye that cannot see the
+ * 6/60 E is red unless the pinhole brought it up: that is the WHO blindness range. Never green with an eye untested.
  */
 export function verdict(p: Pick<Person, 'right' | 'left'>, passLine: string): Light {
-  const failing = [p.right, p.left].filter((e): e is EyeResult => !!e && !eyePasses(e, passLine));
-  if (!failing.length) return 'green';
-  if (failing.some((e) => e.pinhole && !pinholeHelps(e))) return 'red';
-  return 'amber';
+  const eyes = [p.right, p.left];
+  const failing = eyes.filter((e): e is EyeResult => !!e && !eyePasses(e, passLine));
+  if (failing.some((e) => (e.pinhole ? !pinholeHelps(e) : e.line === null))) return 'red';
+  if (failing.length || eyes.some((e) => !e)) return 'amber';
+  return 'green';
 }

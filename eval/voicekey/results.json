@@ -1,0 +1,544 @@
+{
+  "note": "Thresholds tuned on dev takes; headline numbers are held-out test takes. Synthetic TTS voices: upper bound.",
+  "thresholds": {
+    "maxDistance": 13.2,
+    "minMargin": 0.06
+  },
+  "tuneObjective": 70,
+  "voicekeyConstants": {
+    "MAX_DISTANCE": 13.2,
+    "MIN_REL_MARGIN": 0.06
+  },
+  "counts": {
+    "dev": 1080,
+    "test": 1080
+  },
+  "test": [
+    {
+      "lang": "en",
+      "snr": 20,
+      "n": 80,
+      "correct": 100,
+      "reask": 0,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "en",
+      "snr": 10,
+      "n": 80,
+      "correct": 91.25,
+      "reask": 8.75,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "en",
+      "snr": 5,
+      "n": 80,
+      "correct": 42.5,
+      "reask": 52.5,
+      "wrong": 5,
+      "accAmongConfident": 89.47368421052632
+    },
+    {
+      "lang": "ta",
+      "snr": 20,
+      "n": 40,
+      "correct": 100,
+      "reask": 0,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "ta",
+      "snr": 10,
+      "n": 40,
+      "correct": 75,
+      "reask": 25,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "ta",
+      "snr": 5,
+      "n": 40,
+      "correct": 15,
+      "reask": 85,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "hi",
+      "snr": 20,
+      "n": 40,
+      "correct": 95,
+      "reask": 5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "hi",
+      "snr": 10,
+      "n": 40,
+      "correct": 77.5,
+      "reask": 20,
+      "wrong": 2.5,
+      "accAmongConfident": 96.875
+    },
+    {
+      "lang": "hi",
+      "snr": 5,
+      "n": 40,
+      "correct": 10,
+      "reask": 90,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "kn",
+      "snr": 20,
+      "n": 40,
+      "correct": 97.5,
+      "reask": 2.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "kn",
+      "snr": 10,
+      "n": 40,
+      "correct": 92.5,
+      "reask": 7.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "kn",
+      "snr": 5,
+      "n": 40,
+      "correct": 30,
+      "reask": 70,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "te",
+      "snr": 20,
+      "n": 40,
+      "correct": 100,
+      "reask": 0,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "te",
+      "snr": 10,
+      "n": 40,
+      "correct": 80,
+      "reask": 20,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "te",
+      "snr": 5,
+      "n": 40,
+      "correct": 22.5,
+      "reask": 77.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "ALL",
+      "snr": 20,
+      "n": 240,
+      "correct": 98.75,
+      "reask": 1.25,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "ALL",
+      "snr": 10,
+      "n": 240,
+      "correct": 84.58333333333333,
+      "reask": 15,
+      "wrong": 0.4166666666666667,
+      "accAmongConfident": 99.50980392156863
+    },
+    {
+      "lang": "ALL",
+      "snr": 5,
+      "n": 240,
+      "correct": 27.083333333333332,
+      "reask": 71.25,
+      "wrong": 1.6666666666666667,
+      "accAmongConfident": 94.20289855072464
+    }
+  ],
+  "dev": [
+    {
+      "lang": "en",
+      "snr": 20,
+      "n": 80,
+      "correct": 100,
+      "reask": 0,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "en",
+      "snr": 10,
+      "n": 80,
+      "correct": 92.5,
+      "reask": 7.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "en",
+      "snr": 5,
+      "n": 80,
+      "correct": 40,
+      "reask": 60,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "ta",
+      "snr": 20,
+      "n": 40,
+      "correct": 97.5,
+      "reask": 2.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "ta",
+      "snr": 10,
+      "n": 40,
+      "correct": 72.5,
+      "reask": 27.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "ta",
+      "snr": 5,
+      "n": 40,
+      "correct": 22.5,
+      "reask": 72.5,
+      "wrong": 5,
+      "accAmongConfident": 81.81818181818181
+    },
+    {
+      "lang": "hi",
+      "snr": 20,
+      "n": 40,
+      "correct": 92.5,
+      "reask": 7.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "hi",
+      "snr": 10,
+      "n": 40,
+      "correct": 80,
+      "reask": 20,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "hi",
+      "snr": 5,
+      "n": 40,
+      "correct": 12.5,
+      "reask": 87.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "kn",
+      "snr": 20,
+      "n": 40,
+      "correct": 95,
+      "reask": 5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "kn",
+      "snr": 10,
+      "n": 40,
+      "correct": 82.5,
+      "reask": 17.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "kn",
+      "snr": 5,
+      "n": 40,
+      "correct": 37.5,
+      "reask": 62.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "te",
+      "snr": 20,
+      "n": 40,
+      "correct": 97.5,
+      "reask": 2.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "te",
+      "snr": 10,
+      "n": 40,
+      "correct": 77.5,
+      "reask": 22.5,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "te",
+      "snr": 5,
+      "n": 40,
+      "correct": 25,
+      "reask": 75,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "ALL",
+      "snr": 20,
+      "n": 240,
+      "correct": 97.08333333333333,
+      "reask": 2.9166666666666665,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "ALL",
+      "snr": 10,
+      "n": 240,
+      "correct": 82.91666666666667,
+      "reask": 17.083333333333332,
+      "wrong": 0,
+      "accAmongConfident": 100
+    },
+    {
+      "lang": "ALL",
+      "snr": 5,
+      "n": 240,
+      "correct": 29.583333333333332,
+      "reask": 69.58333333333333,
+      "wrong": 0.8333333333333334,
+      "accAmongConfident": 97.26027397260275
+    }
+  ],
+  "confusion": {
+    "5": {
+      "up": {
+        "up": 24,
+        "down": 0,
+        "left": 0,
+        "right": 0,
+        "cantsee": 0,
+        "none": 24
+      },
+      "down": {
+        "up": 1,
+        "down": 13,
+        "left": 0,
+        "right": 0,
+        "cantsee": 0,
+        "none": 34
+      },
+      "left": {
+        "up": 1,
+        "down": 0,
+        "left": 10,
+        "right": 0,
+        "cantsee": 0,
+        "none": 37
+      },
+      "right": {
+        "up": 0,
+        "down": 0,
+        "left": 0,
+        "right": 10,
+        "cantsee": 0,
+        "none": 38
+      },
+      "cantsee": {
+        "up": 2,
+        "down": 0,
+        "left": 0,
+        "right": 0,
+        "cantsee": 8,
+        "none": 38
+      }
+    },
+    "10": {
+      "up": {
+        "up": 47,
+        "down": 0,
+        "left": 0,
+        "right": 0,
+        "cantsee": 0,
+        "none": 1
+      },
+      "down": {
+        "up": 0,
+        "down": 41,
+        "left": 0,
+        "right": 0,
+        "cantsee": 0,
+        "none": 7
+      },
+      "left": {
+        "up": 0,
+        "down": 0,
+        "left": 39,
+        "right": 0,
+        "cantsee": 0,
+        "none": 9
+      },
+      "right": {
+        "up": 0,
+        "down": 0,
+        "left": 1,
+        "right": 38,
+        "cantsee": 0,
+        "none": 9
+      },
+      "cantsee": {
+        "up": 0,
+        "down": 0,
+        "left": 0,
+        "right": 0,
+        "cantsee": 38,
+        "none": 10
+      }
+    },
+    "20": {
+      "up": {
+        "up": 48,
+        "down": 0,
+        "left": 0,
+        "right": 0,
+        "cantsee": 0,
+        "none": 0
+      },
+      "down": {
+        "up": 0,
+        "down": 48,
+        "left": 0,
+        "right": 0,
+        "cantsee": 0,
+        "none": 0
+      },
+      "left": {
+        "up": 0,
+        "down": 0,
+        "left": 48,
+        "right": 0,
+        "cantsee": 0,
+        "none": 0
+      },
+      "right": {
+        "up": 0,
+        "down": 0,
+        "left": 0,
+        "right": 46,
+        "cantsee": 0,
+        "none": 2
+      },
+      "cantsee": {
+        "up": 0,
+        "down": 0,
+        "left": 0,
+        "right": 0,
+        "cantsee": 47,
+        "none": 1
+      }
+    }
+  },
+  "oov": {
+    "5": {
+      "phrase": {
+        "n": 72,
+        "accepted": 3
+      },
+      "cough": {
+        "n": 24,
+        "accepted": 1
+      },
+      "silence": {
+        "n": 24,
+        "accepted": 0
+      },
+      "all": {
+        "n": 120,
+        "accepted": 4
+      }
+    },
+    "10": {
+      "phrase": {
+        "n": 72,
+        "accepted": 4
+      },
+      "cough": {
+        "n": 24,
+        "accepted": 1
+      },
+      "silence": {
+        "n": 24,
+        "accepted": 0
+      },
+      "all": {
+        "n": 120,
+        "accepted": 5
+      }
+    },
+    "20": {
+      "phrase": {
+        "n": 72,
+        "accepted": 1
+      },
+      "cough": {
+        "n": 24,
+        "accepted": 1
+      },
+      "silence": {
+        "n": 24,
+        "accepted": 0
+      },
+      "all": {
+        "n": 120,
+        "accepted": 2
+      }
+    }
+  },
+  "timing": {
+    "msPerMatch": 1.7850037499999962,
+    "templates": 10,
+    "utteranceSeconds": 1
+  },
+  "killRule": {
+    "correctAt10": 84.58333333333333,
+    "wrongAt10": 0.4166666666666667,
+    "wrongPooledAllSnr": 0.6944444444444444,
+    "pass": false,
+    "perLanguageFailingAt10dB": [
+      "ta",
+      "hi",
+      "te"
+    ]
+  }
+}
