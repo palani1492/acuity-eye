@@ -25,6 +25,11 @@ export interface Screened {
   /** true = passed the line in that eye, false = refer, null = not tested. */
   right: boolean | null;
   left: boolean | null;
+  /**
+   * Eyes that passed only on a shaky line (borderline.ts): stored as false (not passed) so an older reader still refers
+   * them, and listed here so this version shows "retest" instead of "refer".
+   */
+  retest?: { right?: boolean; left?: boolean };
 }
 
 export interface Session {
@@ -36,19 +41,25 @@ export interface Session {
   people: Screened[];
 }
 
-export const refer = (p: Screened) => p.right === false || p.left === false;
+export const isRetest = (p: Screened, eye: 'right' | 'left') => p[eye] === false && !!p.retest?.[eye];
+/** A real refer: an eye that failed the line for sure. A retest eye does not count. */
+export const refer = (p: Screened) => (['right', 'left'] as const).some((e) => p[e] === false && !isRetest(p, e));
+/** No sure refer, but an eye was borderline: check that eye again. */
+export const retest = (p: Screened) => !refer(p) && (isRetest(p, 'right') || isRetest(p, 'left'));
 
 export function summary(s: Session) {
   const tested = s.people.filter((p) => p.right !== null || p.left !== null);
-  const referred = tested.filter(refer);
-  return { tested: tested.length, referred: referred.length, passed: tested.length - referred.length };
+  const referred = tested.filter(refer).length;
+  const again = tested.filter(retest).length;
+  return { tested: tested.length, referred, retest: again, passed: tested.length - referred - again };
 }
 
-export function sessionCsv(s: Session, labels: { pass: string; refer: string; notTested: string }): string {
-  const cell = (v: boolean | null) => (v === null ? labels.notTested : v ? labels.pass : labels.refer);
+export function sessionCsv(s: Session, labels: { pass: string; refer: string; notTested: string; retest?: string }): string {
+  const again = labels.retest ?? 'retest';
+  const cell = (p: Screened, eye: 'right' | 'left') => (p[eye] === null ? labels.notTested : isRetest(p, eye) ? again : p[eye] ? labels.pass : labels.refer);
   return toCsv([
-    ['group', 'date', 'pass_line', 'distance_m', 'name', 'age', 'right_eye', 'left_eye', 'outcome', 'pass_line_20ft', 'pass_line_logmar'],
-    ...s.people.map((p) => [s.group, s.at.slice(0, 10), s.passLine, s.distanceMm / 1000, p.name, p.age, cell(p.right), cell(p.left), refer(p) ? labels.refer : labels.pass, snellenFeet(s.passLine), snellenLogmar(s.passLine)]),
+    ['group', 'date', 'pass_line', 'distance_m', 'name', 'age', 'right_eye', 'left_eye', 'outcome', 'pass_line_20ft', 'pass_line_logmar', 'retest'],
+    ...s.people.map((p) => [s.group, s.at.slice(0, 10), s.passLine, s.distanceMm / 1000, p.name, p.age, cell(p, 'right'), cell(p, 'left'), refer(p) ? labels.refer : retest(p) ? again : labels.pass, snellenFeet(s.passLine), snellenLogmar(s.passLine), retest(p) ? again : '']),
   ]);
 }
 

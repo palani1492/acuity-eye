@@ -4,8 +4,11 @@ import { t, type CopyKey } from './i18n';
 import { LANGS, langInfo, type Lang } from './langs';
 import { LINES, acuityAlt, letterHeightMm, CARD_WIDTH_MM, CARD_HEIGHT_MM, lineByName, nearEquivalent, NEAR_MM, NEAR_SIZES, lineIndex } from './optics';
 import { Staircase, seededRng, type Answer, type Dir, type StairOptions } from './staircase';
+import { framedEsvg } from './crowding';
+import { isBorderline } from './borderline';
+import { planLines } from './screenfit';
 import { getSettings, setSettings, validCalibration, setCalibration, savePerson, saveRx, getPeople, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
-import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower, pinholeHelps } from './verdict';
+import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower, pinholeHelps, onlyBorderline } from './verdict';
 import { blurPx, sceneSvg, coloursSvg } from './simulate';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
@@ -18,7 +21,7 @@ import { parseDuoAlternatives, DUO_NOTE, type Duo } from './duochrome';
 import { swipeDir } from './swipe';
 import { h, svg, wait, Aborted } from './ui';
 import { openDistGuard } from './distguard';
-import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
+import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, retest, isRetest, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
 import { rxPanel, rxLine } from './rx-ui';
 import { rxOlderThanYear, rxIsEmpty, type Rx } from './rx';
 import { encodeResult, decodeResult, waLink, followUpDays, addDays, icsEvent } from './report';
@@ -140,12 +143,12 @@ function demoE() {
 
 const ROT: Record<Dir, number> = { right: 0, down: 90, left: 180, up: 270 };
 
-/** Tumbling E, 5×5 strokes, arms pointing `dir`. `sizePx` = full letter height in CSS px. */
-function optotype(dir: Dir, sizePx: number) {
-  const s = svg(
-    `<svg viewBox="0 0 5 5" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0H5V1H1V2H5V3H1V4H5V5H0Z" fill="currentColor" transform="rotate(${ROT[dir]} 2.5 2.5)"/></svg>`,
-  );
-  return s;
+/**
+ * Tumbling E, 5×5 strokes, arms pointing `dir`. `sizePx` = full letter height in CSS px. `avail` = the biggest square
+ * the stage can hold: when it is given the E gets its crowding frame (crowding.ts), else it is drawn bare.
+ */
+function optotype(dir: Dir, sizePx: number, avail = sizePx) {
+  return svg(framedEsvg(sizePx, ROT[dir], avail).svg);
 }
 
 // ---------- Check flow ----------
@@ -168,13 +171,7 @@ async function runCheck(sample = false) {
     person.distanceMm = distanceMm;
     release = await requestWakeLock();
     for (const eye of ['right', 'left'] as const) {
-      await coverScreen(ctx, eye);
-      const score = await acuityTest(ctx, eye, pxPerMm, distanceMm, false);
-      person[eye] = score;
-      if (!eyePasses(score, getSettings().passLine)) {
-        const pin = await pinholeScreen(ctx, eye, pxPerMm, distanceMm);
-        if (pin) person[eye] = { ...score, pinhole: pin };
-      }
+      person[eye] = await testEye(ctx, eye, pxPerMm, distanceMm);
       keep(person);
     }
     const near = await nearScreen(ctx, pxPerMm);
@@ -420,16 +417,53 @@ type Pick = Answer | 'undo' | { fix: Answer };
 
 /** One eye at distance, full staircase on the Snellen lines. */
 async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number, pinhole: boolean): Promise<EyeScore> {
+  // Lines this screen cannot draw truthfully are not tested; sizes snap to whole device pixels (screenfit.ts).
+  const fit = planLines(pxPerMm, window.devicePixelRatio || 1, distanceMm);
   const r = await optoTest(ctx, {
     step: `${pinhole ? 'pinhole' : 'eye'}-${eye}`,
     label: tx(eye === 'right' ? 'eye.right' : 'eye.left') + (pinhole ? ' · ⦿' : ''),
     seedOff: (eye === 'left' ? 1 : 0) + (pinhole ? 2 : 0),
     intro: pinhole ? null : 'eye.how',
-    sizePx: (i) => letterHeightMm(LINES[i].logmar, distanceMm) * pxPerMm,
+    sizePx: (i) => fit.lines[i].heightCss,
     name: (i) => LINES[i].name,
+    stair: { maxIdx: fit.maxIdx },
+    borderlineAt: pinhole ? undefined : getSettings().passLine,
   });
   const line = r.idx === null ? null : LINES[r.idx];
-  return { line: line?.name ?? null, logmar: line ? line.logmar : 1.3, trials: r.trials };
+  return { line: line?.name ?? null, logmar: line ? line.logmar : 1.3, trials: r.trials, ...(r.borderline && { borderline: true }), ...(r.limited && { limited: true }) };
+}
+
+/** One eye, start to finish: cover prompt, chart, pinhole when the eye falls short. Used by the check and by "check this eye again". */
+async function testEye(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number): Promise<EyeResult> {
+  await coverScreen(ctx, eye);
+  const score = await acuityTest(ctx, eye, pxPerMm, distanceMm, false);
+  if (eyePasses(score, getSettings().passLine)) return score;
+  const pin = await pinholeScreen(ctx, eye, pxPerMm, distanceMm);
+  return pin ? { ...score, pinhole: pin } : score;
+}
+
+/** "Check this eye again": re-run one eye of a saved person and replace that eye's result. */
+async function runRetest(id: string, eye: 'right' | 'left') {
+  const p = getPeople().find((x) => x.id === id);
+  if (!p) return home();
+  flow?.abort();
+  flow = new AbortController();
+  sampling = false;
+  const ctx: Ctx = { lang: lang(), signal: flow.signal };
+  let release: (() => void) | null = null;
+  try {
+    const pxPerMm = validCalibration(window.devicePixelRatio)?.pxPerMm ?? (await cardScreen(ctx));
+    release = await requestWakeLock();
+    p[eye] = await testEye(ctx, eye, pxPerMm, p.distanceMm);
+    savePerson(p);
+    release?.();
+    release = null;
+    location.hash = `#/result/${p.id}`;
+  } catch (e) {
+    if (!(e instanceof Aborted)) throw e;
+  } finally {
+    release?.();
+  }
 }
 
 interface OptoSpec {
@@ -444,10 +478,12 @@ interface OptoSpec {
   stair?: StairOptions;
   /** Screener: a swipe on the E answers like tapping that arrow. */
   swipe?: boolean;
+  /** Pass line to judge "borderline" against (borderline.ts). Omit for tests that have none (pinhole, reading). */
+  borderlineAt?: string;
 }
 
 /** Tumbling-E staircase. Answers come from voice, the tap pad or the keyboard; all three always work. */
-async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; trials: number }> {
+async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; trials: number; borderline: boolean; limited: boolean }> {
   const st = new Staircase({ ...o.stair, rng: SEED ? seededRng(Number(SEED) + o.seedOff) : Math.random });
   const stage = h('div', { class: 'stage', 'data-testid': 'stage' });
   const progress = h('p', { class: 'progress', 'data-testid': 'progress' });
@@ -541,7 +577,9 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
   try {
     let first = true;
     for (let tr = st.next(); tr; tr = st.next()) {
-      const e = optotype(tr.dir, o.sizePx(tr.lineIdx));
+      // The stage is empty here (cleared after each answer), so its size is the room the framed E has.
+      const room = Math.min(stage.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight);
+      const e = optotype(tr.dir, o.sizePx(tr.lineIdx), room);
       e.setAttribute('data-testid', 'optotype');
       e.setAttribute('data-dir', tr.dir);
       e.setAttribute('data-line', o.name(tr.lineIdx));
@@ -578,7 +616,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
     voice?.stop();
   }
   const r = st.result();
-  return { idx: r.line ? lineIndex(r.line) : null, trials: r.trials };
+  return { idx: r.line ? lineIndex(r.line) : null, trials: r.trials, borderline: !!o.borderlineAt && isBorderline(st, o.borderlineAt), limited: r.limited };
 }
 
 /** Sample run: Amma sees every E down to her scripted line and says "can't see" below it. Shown as a caption, then answered. */
@@ -863,16 +901,23 @@ function renderResult(p: Person, shared: boolean, step: string) {
     const ok = eyePasses(e, passLine);
     return h(
       'div',
-      { class: `eye-row ${ok ? 'ok' : 'low'}`, 'data-testid': `res-${eye}` },
+      { class: `eye-row ${e?.borderline ? 'edge' : ok ? 'ok' : 'low'}`, 'data-testid': `res-${eye}` },
       h('span', { class: 'eye-name' }, tx(eye === 'right' ? 'eye.right' : 'eye.left')),
       h('strong', {}, e ? (e.line ?? tx('res.notseen')) : '—'),
       e?.line && h('small', { class: 'alt', 'data-testid': `alt-${eye}` }, acuityAlt(e.line)),
+      e?.limited && e.line && h('small', { class: 'alt', 'data-testid': `limited-${eye}` }, tx('acc.orBetter', { line: e.line })),
+      e?.borderline && h('small', { class: 'edge-tag', 'data-testid': `edge-${eye}` }, tx('acc.tag')),
+      // Re-run only this eye. Not on a shared link (someone else's phone) and not in the sample.
+      e?.borderline && !shared && !sampling && h('button', { class: 'secondary again', type: 'button', 'data-testid': `retest-${eye}`, onclick: () => (location.hash = `#/retest/${p.id}/${eye}`) }, tx('acc.again')),
       e?.pinhole && h('span', { class: 'pin' }, tx('res.pinhole', { line: e.pinhole.line ?? tx('res.notseen') })),
     );
   };
+  // Chart green but an eye is borderline: "check this eye again", unless the grid note is the bigger worry.
+  const gridWorry = !!(p.amsler?.right || p.amsler?.left);
+  const borderHead = onlyBorderline(p, passLine) && !gridWorry && !isUrgent;
   const head: Record<typeof light, [CopyKey, CopyKey]> = {
     green: ['res.green', 'res.greenNext'],
-    amber: verdict(p, passLine) === 'green' ? ['res.grid', 'res.gridNext'] : ['res.amber', 'res.amberNext'],
+    amber: borderHead ? ['acc.head', 'acc.next'] : onlyBorderline(p, passLine) || verdict(p, passLine) === 'green' ? ['res.grid', 'res.gridNext'] : ['res.amber', 'res.amberNext'],
     red: isUrgent ? ['res.urgent', 'res.urgentNext'] : ['res.red', 'res.redNext'],
   };
   const eyeName = (e: 'right' | 'left') => tx(e === 'right' ? 'eye.right' : 'eye.left').toLowerCase();
@@ -897,7 +942,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
       h('p', {}, nearPasses(near.n) ? tx('res.nearOk') : power ? tx('res.readers', { power }) : tx('res.nearYoung')),
     );
   // Glasses advice for children when glasses are the likely fix (not for urgent symptoms).
-  const child = p.age !== null && p.age < 18 && light !== 'green' && !isUrgent;
+  const child = p.age !== null && p.age < 18 && light !== 'green' && !isUrgent && !borderHead;
   const days = followUpDays(light, isUrgent);
   const tested = p.at ? new Date(p.at) : new Date();
   const due = addDays(tested, days);
@@ -983,7 +1028,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
       !shared && !sampling && rxBox,
       simulatePanel(p, passLine),
       notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
-      light !== 'green' && h('p', { class: 'where' }, tx('res.where')),
+      light !== 'green' && !borderHead && h('p', { class: 'where' }, tx('res.where')),
       child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
       days > 0 && h('p', { class: 'recheck', 'data-testid': 'recheck' }, tx('res.recheck', { date: dateText })),
       shareBox,
@@ -1083,6 +1128,7 @@ async function runScreener() {
     const s = await screenerSetup(ctx);
     const pxPerMm = validCalibration(window.devicePixelRatio)?.pxPerMm ?? (await cardScreen(ctx));
     s.distanceMm = await distanceScreen(ctx);
+    const fit = planLines(pxPerMm, window.devicePixelRatio || 1, s.distanceMm);
     release = await requestWakeLock();
     for (;;) {
       const p = await nextPersonScreen(ctx, s);
@@ -1095,12 +1141,15 @@ async function runScreener() {
           label: `${p.name} · ${tx(eye === 'right' ? 'eye.right' : 'eye.left')}`,
           seedOff: n * 2 + (eye === 'left' ? 1 : 0),
           intro: null,
-          sizePx: (i) => letterHeightMm(LINES[i].logmar, s.distanceMm) * pxPerMm,
+          sizePx: (i) => fit.lines[i].heightCss,
           name: (i) => LINES[i].name,
           stair: { mode: 'fixed', fixedLine: s.passLine, perLine: SCREEN_PER_LINE, passNeeded: SCREEN_PASS_NEEDED },
           swipe: true,
+          borderlineAt: s.passLine,
         });
-        p[eye] = r.idx !== null;
+        p[eye] = r.idx !== null && !r.borderline;
+        // A shaky pass is a retest, stored as "not passed" so an older reader still refers it.
+        if (r.idx !== null && r.borderline) p.retest = { ...p.retest, [eye]: true };
       }
       s.people.push(p);
       saveSession(s);
@@ -1123,10 +1172,12 @@ function sessionScreen(id: string) {
   const s = getSessions().find((x) => x.id === id);
   if (!s) return home();
   const sum = summary(s);
-  const labels = { pass: tx('scr.pass'), refer: tx('scr.refer'), notTested: tx('scr.notTested') };
-  const cell = (v: boolean | null) => h('td', { class: v === false ? 'low' : '' }, v === null ? '—' : v ? labels.pass : labels.refer);
-  // Referred people first: they are the list the screener acts on.
-  const rows = [...s.people].sort((a, b) => Number(refer(b)) - Number(refer(a)));
+  const labels = { pass: tx('scr.pass'), refer: tx('scr.refer'), notTested: tx('scr.notTested'), retest: tx('acc.retest') };
+  const cell = (p: Screened, eye: 'right' | 'left') =>
+    h('td', { class: p[eye] === false ? (isRetest(p, eye) ? 'edge' : 'low') : '' }, p[eye] === null ? '—' : isRetest(p, eye) ? labels.retest : p[eye] ? labels.pass : labels.refer);
+  // Referred people first, then retests: they are the list the screener acts on.
+  const rank = (p: Screened) => (refer(p) ? 2 : retest(p) ? 1 : 0);
+  const rows = [...s.people].sort((a, b) => rank(b) - rank(a));
   screen(
     `screen/${id}`,
     h(
@@ -1135,12 +1186,12 @@ function sessionScreen(id: string) {
       h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
       h('h1', { tabindex: -1 }, s.group),
       h('p', { class: 'hint' }, `${s.passLine} · ${acuityAlt(s.passLine)} · ${s.distanceMm / 1000} m · ${new Date(s.at).toLocaleDateString(langInfo(lang()).bcp47)}`),
-      h('section', { class: `light ${sum.referred ? 'amber' : 'green'}`, 'data-testid': 'scr-summary' }, h('p', { class: 'light-head' }, tx('scr.summary', sum))),
+      h('section', { class: `light ${sum.referred || sum.retest ? 'amber' : 'green'}`, 'data-testid': 'scr-summary' }, h('p', { class: 'light-head' }, tx(sum.retest ? 'acc.scrSummary' : 'scr.summary', sum))),
       h(
         'table',
         { class: 'roster', 'data-testid': 'roster' },
         h('thead', {}, h('tr', {}, h('th', {}, tx('who.name')), h('th', {}, tx('eye.right')), h('th', {}, tx('eye.left')))),
-        h('tbody', {}, ...rows.map((p) => h('tr', { class: refer(p) ? 'refer' : '', 'data-testid': 'roster-row' }, h('td', {}, p.name), cell(p.right), cell(p.left)))),
+        h('tbody', {}, ...rows.map((p) => h('tr', { class: refer(p) ? 'refer' : retest(p) ? 'retest' : '', 'data-testid': 'roster-row' }, h('td', {}, p.name), cell(p, 'right'), cell(p, 'left')))),
       ),
       sum.referred > 0 && h('p', { class: 'where' }, tx('scr.referNote')),
       h('button', { class: 'secondary', 'data-testid': 'scr-csv', onclick: () => download(`${s.group.replace(/[^\p{L}\p{N}]+/gu, '-')}-${s.at.slice(0, 10)}.csv`, sessionCsv(s, labels), 'text/csv') }, tx('scr.csv')),
@@ -1160,6 +1211,8 @@ function route() {
   // Flow screens rewrite the hash with replaceState; arriving here by reload or history means the flow is gone.
   if (hash.startsWith('#/check/')) return flow && !flow.signal.aborted ? undefined : home();
   if (hash === '#/screen') return void runScreener();
+  const rt = hash.match(/^#\/retest\/(\w+)\/(right|left)$/);
+  if (rt) return void runRetest(rt[1], rt[2] as 'right' | 'left');
   const sc = hash.match(/^#\/screen\/(\w+)/);
   if (sc) return sessionScreen(sc[1]);
   const r = hash.match(/^#\/r\/([A-Za-z0-9_-]+)/);

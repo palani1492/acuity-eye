@@ -9,10 +9,12 @@
  *   not seen: guesses a direction with probability pGuess (right 1 time in 4), else says "can't see"
  *   lapse: with probability lapse, answers at random whatever the size (blink, distraction)
  *   recogniser: a spoken answer is heard as a different direction with probability recogError
+ * A borderline eye (web/src/borderline.ts) counts as NOT a pass: the family is asked to check that eye again.
  * Threshold T is where half the E's are seen. "True line" = the finest chart line with logMAR >= T.
  */
 import { Staircase, seededRng, DIRS, type Answer } from '../web/src/staircase';
 import { LINES, lineByName } from '../web/src/optics';
+import { isBorderline } from '../web/src/borderline';
 
 export interface SimOptions {
   n: number;
@@ -50,8 +52,14 @@ export interface SimReport {
   /** Referral at the pass line (default 6/12): truth = true logMAR worse than the pass line. */
   sensitivity: number;
   specificity: number;
-  /** Eyes truly 6/18 or worse that the test passed at 6/12: the dangerous error. */
+  /** Eyes truly 6/18 or worse shown as a plain pass at 6/12 once borderline eyes are sent to a retest: the dangerous error. */
   falsePassSevere: number;
+  /** The same error with no borderline rule (every measured pass counts as a pass): what the test did before. */
+  falsePassSevereNoRule: number;
+  /** Share of all eyes flagged borderline (each is asked to check that eye again). */
+  borderlineShare: number;
+  /** Share of truly passing eyes (true acuity at or better than the pass line) that the test would have passed but flagged borderline: the cost in extra retests. */
+  borderlineOfTruePass: number;
   meanTrials: number;
   p95Trials: number;
 }
@@ -76,7 +84,11 @@ export function simulate(partial: Partial<SimOptions> = {}, passLine = '6/12'): 
     tn = 0,
     fp = 0,
     sevN = 0,
-    sevPass = 0;
+    sevPass = 0,
+    sevPassRaw = 0,
+    bl = 0,
+    truePassN = 0,
+    truePassBl = 0;
   const trials: number[] = [];
   for (let i = 0; i < o.n; i++) {
     const T = o.range[0] + rng() * (o.range[1] - o.range[0]);
@@ -95,13 +107,21 @@ export function simulate(partial: Partial<SimOptions> = {}, passLine = '6/12'): 
     }
     const r = st.result();
     trials.push(r.trials);
-    const measuredPass = o.mode === 'fixed' ? r.passed : r.line !== null && r.logmar <= pass + 1e-9;
+    const rawPass = o.mode === 'fixed' ? r.passed : r.line !== null && r.logmar <= pass + 1e-9;
+    const border = isBorderline(st, passLine);
+    const measuredPass = rawPass && !border;
+    if (border) bl++;
     const truthRefer = T > pass + 1e-9;
+    if (!truthRefer) {
+      truePassN++;
+      if (rawPass && border) truePassBl++;
+    }
     if (truthRefer) measuredPass ? fn++ : tp++;
     else measuredPass ? tn++ : fp++;
     if (T >= severe - 1e-9) {
       sevN++;
       if (measuredPass) sevPass++;
+      if (rawPass) sevPassRaw++;
     }
     if (o.mode === 'threshold') {
       const ti = trueLineIdx(T);
@@ -123,6 +143,9 @@ export function simulate(partial: Partial<SimOptions> = {}, passLine = '6/12'): 
     sensitivity: tp / Math.max(1, tp + fn),
     specificity: tn / Math.max(1, tn + fp),
     falsePassSevere: sevPass / Math.max(1, sevN),
+    falsePassSevereNoRule: sevPassRaw / Math.max(1, sevN),
+    borderlineShare: bl / n,
+    borderlineOfTruePass: truePassBl / Math.max(1, truePassN),
     meanTrials: trials.reduce((s, x) => s + x, 0) / n,
     p95Trials: trials[Math.floor(n * 0.95)],
   };

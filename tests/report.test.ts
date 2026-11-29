@@ -33,6 +33,26 @@ describe('shared result code', () => {
   });
 });
 
+describe('shared result flags (borderline, screen limit)', () => {
+  const flagged: Person = { ...amma, right: { line: '6/12', logmar: 0.3, trials: 12, borderline: true }, left: { line: '6/9', logmar: 0.18, trials: 9, limited: true, borderline: true } };
+  it('round-trip, as two short keys rather than a field inside each eye', () => {
+    const code = encodeResult(flagged);
+    const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+    expect(raw.bl).toBe('rl');
+    expect(raw.lm).toBe('l');
+    expect(raw.right.borderline).toBeUndefined();
+    const back = decodeResult(code)!;
+    expect(back.right).toEqual(flagged.right);
+    expect(back.left).toEqual(flagged.left);
+  });
+  it('old links (no flags) still decode, and a flag typed inside an eye object is ignored', () => {
+    expect(decodeResult(encodeResult(amma))!.right).toEqual(amma.right);
+    const forged = btoa(JSON.stringify({ v: 1, name: 'x', distanceMm: 3000, right: { line: '6/6', logmar: 0, trials: 3, limited: true, borderline: true } }));
+    const back = decodeResult(forged)!;
+    expect(back.right).toEqual({ line: '6/6', logmar: 0, trials: 3 });
+  });
+});
+
 describe('share, reminders, csv', () => {
   it('WhatsApp link has no number and encodes the text', () => {
     expect(waLink('Hi & bye')).toBe('https://wa.me/?text=Hi%20%26%20bye');

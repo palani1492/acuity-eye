@@ -22,6 +22,21 @@ export function pinholeHelps(e: EyeResult): boolean {
  * 6/60 E is red unless the pinhole brought it up: that is the WHO blindness range. Never green with an eye untested.
  */
 export function verdict(p: Pick<Person, 'right' | 'left'>, passLine: string): Light {
+  const v = chartVerdict(p, passLine);
+  return v === 'green' && borderlineEyes(p).length ? 'amber' : v;
+}
+
+/** Eyes whose result was too close to call (borderline.ts). Never softens a red or amber; it only keeps a pass from showing green. */
+export function borderlineEyes(p: Pick<Person, 'right' | 'left'>): ('right' | 'left')[] {
+  return (['right', 'left'] as const).filter((k) => p[k]?.borderline);
+}
+
+/** True when the chart alone says green but an eye is borderline: the "check this eye again" state. */
+export function onlyBorderline(p: Pick<Person, 'right' | 'left'>, passLine: string): boolean {
+  return chartVerdict(p, passLine) === 'green' && borderlineEyes(p).length > 0;
+}
+
+function chartVerdict(p: Pick<Person, 'right' | 'left'>, passLine: string): Light {
   const eyes = [p.right, p.left];
   const failing = eyes.filter((e): e is EyeResult => !!e && !eyePasses(e, passLine));
   if (failing.some((e) => (e.pinhole ? !pinholeHelps(e) : e.line === null))) return 'red';

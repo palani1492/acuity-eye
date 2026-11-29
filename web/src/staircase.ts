@@ -12,6 +12,8 @@ export interface StairOptions {
   perLine?: number;
   /** Correct answers needed to pass a line. WHO: more than half (3 of 5). Indian school practice: 4 of 5. */
   passNeeded?: number;
+  /** Finest line index the screen can draw truthfully (see screenfit.ts). Default: the last chart line, 6/6. */
+  maxIdx?: number;
   rng?: () => number;
 }
 
@@ -32,6 +34,8 @@ export interface StairResult {
   trials: number;
   /** Fixed mode: did the person pass the line? Threshold mode: always true when line is not null. */
   passed: boolean;
+  /** True when the finest line passed is the last one this screen can draw and a finer chart line exists: "6/9 or better". */
+  limited: boolean;
 }
 
 /** Mulberry32: small seeded RNG so tests and the sample run are reproducible. */
@@ -68,6 +72,7 @@ export class Staircase {
   private readonly passNeeded: number;
   private readonly rng: () => number;
   private readonly fixedIdx: number;
+  private readonly lastIdx: number;
   private done: Done[] = [];
   private pending: Trial | null = null;
   private s!: State;
@@ -77,6 +82,7 @@ export class Staircase {
     this.perLine = o.perLine ?? 5;
     this.passNeeded = o.passNeeded ?? Math.floor(this.perLine / 2) + 1;
     this.rng = o.rng ?? Math.random;
+    this.lastIdx = Math.max(0, Math.min(o.maxIdx ?? LINES.length - 1, LINES.length - 1));
     this.fixedIdx = this.mode === 'fixed' ? lineIndex(o.fixedLine ?? '6/12') : -1;
     if (this.mode === 'fixed' && this.fixedIdx < 0) throw new Error(`unknown line ${o.fixedLine}`);
     this.replay();
@@ -97,7 +103,7 @@ export class Staircase {
     const s = this.s;
     if (s.phase === 'probe') {
       if (correct) {
-        if (s.idx === LINES.length - 1) this.startLine(s.idx);
+        if (s.idx === this.lastIdx) this.startLine(s.idx);
         else s.idx++;
       } else this.startLine(s.idx);
       return;
@@ -119,7 +125,7 @@ export class Staircase {
     s.verdict.set(s.idx, v);
     if (this.mode === 'fixed') return this.finish(v === 'pass' ? LINES[s.idx].name : null);
     if (v === 'pass') {
-      if (s.idx === LINES.length - 1 || s.verdict.get(s.idx + 1) === 'fail') return this.finish(LINES[s.idx].name);
+      if (s.idx === this.lastIdx || s.verdict.get(s.idx + 1) === 'fail') return this.finish(LINES[s.idx].name);
       this.startLine(s.idx + 1);
     } else {
       if (s.idx === 0) return this.finish(null);
@@ -171,6 +177,12 @@ export class Staircase {
   result(): StairResult {
     const line = this.s.result;
     const l = line ? LINES[lineIndex(line)] : null;
-    return { line, logmar: l ? l.logmar : 1.3, trials: this.done.length, passed: line !== null };
+    const limited = line !== null && this.mode === 'threshold' && lineIndex(line) === this.lastIdx && this.lastIdx < LINES.length - 1;
+    return { line, logmar: l ? l.logmar : 1.3, trials: this.done.length, passed: line !== null, limited };
+  }
+
+  /** Line rules this run used; borderline.ts reads them to judge how narrow each line's verdict was. */
+  config(): { mode: 'threshold' | 'fixed'; perLine: number; passNeeded: number; fixedIdx: number } {
+    return { mode: this.mode, perLine: this.perLine, passNeeded: this.passNeeded, fixedIdx: this.fixedIdx };
   }
 }
