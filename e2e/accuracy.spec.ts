@@ -32,8 +32,8 @@ async function answerEye(page: Page, right: (line: string, n: number) => boolean
 
 const ORDER = ['6/60', '6/36', '6/24', '6/18', '6/12', '6/9', '6/6'];
 const perfect = () => true;
-/** Sees down to 6/12 exactly; at 6/12 answers the 6th E... pattern R (probe), R, W, R, R: passes with one wrong answer. */
-const shakyAt612 = (line: string, n: number) => ORDER.indexOf(line) < ORDER.indexOf('6/12') || (line === '6/12' && n !== 2);
+/** Sees down to 6/12 exactly; at 6/12 answers the 6th E... pattern R (probe), R, W, W, R, R: passes on the fifth E with two wrong answers. */
+const shakyAt612 = (line: string, n: number) => ORDER.indexOf(line) < ORDER.indexOf('6/12') || (line === '6/12' && n !== 2 && n !== 3);
 
 async function setup(page: Page, query = '?fast=1&seed=7') {
   await page.goto(`/${query}`);

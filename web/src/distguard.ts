@@ -2,6 +2,7 @@ import { h } from './ui';
 import type { CopyKey } from './i18n';
 import { loadFaceSource, type FaceReading, type FaceSource } from './facedetect';
 import { DEFAULT_FOV_DEG, IPD_MM, distanceMm, focalFromCalibration, focalFromFov, focalFromRel, focalToRel, guideState, median } from './camdist';
+import { buzz } from './haptics';
 import { getCamFocalRel, setCamFocalRel } from './store';
 
 type Tx = (key: CopyKey, vars?: Record<string, string | number>) => string;
@@ -96,6 +97,7 @@ export function openDistGuard(host: HTMLElement, targetMm: number, tx: Tx, onClo
       const m = distanceMm(ipd, focalFor(reading.frameLongPx));
       const state = guideState(m, targetMm);
       const metres = (m / 1000).toFixed(1);
+      if (big.dataset.state !== state && (state === 'closer' || state === 'back')) buzz('distance'); // only when the alert first appears
       big.dataset.state = state;
       big.textContent = state === 'closer' ? tx('cam.closer') : state === 'back' ? tx('cam.back') : tx('cam.stop', { m: metres });
       est.textContent = tx('cam.est', { m: metres });

@@ -11,7 +11,7 @@ const FLAGS = [
   ['limited', 'lm'],
 ] as const;
 
-const KEYS = ['name', 'age', 'at', 'distanceMm', 'right', 'left', 'near', 'flags', 'colour', 'amsler', 'dial', 'duo'] as const;
+const KEYS = ['name', 'age', 'at', 'distanceMm', 'right', 'left', 'near', 'flags', 'colour', 'amsler', 'dial', 'duo', 'chart'] as const;
 
 function b64urlEncode(s: string): string {
   const bytes = new TextEncoder().encode(s);
@@ -54,6 +54,7 @@ export function decodeResult(code: string): Person | null {
       const { borderline: _b, limited: _l, ...plain } = e;
       p[k] = { ...plain, ...Object.fromEntries(FLAGS.filter(([, short]) => typeof o[short] === 'string' && (o[short] as string).includes(k[0])).map(([flag]) => [flag, true])) };
     }
+    if (p.chart !== 'letters' && p.chart !== 'pictures') delete p.chart;
     return p;
   } catch {
     return null;

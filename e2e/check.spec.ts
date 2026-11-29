@@ -424,6 +424,8 @@ test('sample run: plays a whole check by itself, shows the banner and captions, 
   await expect(page.getByTestId('res-right')).toContainText('6/9');
   await expect(page.getByTestId('res-left')).toContainText('6/18');
   await expect(page.getByTestId('res-left')).toContainText('with pinhole: 6/9');
+  // The scripted run never lands on a borderline result: no tag, no re-check button.
+  await expect(page.locator('[data-testid^="edge-"], [data-testid^="retest-"]')).toHaveCount(0);
   // See what Amma sees: blurred "Now" (6/18), sharp "With glasses" (the pinhole helped).
   await expect(page.getByTestId('sim')).toContainText('See what Amma sees');
   await expect(page.getByTestId('sim-now')).toBeVisible();

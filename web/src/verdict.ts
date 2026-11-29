@@ -44,6 +44,19 @@ function chartVerdict(p: Pick<Person, 'right' | 'left'>, passLine: string): Ligh
   return 'green';
 }
 
+/**
+ * Does this result send the person to an eye doctor? Red and real amber do. Two ambers do not: "borderline, check this
+ * eye again" (a re-check comes first) and the preview-chart cap, where green is shown as amber "for information"
+ * (optotypes.ts capLight). Both say amber but must not get referral framing: the "Did you go?" card, the referral
+ * slip, the class went/booked counts or a "see a doctor" trend flag. A grid or dial worry still counts.
+ */
+export function needsDoctor(p: Person, passLine: string): boolean {
+  const light = personLight(p, passLine);
+  if (light !== 'amber') return light === 'red';
+  const gridWorry = !!(p.amsler?.right || p.amsler?.left);
+  return !(onlyBorderline(p, passLine) && !gridWorry);
+}
+
 /** Any red-flag symptom: go to an eye hospital today, whatever the chart says. */
 export function urgent(p: Pick<Person, 'flags'>): boolean {
   return URGENT_FLAGS.some((k) => p.flags?.[k]);

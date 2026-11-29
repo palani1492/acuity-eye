@@ -22,6 +22,9 @@ On a normal phone in a normal room, does the voice-scored tumbling E give the sa
 | Voice: share of answers heard right first time, re-asks, wrong-confident | Wrong-confident under 2% | "Unclear" is safe; a confident wrong answer is not |
 | Time per person, and how many needed help to set up | Under 5 min; most set up alone | Families use it at home with no one to help |
 
+Analysis: `npm run agreement -- results.csv` (columns id, eye, chart_logmar, app_logmar[, repeat_logmar]) prints bias, 95% limits of agreement, % within ±0.1 and ±0.2 logMAR and the test-retest repeatability, and writes a Bland-Altman SVG.
+Format example with synthetic numbers: `eval/agreement-example.csv`.
+
 ## Known risks we will measure, not assume
 - Distance: a 10% error in distance gives about 0.04 logMAR. We log the method used (tape, tiles, arm spans).
 - Screen size: the card match is checked against a ruler on the clinic phone (Peek's 38–42 mm check).

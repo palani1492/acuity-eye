@@ -1,6 +1,7 @@
 import { STORE_PREFIX } from './brand';
 import type { Lang } from './langs';
 import type { Rx } from './rx';
+import type { ChartType, PreviewChart } from './optotypes';
 
 export interface Calibration {
   pxPerMm: number;
@@ -42,8 +43,35 @@ export interface Person {
   dial?: { right?: boolean; left?: boolean };
   /** Red-green check, which half looked sharper, per eye. A hint only; never part of the verdict. */
   duo?: { right?: 'red' | 'green' | 'same'; left?: 'red' | 'green' | 'same' };
+  /** Faint-letters check (preview): log contrast sensitivity, null = no step passed. A hint only; phone only (not in the share link). */
+  contrast?: { logCS: number | null; trials: number };
+  /** Near-point finder (preview): distance where small print first blurred, cm. A hint only; phone only (not in the share link). */
+  nearPoint?: { cm: number; how: 'camera' | 'ruler' };
   /** Glasses prescription, typed or read from a photo (preview). Phone only: never in the share link (see KEYS in report.ts). */
   rx?: Rx;
+  /** Preview chart used (letters or pictures). Absent = the tumbling E. */
+  chart?: PreviewChart;
+  /** Past checks of this person on this phone, oldest first, capped (see history.ts). Never in the share link. */
+  history?: CheckEntry[];
+  /** "Did they see an eye doctor?" answer for the latest check. Never in the share link. */
+  followUp?: FollowUp;
+}
+
+/** One past check, kept small. verdict is the traffic-light string at the time (kept generic so new states slot in). */
+export interface CheckEntry {
+  at: string;
+  distanceMm: number;
+  right?: { line: string | null; logmar: number; pinhole?: { line: string | null; logmar: number } };
+  left?: { line: string | null; logmar: number; pinhole?: { line: string | null; logmar: number } };
+  /** Reading check: finest N size read, null = not even N24, undefined = not tested. */
+  near?: number | null;
+  verdict: string;
+}
+
+export interface FollowUp {
+  status: 'went' | 'not-yet' | 'booked';
+  at: string;
+  glasses?: boolean;
 }
 
 export const URGENT_FLAGS = ['sudden', 'curtain', 'pain', 'injury'] as const;
@@ -57,6 +85,10 @@ export interface Settings {
   passLine: string;
   /** Spoken answers on (tap always works). */
   voice: boolean;
+  /** Experimental neural speech detector (Silero). Off by default; `?vad=silero` also turns it on. */
+  vad?: boolean;
+  /** Chart type. Default tumbling E; letters and pictures are previews. */
+  chart: ChartType;
 }
 
 const mem = new Map<string, string>();
@@ -78,7 +110,7 @@ export function write(k: string, v: unknown) {
   }
 }
 
-export const DEFAULT_SETTINGS: Settings = { lang: 'en', distanceMm: 3000, passLine: '6/12', voice: true };
+export const DEFAULT_SETTINGS: Settings = { lang: 'en', distanceMm: 3000, passLine: '6/12', voice: true, chart: 'e' };
 
 export function getSettings(): Settings {
   return { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('settings', {}) };

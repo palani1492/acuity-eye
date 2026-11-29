@@ -30,6 +30,8 @@ export interface Screened {
    * them, and listed here so this version shows "retest" instead of "refer".
    */
   retest?: { right?: boolean; left?: boolean };
+  /** Did the referred person see an eye doctor? Set later by the screener (see followup.ts). */
+  followUp?: 'went' | 'not-yet' | 'booked';
 }
 
 export interface Session {
@@ -39,6 +41,8 @@ export interface Session {
   distanceMm: number;
   at: string;
   people: Screened[];
+  /** Preview chart used (letters or pictures). Absent = the tumbling E. */
+  chart?: 'letters' | 'pictures';
 }
 
 export const isRetest = (p: Screened, eye: 'right' | 'left') => p[eye] === false && !!p.retest?.[eye];
@@ -58,8 +62,8 @@ export function sessionCsv(s: Session, labels: { pass: string; refer: string; no
   const again = labels.retest ?? 'retest';
   const cell = (p: Screened, eye: 'right' | 'left') => (p[eye] === null ? labels.notTested : isRetest(p, eye) ? again : p[eye] ? labels.pass : labels.refer);
   return toCsv([
-    ['group', 'date', 'pass_line', 'distance_m', 'name', 'age', 'right_eye', 'left_eye', 'outcome', 'pass_line_20ft', 'pass_line_logmar', 'retest'],
-    ...s.people.map((p) => [s.group, s.at.slice(0, 10), s.passLine, s.distanceMm / 1000, p.name, p.age, cell(p, 'right'), cell(p, 'left'), refer(p) ? labels.refer : retest(p) ? again : labels.pass, snellenFeet(s.passLine), snellenLogmar(s.passLine), retest(p) ? again : '']),
+    ['group', 'date', 'pass_line', 'distance_m', 'name', 'age', 'right_eye', 'left_eye', 'outcome', 'pass_line_20ft', 'pass_line_logmar', 'retest', ...(s.chart ? ['chart'] : [])],
+    ...s.people.map((p) => [s.group, s.at.slice(0, 10), s.passLine, s.distanceMm / 1000, p.name, p.age, cell(p, 'right'), cell(p, 'left'), refer(p) ? labels.refer : retest(p) ? again : labels.pass, snellenFeet(s.passLine), snellenLogmar(s.passLine), retest(p) ? again : '', ...(s.chart ? [`${s.chart} (preview, confirm with an eye check)`] : [])]),
   ]);
 }
 

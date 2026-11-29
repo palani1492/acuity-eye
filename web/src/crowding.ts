@@ -44,21 +44,28 @@ export function crowdingFrame(height: number, avail: number): Frame {
 }
 
 /**
- * SVG markup for one tumbling E with its frame. The E is drawn on a 5×5 grid (one unit = one stroke) and the
- * viewBox grows round it, so 1 grid unit is always `height / 5` px whatever the frame needs.
- * `rotation` turns the E (degrees). `avail` = the largest square the stage can hold, in CSS px.
+ * SVG markup for one symbol (`inner`, drawn on a 5x5 grid: one unit = one stroke) with its frame. The viewBox grows
+ * round it, so 1 grid unit is always `height / 5` px whatever the frame needs. `attrs` go on the root <svg>.
+ * `avail` = the largest square the stage can hold, in CSS px.
  */
-export function framedEsvg(height: number, rotation: number, avail: number): { svg: string; frame: Frame } {
+export function framedSvg(inner: string, height: number, avail: number, attrs = ''): { svg: string; frame: Frame } {
   const f = crowdingFrame(height, avail);
   const u = height / 5;
   const pad = (f.gap + f.line) / u;
   const box = 5 + 2 * pad;
-  const e = `<path class="e" d="M0 0H5V1H1V2H5V3H1V4H5V5H0Z" fill="currentColor" transform="rotate(${rotation} 2.5 2.5)"/>`;
   const frame = f.framed
     ? `<rect data-testid="crowd-frame" x="${num(-pad + f.line / u / 2)}" y="${num(-pad + f.line / u / 2)}" width="${num(box - f.line / u)}" height="${num(box - f.line / u)}" fill="none" stroke="currentColor" stroke-width="${num(f.line / u)}"/>`
     : '';
-  const svg = `<svg viewBox="${num(f.framed ? -pad : 0)} ${num(f.framed ? -pad : 0)} ${num(f.framed ? box : 5)} ${num(f.framed ? box : 5)}" width="${num(f.side)}" height="${num(f.side)}" shape-rendering="crispEdges" aria-hidden="true">${frame}${e}</svg>`;
+  const o = f.framed ? -pad : 0;
+  const side = f.framed ? box : 5;
+  const svg = `<svg viewBox="${num(o)} ${num(o)} ${num(side)} ${num(side)}" width="${num(f.side)}" height="${num(f.side)}" ${attrs} aria-hidden="true">${frame}${inner}</svg>`;
   return { svg, frame: f };
+}
+
+/** One tumbling E, arms turned `rotation` degrees, with its frame. */
+export function framedEsvg(height: number, rotation: number, avail: number): { svg: string; frame: Frame } {
+  const e = `<path class="e" d="M0 0H5V1H1V2H5V3H1V4H5V5H0Z" fill="currentColor" transform="rotate(${rotation} 2.5 2.5)"/>`;
+  return framedSvg(e, height, avail, 'shape-rendering="crispEdges"');
 }
 
 const num = (x: number) => String(Math.round(x * 1e4) / 1e4);

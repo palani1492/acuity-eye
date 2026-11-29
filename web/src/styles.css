@@ -953,6 +953,384 @@ body.sampling {
   border-style: dashed !important;
 }
 
+/* ---- Overnight prep: brightness/glare checklist, voice status badge ---- */
+.prep {
+  border: 1px solid #d8d8d8;
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: #fafafa;
+}
+.prep-title {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.prep ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.prep li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.98rem;
+}
+.prep-ico {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--brand);
+}
+.voice-badge {
+  display: inline-block;
+  align-self: center;
+  margin: 0 auto 4px;
+  padding: 2px 10px;
+  border: 1px solid #ccc;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: #555;
+  background: #fff;
+}
+.voice-badge[data-path='off'] {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.test footer .voice-badge,
+.home .voice-badge {
+  justify-self: center;
+}
+
+/* Experimental speech detector (collapsed under the voice toggle) */
+.experimental {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.experimental summary {
+  cursor: pointer;
+  padding: 4px 2px;
+}
+.experimental .toggle {
+  margin-top: 6px;
+}
+
+/* Faint letters + near point (preview, result-screen extras) */
+.more-checks { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.more-checks h2 { margin: 0; font-size: 1.05rem; }
+.np-line { text-align: center; margin: 24px 0; line-height: 1.5; color: var(--ink); }
+.np-cm { grid-template-columns: repeat(2, 1fr); }
+
+/* ===== Overnight family block: history trend, follow-up, other-eye examples, clinic export, print slip ===== */
+.trend {
+  display: grid;
+  gap: 8px;
+}
+.trend h2 {
+  font-size: 1rem;
+  margin: 4px 0 0;
+}
+.trend-eye {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}
+.trend-eye p {
+  margin: 0;
+}
+.spark {
+  flex: none;
+  width: 150px;
+  height: 54px;
+  color: var(--brand);
+}
+.trend-flag {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--amber);
+  background: #fff4dc;
+  color: #5c3700;
+  font-weight: 600;
+}
+.trend-flag.plain {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.people-extras {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.person-extra {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+.person-extra .hint {
+  margin: 0;
+}
+.followup {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+.followup h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+.followup p {
+  margin: 0;
+}
+.fu-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fu-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chip {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.chip.on {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+.sim-other,
+.clinic {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}
+.sim-other summary,
+.clinic summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.sim-other[open] > *:not(summary),
+.clinic[open] > *:not(summary) {
+  margin-top: 8px;
+}
+
+/* Referral slip: hidden on screen, the only thing printed. */
+#slip-root {
+  display: none;
+}
+.slip {
+  font-family: Arial, 'Noto Sans', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Noto Sans Kannada', sans-serif;
+  color: #000;
+  background: #fff;
+  font-size: 10.5pt;
+  line-height: 1.35;
+}
+.slip h1 {
+  font-size: 16pt;
+  margin: 0 0 2pt;
+}
+.slip h2 {
+  font-size: 11pt;
+  margin: 8pt 0 3pt;
+  border-bottom: 1pt solid #000;
+}
+.slip p {
+  margin: 2pt 0;
+}
+.slip-sub,
+.slip-brand,
+.slip-en {
+  color: #333;
+}
+.slip-brand {
+  font-size: 9pt;
+}
+.slip-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6pt;
+}
+.slip-table th,
+.slip-table td {
+  border: 0.75pt solid #000;
+  padding: 3pt 5pt;
+  text-align: left;
+  vertical-align: top;
+}
+.slip-table th {
+  width: 28%;
+  font-weight: 700;
+}
+.slip-table ul {
+  margin: 0;
+  padding-left: 14pt;
+}
+.slip-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6pt;
+  margin-top: 8pt;
+}
+.slip-qr {
+  display: flex;
+  align-items: center;
+  gap: 8pt;
+}
+.slip-qr .qr {
+  width: 36mm;
+  height: 36mm;
+  flex: none;
+}
+.slip-qr p {
+  font-size: 9pt;
+}
+.slip-disc {
+  font-size: 9.5pt;
+  border-top: 1pt solid #000;
+  padding-top: 4pt;
+}
+@page {
+  size: A5;
+  margin: 8mm;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  body > *:not(#slip-root) {
+    display: none !important;
+  }
+  #slip-root {
+    display: block;
+  }
+}
+
+/* ---- Preview charts: letters and pictures (optotypes.ts). Same 5x5 grid and stroke as the E. ---- */
+.chart-pick {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.chart-pick summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.chart-pick select {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--ink);
+  min-height: 44px;
+  max-width: 100%;
+}
+.preview-chip {
+  display: inline-block;
+  margin: 6px 0 0;
+  padding: 3px 10px;
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  background: var(--amber-bg);
+  color: #5a3a00;
+  font-size: 0.8rem;
+}
+.preview-chip[hidden] {
+  display: none;
+}
+.preview-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.preview-bar .preview-chip,
+.preview-bar .hint {
+  margin: 0;
+}
+.preview-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--amber);
+  background: var(--amber-bg);
+  border-radius: 0 10px 10px 0;
+  font-size: 0.95rem;
+}
+.pad.sympad {
+  grid-template-areas: none;
+  grid-template-columns: repeat(5, minmax(52px, 72px));
+}
+.pad.sympad.pictures {
+  grid-template-columns: repeat(4, minmax(64px, 88px));
+}
+.pad.sympad button {
+  grid-area: auto;
+}
+.pad.sympad .cantsee {
+  grid-column: 1 / -1;
+  min-height: 48px;
+}
+.pad.sympad .sym span {
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+.pad.sympad .sym svg {
+  display: block;
+}
+@media (max-height: 600px) {
+  .pad.sympad button {
+    min-height: 40px;
+    padding: 2px;
+  }
+  .pad.sympad .cantsee {
+    min-height: 40px;
+  }
+  .pad.sympad .sym span {
+    font-size: 1.3rem;
+  }
+  .pad.sympad.pictures .sym {
+    min-height: 56px;
+  }
+  .preview-bar .hint {
+    display: none;
+  }
+}
+
+/* Short screens (dad's 1067x540, landscape phones): the preview chip already says enough; drop the voice pill there so the keypad fits. */
+@media (max-height: 600px) {
+  .test footer:has(.preview-bar) .voice-badge {
+    display: none;
+  }
+}
+
 /* Accuracy: borderline eyes, screen limit and the crowding frame (overnight-accuracy) */
 .eye-row.edge {
   border-color: var(--amber);

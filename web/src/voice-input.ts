@@ -1,6 +1,7 @@
 import { Listener, type ListenState } from './listen';
 import { parseAlternatives } from './answers';
 import { canUseMic } from './mic';
+import { refreshVoiceBadges } from './voice-status';
 import type { Answer } from './staircase';
 import type { Lang } from './langs';
 
@@ -30,10 +31,14 @@ export async function loadConfig(): Promise<void> {
   try {
     const r = await fetch('/api/config', { signal: AbortSignal.timeout(3000) });
     if (r.ok) serverStt = !!((await r.json()) as { stt?: boolean }).stt;
+    refreshVoiceBadges();
   } catch {
     /* offline: browser speech or tap */
   }
 }
+
+/** True when the server has a speech key (from /api/config). */
+export const serverSttOn = () => serverStt;
 
 export function voiceSupported(): boolean {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

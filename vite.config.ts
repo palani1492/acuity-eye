@@ -16,7 +16,7 @@ function swManifest(): Plugin {
       const dist = join(import.meta.dirname, 'dist');
       const swPath = join(dist, 'sw.js');
       if (!existsSync(swPath)) return;
-      const assets = readdirSync(join(dist, 'assets')).sort().map((f) => `/assets/${f}`);
+      const assets = readdirSync(join(dist, 'assets')).sort().filter((f) => !f.startsWith('vad-engine')).map((f) => `/assets/${f}`);
       const audio: Record<string, string[]> = {};
       const audioDir = join(dist, 'audio');
       if (existsSync(audioDir)) {
@@ -74,10 +74,35 @@ function ocrAssets(): Plugin {
   };
 }
 
+/**
+ * Self-hosts the optional Silero speech detector (off by default, ?vad=silero): the model, the audio worklet and the
+ * onnxruntime wasm go to web/public/vad/ (git-ignored), so nothing is fetched from a CDN. Nothing here loads unless the flag is on.
+ */
+function vadAssets(): Plugin {
+  return {
+    name: 'nazar-vad-assets',
+    buildStart() {
+      const root = import.meta.dirname;
+      const out = join(root, 'web', 'public', 'vad');
+      mkdirSync(out, { recursive: true });
+      const copy = (from: string, to: string) => {
+        if (!existsSync(from)) return;
+        const dst = join(out, to);
+        if (!existsSync(dst) || statSync(dst).size !== statSync(from).size) copyFileSync(from, dst);
+      };
+      const vad = join(root, 'node_modules', '@ricky0123', 'vad-web', 'dist');
+      copy(join(vad, 'silero_vad_v5.onnx'), 'silero_vad_v5.onnx');
+      copy(join(vad, 'vad.worklet.bundle.min.js'), 'vad.worklet.bundle.min.js');
+      const ort = join(root, 'node_modules', 'onnxruntime-web', 'dist');
+      for (const f of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) copy(join(ort, f), f);
+    },
+  };
+}
+
 export default defineConfig({
   root: 'web',
   publicDir: 'public',
-  plugins: [mediapipeWasm(), ocrAssets(), swManifest()],
+  plugins: [mediapipeWasm(), ocrAssets(), vadAssets(), swManifest()],
   build: { outDir: '../dist', emptyOutDir: true },
   server: { port: 5174, proxy: { '/api': 'http://localhost:3000' } },
   test: {

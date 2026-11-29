@@ -26,6 +26,20 @@ export interface Done extends Trial {
   phase: 'probe' | 'line';
 }
 
+/** One answered E as other modules read it: a right answer has `answer === dir`. */
+export interface StairEntry {
+  phase: 'probe' | 'line';
+  lineIdx: number;
+  dir: string;
+  answer: string;
+}
+export interface StairConfig {
+  mode: 'threshold' | 'fixed';
+  perLine: number;
+  passNeeded: number;
+  fixedIdx: number;
+}
+
 export interface StairResult {
   /** Finest line passed, or null when even 6/60 was not passed. */
   line: string | null;
@@ -182,7 +196,7 @@ export class Staircase {
   }
 
   /** Line rules this run used; borderline.ts reads them to judge how narrow each line's verdict was. */
-  config(): { mode: 'threshold' | 'fixed'; perLine: number; passNeeded: number; fixedIdx: number } {
+  config(): StairConfig {
     return { mode: this.mode, perLine: this.perLine, passNeeded: this.passNeeded, fixedIdx: this.fixedIdx };
   }
 }

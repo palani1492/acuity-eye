@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Staircase, seededRng } from '../web/src/staircase';
-import { isBorderline, tallies } from '../web/src/borderline';
+import { isBorderline, tallies, BORDERLINE_RULE } from '../web/src/borderline';
 
 /**
  * Drive a staircase with a script: plan[lineIdx] is a string of R (right) / W (wrong) answers for the E's shown on
@@ -23,17 +23,19 @@ describe('borderline eyes (pass line 6/12, 3 of 5)', () => {
     expect(st.result().line).toBe('6/12');
     expect(isBorderline(st, '6/12')).toBe(false);
   });
-  it('a pass with one wrong answer is borderline', () => {
+  it('a pass with one wrong answer is not borderline by default, but is under the strict rule', () => {
     const st = run({ ...MISS_AT_6_9, 4: 'RRWRR' });
     expect(st.result().line).toBe('6/12');
-    expect(isBorderline(st, '6/12')).toBe(true);
+    expect(BORDERLINE_RULE).toBe('narrow');
+    expect(isBorderline(st, '6/12')).toBe(false);
+    expect(isBorderline(st, '6/12', 'any-wrong')).toBe(true);
   });
   it('a pass with two wrong answers (all five E\'s needed) is borderline', () => {
     const st = run({ ...MISS_AT_6_9, 4: 'RRWWRR' });
     expect(isBorderline(st, '6/12')).toBe(true);
   });
   it('one line finer than the pass line: shaky pass at 6/9 is borderline, clean is not', () => {
-    expect(isBorderline(run({ 6: 'WWWW', 5: 'RRWRR' }), '6/12')).toBe(true);
+    expect(isBorderline(run({ 6: 'WWWW', 5: 'RRWWRR' }), '6/12')).toBe(true);
     expect(isBorderline(run({ 6: 'WWWW', 5: 'RRRR' }), '6/12')).toBe(false);
   });
   it('one line short (6/18): failing 6/12 by one right answer is borderline, failing clearly is not', () => {
@@ -45,7 +47,7 @@ describe('borderline eyes (pass line 6/12, 3 of 5)', () => {
     expect(isBorderline(clear, '6/12')).toBe(false);
   });
   it('two or more lines away from the pass line is never borderline', () => {
-    expect(isBorderline(run({ 6: 'RRWWRR' }), '6/12')).toBe(false); // 6/6, shaky, but 2 lines finer
+    expect(isBorderline(run({ 6: 'RRWWRR' }), '6/12', 'any-wrong')).toBe(false); // 6/6, shaky, but 2 lines finer
     expect(isBorderline(run({ 3: 'WRWRWW' }), '6/12')).toBe(false); // ends at 6/24, 2 lines short
   });
   it('an eye that sees nothing is not borderline', () => {
