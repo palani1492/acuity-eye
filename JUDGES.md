@@ -37,8 +37,14 @@ Voice on the live site uses Sarvam speech-to-text (Saaras): each short answer cl
 
 ### Previews (built, not scored)
 
+- **Brightness and glare checklist:** on the distance screen, three lines before you start: screen brightness to full, no window or bright light behind the phone, room lights on. Text only.
+- **Voice badge and haptics:** a small badge shows which speech path is live (Sarvam, browser, off, or *Sample run*). On a phone that can vibrate, an accepted answer gives a short tick, "didn't catch that" a double pulse and a distance alert a long buzz. iPhone has no vibration in the browser, so nothing happens there.
 - **Camera distance guide:** on the distance screen tap *Check my distance with the camera (preview)*. The front camera finds your face and says *Step back*, *Come closer* or *Stop, you're at about 3.0 m*. Frames stay on the phone (MediaPipe face detector served from this site). It works best within about 2 m; at 3 m use the tape or tiles.
 - **Glasses prescription from a photo:** on the details or result screen tap *Add glasses prescription from a photo (preview)*. On-device text recognition (tesseract.js) fills the right and left eye numbers; check them and save. It stays on the phone and is never in the share link. The result then shows *Glasses on file*.
+- **Result screen extras (real checks, not the sample run):** under the *More checks and tools* disclosure are the faint-letters contrast check (Pelli-Robson-like) and the near-point finder, both hints that never change the traffic light, plus a FHIR file for a clinic (an export, not an integration). Outside it: a printable A5 referral slip with a QR code of the share link, the person's trend from earlier checks, and a *Did you go?* question when the app is reopened a day or more after a referral. All of it stays on the phone.
+- **Letters and pictures charts:** home screen, *Chart type*. Results are capped at amber and marked not validated (`docs/PREVIEW-CHARTS.md`). The sample run always uses the E.
+- **Optional neural speech detector:** `?vad=silero` or the collapsed *Experimental* setting under the voice toggle (shown only when server speech is on). Off by default. About 17.7 MB of model and wasm load only when it is switched on; the service worker does not precache them.
+- **Borderline eye:** if an eye's result sits at the pass line and the last E decided it, the result is amber with *check this eye again* and one retest. The sample run never lands on this.
 
 ## 4. Screener mode (teacher or health worker)
 
@@ -48,16 +54,17 @@ On the home page, tap **Teacher or health worker? Screen a group**. Name the gro
 
 ```bash
 npm ci
-npm run check        # TypeScript + 150 unit tests + the simulated-patient gate
-npx playwright test  # 44 browser tests, phone and laptop sizes; all speech stubbed
+npm run check        # TypeScript + 370 unit tests + the simulated-patient gate
+npx playwright test  # 118 browser tests, phone and laptop sizes; all speech stubbed
 docker compose up    # http://localhost:3000, works with no API key
 ```
 
 | Evidence | Result | Where |
 |---|---|---|
-| Simulated patients: 10,000 virtual eyes per scenario through the real staircase | 99.5% within 1 line of true acuity; sensitivity 97.0%, specificity 97.6% at 6/12; **a 6/18-or-worse eye passed 0.11% of the time** (gate: under 0.5%, fails CI) | `eval/results/patients.md` |
-| Same, with speech heard wrong 5% of the time | 99.3% within 1 line; severe false pass 0.13% | same |
+| Simulated patients: 10,000 virtual eyes per scenario through the real staircase | 99.5% within 1 line of true acuity. **A 6/18-or-worse eye passed 0.11% of the time** with no borderline rule and 0.09% with the borderline rule and one retest (gate: under 0.5%, fails CI). With the retest: sensitivity 97.8%, specificity 96.0% at 6/12; 8.9% of truly passing eyes are asked to check again | `eval/results/patients.md` |
+| Same, with speech heard wrong 5% of the time | 99.3% within 1 line; severe false pass 0.13% with no rule, 0.05% with the retest | same |
 | Own-voice matcher (research module, not wired into the app yet): held-out takes, 10 dB noise | en 91%, kn 93%, hi 78%, ta 75% correct; **0–2.5% wrong-confident**, the rest re-asked | `eval/voicekey/RESULTS.md` |
+| Letters and pictures charts | Simulated rows exist, labelled preview, with no gates and no weight as evidence | same |
 | Letter size | 6/6 at 3 m = 4.36 mm (unit test); the 6/60 E measures 43.6 mm on screen in a browser test | `tests/optics.test.ts`, `e2e/check.spec.ts` |
 
-**All of these numbers are synthetic** (virtual patients and computer voices). They test the procedure and the code, not real people. The clinical check, 30–50 people against a clinic chart, is planned for Round 3 (`docs/VALIDATION-PLAN.md`).
+**All of these numbers are synthetic** (virtual patients and computer voices). They test the procedure and the code, not real people. The clinical check, 30–50 people against a clinic chart, is planned for Round 3 (`docs/VALIDATION-PLAN.md`). Analysis for that study is ready: `npm run agreement -- eval/agreement-example.csv` prints bias and Bland-Altman limits on a synthetic example file. Language text has had no native-speaker review yet (`docs/LANGUAGE-REVIEW.md`).
