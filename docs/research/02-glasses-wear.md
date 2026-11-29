@@ -1,0 +1,10 @@
+# Glasses wear and stigma in India (research notes, 29 Nov 2026)
+
+Legend as in 01: [S] = from a search summary, not read in full. Check before quoting in the deck.
+
+- [S] Children who don't wear the glasses they were given: 20–67% across studies (review, PMC8302287: https://pmc.ncbi.nlm.nih.gov/articles/PMC8302287).
+- [S] South India school study, 2023 (DOAJ: https://doaj.org/article/af462b94683344ab95df17d65cb47cdc).
+- [S] Bangalore: about one in four children wore their glasses, 25.4% (Healio, 2019: https://www.healio.com/news/optometry/20190513/onefourth-of-children-in-india-do-not-wear-their-glasses).
+- [S] Stigma: parents worry about marriage prospects for girls in glasses (AOP 2015: https://www.aop.org.uk/ot/news/2015/05/05/project-explores-spectacles-stigma-in-india); 51% saw glasses as a "blemish" (Sightsavers via Business Fights Poverty: https://businessfightspoverty.org/defeating-the-mythical-four-eyed-monster-in-india-for-good/).
+- [S] Ready-made reading glasses are sold over the counter in India (ThePrint: https://theprint.in/opinion/access-to-reading-glasses-can-boost-indias-gdp-by-16-billion/2276331).
+- [S] Peek school trial, Kenya: referral uptake rose from 22% to 54% with SMS follow-up and the sight simulator (Rono 2018, Lancet Glob Health). This is why the result screen shows the family what the person sees.
