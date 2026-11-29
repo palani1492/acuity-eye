@@ -1323,3 +1323,10 @@ body.sampling {
     display: none;
   }
 }
+
+/* Short screens (dad's 1067x540, landscape phones): the preview chip already says enough; drop the voice pill there so the keypad fits. */
+@media (max-height: 600px) {
+  .test footer:has(.preview-bar) .voice-badge {
+    display: none;
+  }
+}
