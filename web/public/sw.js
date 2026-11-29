@@ -75,6 +75,19 @@ async function networkFirstPage(request) {
   }
 }
 
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const res = await fetch(request);
+    if (res.status === 200 && res.type === 'basic') cache.put(request, res.clone()).catch(() => {});
+    return res;
+  } catch (err) {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+    throw err;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -82,6 +95,13 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
   if (request.headers.has('range')) return;
+
+  // The launch page (/launch/) is a separate static page. It must never be stored as the app shell ('/'), so it
+  // gets its own network-first handling under its own URL; it works offline only after one visit.
+  if (url.pathname.startsWith('/launch/')) {
+    event.respondWith(networkFirst(request));
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstPage(request));
