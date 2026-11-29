@@ -48,3 +48,40 @@ for (const [tag, vp] of [['dad', { width: 1067, height: 540 }], ['side', { width
     await page.waitForTimeout(300);
     await inView(page, 'countdown', vp); await inView(page, 'eye-start', vp);
   });
+
+// The red-green check is read from the mark, so its walk-back screen is a hands-free screen too.
+for (const [tag, vp] of [['dad', { width: 1067, height: 540 }], ['side', { width: 932, height: 430 }]] as const)
+  test(`red-green walk-back fits on screen at ${tag} ${vp.width}x${vp.height}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop', 'sets its own viewport');
+    test.setTimeout(180_000);
+    await silence(page);
+    await page.setViewportSize(vp);
+    await page.route('**/api/config', (r) => r.fulfill({ json: { stt: false } }));
+    await page.addInitScript(() => localStorage.setItem('eyecheck.settings', JSON.stringify({ lang: 'en', voice: false })));
+    await page.goto('/?seed=7&fast=1');
+    await page.getByTestId('start').click();
+    await page.getByTestId('who-next').click();
+    await page.getByTestId('card-done').click();
+    await page.getByTestId('dist-ready').click();
+    for (const _ of [0, 1]) {
+      await page.getByTestId('eye-start').click();
+      await eye(page, '6/6');
+    }
+    await page.getByTestId('near-skip').click();
+    for (const k of ['sudden', 'curtain', 'pain', 'injury', 'diabetes']) {
+      await page.waitForURL(new RegExp(`flags-${k}$`));
+      await page.getByTestId('flag-no').click();
+    }
+    await page.getByTestId('extra-start').click();
+    for (let i = 1; i <= 6; i++) {
+      await page.waitForURL(new RegExp(`colour-${i}$`));
+      await page.getByTestId('digit-none').click();
+    }
+    for (const s of ['amsler-right', 'amsler-left', 'dial-right', 'dial-left']) {
+      await page.waitForURL(new RegExp(`${s}$`));
+      await page.getByTestId(`${s.split('-')[0]}-no`).click();
+    }
+    await page.waitForURL(/duo-mark$/);
+    await page.waitForTimeout(300);
+    await inView(page, 'countdown', vp); await inView(page, 'mark-start', vp);
+  });
