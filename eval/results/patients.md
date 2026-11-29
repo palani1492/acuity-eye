@@ -35,15 +35,21 @@ A borderline eye (`web/src/borderline.ts`, rule `narrow`: the result is at the p
 
 **All gates pass.**
 
-## Preview charts (not validated, no gates)
+## Sloan letters chart (gated)
 
-Same 10,000 virtual eyes and the same real line logic, with the guess rate of the chart: letters 1 in 10, pictures 1 in 4. **Preview: the model has no symbol-legibility term**, so it cannot show that some letters (O/C/D) or pictures are harder than others; only a study on people can. These rows are not part of the scored evidence above and the app never gives a green from these charts.
-Chance of passing a 5-symbol line by luck: tumbling E 3 of 5 = 10.4%, E 4 of 5 = 1.56%, letters 3 of 5 = 0.86%, pictures 4 of 5 = 1.56%.
+Same 10,000 virtual eyes and the same real line logic, with 10 Sloan letters (guessing is right 1 time in 10) and a pass of 3 of 5. Chance of passing a 5-letter line by luck: 0.86%, below the E at 4 of 5 (1.56%). No borderline retest for letters. **Limit: the model has no letter-legibility term** (O/C/D are harder than others); only a study on people can show that.
+
+| Scenario | Within 1 line | Exact line | Bias (logMAR) | Sensitivity | Specificity | Severe false pass | Mean letters | 95th pct letters |
+|---|---|---|---|---|---|---|---|---|
+| Letters: adult, 10 letters (guess 1/10), pass 3 of 5 | 100.0% | 82.8% | -0.004 | 97.9% | 96.6% | 0.00% | 11.0 | 17 |
+| Letters: adult who always guesses, 3 of 5 | 99.8% | 81.5% | -0.011 | 97.4% | 96.8% | 0.04% | 11.2 | 17 |
+| Letters: screener, one line 6/12, 3 of 5, always guesses | — | — | — | 96.7% | 97.0% | 0.81% | 3.4 | 5 |
+
+## Pictures chart preview (not validated, no gates)
+
+Pictures for ages 3 to 6: 4 pictures, pass 4 of 5 (luck 1.56%). Not part of the scored evidence; the app never gives a green from this chart.
 
 | Scenario | Within 1 line | Exact line | Bias (logMAR) | Sensitivity | Specificity | Severe false pass | Mean symbols | 95th pct symbols |
 |---|---|---|---|---|---|---|---|---|
-| Preview, Letters: adult, 10 letters (guess 1/10), pass 3 of 5 | 100.0% | 82.8% | -0.004 | 97.9% | 96.6% | 0.00% | 11.0 | 17 |
-| Preview, Letters: adult who always guesses, 3 of 5 | 99.8% | 81.5% | -0.011 | 97.4% | 96.8% | 0.04% | 11.2 | 17 |
-| Preview, Letters: screener, one line 6/12, 3 of 5, always guesses | — | — | — | 96.7% | 97.0% | 0.81% | 3.4 | 5 |
 | Preview, Pictures: child (guess 80%, lapse 8%, softer edge), 4 pictures, pass 4 of 5 | 97.2% | 65.0% | 0.043 | 98.2% | 85.2% | 0.11% | 12.4 | 21 |
 | Preview, Pictures: child, screener, one line 6/12, 4 of 5 | — | — | — | 97.4% | 83.6% | 0.92% | 3.1 | 5 |

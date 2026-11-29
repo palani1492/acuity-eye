@@ -300,9 +300,14 @@
     "p95Trials": 5
   },
   {
-    "id": "prev-letters",
+    "id": "letters",
     "label": "Letters: adult, 10 letters (guess 1/10), pass 3 of 5",
-    "preview": true,
+    "gate": {
+      "maxFalsePassSevere": 0.005,
+      "minWithinOneLine": 0.97,
+      "minSensitivity": 0.93
+    },
+    "chart": "letters",
     "options": {
       "n": 10000,
       "seed": 20261129,
@@ -337,9 +342,13 @@
     "p95Trials": 17
   },
   {
-    "id": "prev-letters-g",
+    "id": "letters-g",
     "label": "Letters: adult who always guesses, 3 of 5",
-    "preview": true,
+    "gate": {
+      "maxFalsePassSevere": 0.01,
+      "minWithinOneLine": 0.95
+    },
+    "chart": "letters",
     "options": {
       "n": 10000,
       "seed": 20261129,
@@ -374,9 +383,12 @@
     "p95Trials": 17
   },
   {
-    "id": "prev-letters-s",
+    "id": "letters-s",
     "label": "Letters: screener, one line 6/12, 3 of 5, always guesses",
-    "preview": true,
+    "gate": {
+      "maxFalsePassSevere": 0.03
+    },
+    "chart": "letters",
     "options": {
       "n": 10000,
       "seed": 20261129,
