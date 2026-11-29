@@ -11,7 +11,7 @@ import { registerServiceWorker, requestWakeLock } from './pwa';
 import { beep } from './beep';
 import { VoiceInput, voiceSupported, loadConfig, parseDirection } from './voice-input';
 import { parseYesNo, parseDigit, firstClear } from './replies';
-import { parseAlternatives } from './answers';
+import { parseAlternatives, TABLES } from './answers';
 import { plateSet, scoreColour } from './colour';
 import { h, svg, wait, Aborted } from './ui';
 import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
@@ -21,6 +21,13 @@ const root = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
 const FAST = params.has('fast');
 const SEED = params.get('seed');
+const SAMPLE = params.has('sample');
+/** Judges' sample run (/?sample=1): scripted answers, no mic, nothing saved. Ends when the viewer leaves the result screen. */
+let sampling = false;
+const sampleLang = (LANGS.find((l) => l.code === params.get('lang'))?.code ?? 'en') as Lang;
+/** Finest line the scripted Amma sees, per test step (index into the staircase lines; N8 for the reading check). */
+const SAMPLE_SEES: Record<string, number> = { 'eye-right': lineIndex('6/9'), 'eye-left': lineIndex('6/18'), 'pinhole-left': lineIndex('6/9'), near: NEAR_SIZES.indexOf(8) };
+const samplePause = (ms: number) => (FAST ? 40 : ms);
 
 interface Ctx {
   lang: Lang;
@@ -30,7 +37,7 @@ interface Ctx {
 let flow: AbortController | null = null;
 
 function lang(): Lang {
-  return getSettings().lang;
+  return sampling ? sampleLang : getSettings().lang;
 }
 const tx = (key: CopyKey, vars?: Record<string, string | number>) => t(key, lang(), vars);
 
@@ -53,7 +60,13 @@ function screen(step: string, ...nodes: (Node | false | null | undefined)[]) {
   window.scrollTo(0, 0);
 }
 
+/** Sample run: press a screen's main button for the viewer after a short look. */
+function autoPress(el: HTMLElement, signal: AbortSignal) {
+  if (sampling) void wait(samplePause(1800), signal).then(() => el.click(), () => {});
+}
+
 function clicked(el: HTMLElement, signal: AbortSignal): Promise<void> {
+  if (!el.classList.contains('link')) autoPress(el, signal);
   return new Promise((resolve, reject) => {
     el.addEventListener('click', () => resolve(), { once: true });
     signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
@@ -93,6 +106,7 @@ function home() {
       demoE(),
       h('p', { class: 'need' }, tx('home.steps')),
       h('button', { class: 'primary', 'data-testid': 'start', onclick: () => ((location.hash = '#/check'), undefined) }, tx('home.start')),
+      h('a', { class: 'link', href: `?sample=1&lang=${s.lang}`, 'data-testid': 'sample' }, tx('home.sample')),
       h('a', { class: 'link', href: '#/screen', 'data-testid': 'screener' }, tx('home.screener')),
       people.length > 0 &&
         h(
@@ -130,9 +144,15 @@ function optotype(dir: Dir, sizePx: number) {
 
 // ---------- Check flow ----------
 
-async function runCheck() {
+async function runCheck(sample = false) {
   flow?.abort();
   flow = new AbortController();
+  sampling = sample;
+  if (sample) {
+    setLangAttr();
+    showSampleBanner();
+  }
+  const keep = (p: Person) => sampling || savePerson(p); // the sample person is never stored
   const ctx: Ctx = { lang: lang(), signal: flow.signal };
   let release: (() => void) | null = null;
   try {
@@ -149,23 +169,24 @@ async function runCheck() {
         const pin = await pinholeScreen(ctx, eye, pxPerMm, distanceMm);
         if (pin) person[eye] = { ...score, pinhole: pin };
       }
-      savePerson(person);
+      keep(person);
     }
     const near = await nearScreen(ctx, pxPerMm);
     if (near) person.near = near;
-    savePerson(person);
+    keep(person);
     person.flags = await flagsScreen(ctx);
-    savePerson(person);
-    if (!urgent(person) && (await extrasOffer(ctx))) {
+    keep(person);
+    if (!urgent(person) && !sampling && (await extrasOffer(ctx))) {
       person.colour = await colourTest(ctx);
-      savePerson(person);
+      keep(person);
       person.amsler = { right: await amslerQ(ctx, 'right', pxPerMm), left: await amslerQ(ctx, 'left', pxPerMm) };
       person.dial = { right: await dialQ(ctx, 'right'), left: await dialQ(ctx, 'left') };
-      savePerson(person);
+      keep(person);
     }
     release?.();
     release = null;
-    location.hash = `#/result/${person.id}`;
+    if (sampling) renderResult(person, false, 'result/sample');
+    else location.hash = `#/result/${person.id}`;
   } catch (e) {
     if (!(e instanceof Aborted)) throw e;
   } finally {
@@ -173,6 +194,19 @@ async function runCheck() {
     stopSpeaking();
   }
 }
+
+function showSampleBanner() {
+  document.body.classList.add('sampling');
+  document.getElementById('sample-banner')?.remove();
+  document.body.append(h('p', { id: 'sample-banner', 'data-testid': 'sample-banner', role: 'status' }, tx('sample.banner')));
+}
+
+/** The words Amma "says" for a scripted answer, in the sample language (first entry of the voice tables). */
+function sampleWord(a: Answer): string {
+  const t = TABLES[lang()];
+  return a === 'cantsee' ? (t?.cantsee[0] ?? "can't see") : (t?.dirs[a][0] ?? a);
+}
+const sampleSays = (word: string) => tx('sample.says', { name: 'Amma', word });
 
 function whoScreen(ctx: Ctx): Promise<Person> {
   const n = getPeople().length + 1;
@@ -198,6 +232,7 @@ function whoScreen(ctx: Ctx): Promise<Person> {
     ),
   );
   name.select();
+  if (sampling) (name.value = 'Amma'), (age.value = '54');
   return clicked(next, ctx.signal).then(() => ({
     id: newId(),
     name: name.value.trim() || `${tx('who.name')} ${n}`,
@@ -239,7 +274,7 @@ async function cardScreen(ctx: Ctx): Promise<number> {
   );
   apply();
   await clicked(done, ctx.signal);
-  setCalibration({ pxPerMm, dpr: window.devicePixelRatio, at: new Date().toISOString() });
+  if (!sampling) setCalibration({ pxPerMm, dpr: window.devicePixelRatio, at: new Date().toISOString() });
   return pxPerMm;
 }
 
@@ -249,6 +284,7 @@ async function distanceScreen(ctx: Ctx): Promise<number> {
       const d = getSettings().distanceMm;
       const three = d === 3000;
       const ready = h('button', { class: 'primary', 'data-testid': 'dist-ready', onclick: () => resolve(d) }, tx('dist.ready'));
+      autoPress(ready, ctx.signal);
       screen(
         'check/distance',
         h(
@@ -307,8 +343,10 @@ async function coverScreen(ctx: Ctx, eye: 'right' | 'left', tag = '') {
   unlockAudio();
 }
 
+const voiceOn = () => !sampling && getSettings().voice && voiceSupported();
+
 function voiceToggle() {
-  if (!voiceSupported()) return null;
+  if (sampling || !voiceSupported()) return null;
   const box = h('input', { type: 'checkbox', checked: getSettings().voice, 'data-testid': 'voice-toggle' });
   box.addEventListener('change', () => setSettings({ voice: box.checked }));
   return h('label', { class: 'toggle' }, box, h('span', {}, h('strong', {}, tx('voice.label')), h('small', {}, tx('voice.privacy'))));
@@ -364,6 +402,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
   const stage = h('div', { class: 'stage', 'data-testid': 'stage' });
   const progress = h('p', { class: 'progress', 'data-testid': 'progress' });
   const status = h('p', { class: 'voice-status', 'data-testid': 'voice-status', 'aria-live': 'polite' });
+  const caption = h('p', { class: 'caption', 'data-testid': 'caption' });
   let pick: ((a: Pick) => void) | null = null;
   const choose = (a: Pick) => () => pick?.(a);
   const pad = h(
@@ -393,7 +432,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
     }
   };
   const voice =
-    getSettings().voice && voiceSupported()
+    voiceOn()
       ? new VoiceInput(ctx.lang, parseDirection, {
           onAnswer: (hd) => {
             if (!pick || speaking) return;
@@ -426,7 +465,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       { class: 'test', 'data-voice': voice ? 'on' : 'off' },
       h('header', { class: 'test-top' }, h('span', {}, o.label), progress),
       stage,
-      h('footer', {}, voice && status, pad, undo),
+      h('footer', {}, voice && status, sampling && caption, pad, undo),
     ),
   );
   document.addEventListener('keydown', onKey);
@@ -450,6 +489,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       const a = await new Promise<Pick>((resolve, reject) => {
         pick = resolve;
         ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
+        if (sampling) void scriptedAnswer(tr, o.step, caption, ctx.signal).then(resolve, () => {});
       });
       pick = null;
       if (a === 'undo') st.undo();
@@ -470,6 +510,15 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
   }
   const r = st.result();
   return { idx: r.line ? lineIndex(r.line) : null, trials: r.trials };
+}
+
+/** Sample run: Amma sees every E down to her scripted line and says "can't see" below it. Shown as a caption, then answered. */
+async function scriptedAnswer(tr: { lineIdx: number; dir: Dir }, step: string, caption: HTMLElement, signal: AbortSignal): Promise<Answer> {
+  const a: Answer = tr.lineIdx <= (SAMPLE_SEES[step] ?? -1) ? tr.dir : 'cantsee';
+  await wait(samplePause(450), signal);
+  caption.textContent = sampleSays(sampleWord(a));
+  await wait(samplePause(450), signal);
+  return a;
 }
 
 async function pinholeScreen(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number): Promise<EyeScore | null> {
@@ -532,6 +581,7 @@ async function ask<T>(
   o: { step: string; label: string; art?: Node | null; q: string; qKey: CopyKey; qVars?: Record<string, string>; choices: Choice<T>[]; parse: (alts: string[], l: Lang) => T | null; hint: CopyKey; gridClass?: string },
 ): Promise<T> {
   const status = h('p', { class: 'voice-status', 'data-testid': 'voice-status', 'aria-live': 'polite' });
+  const caption = h('p', { class: 'caption', 'data-testid': 'caption' });
   let done: ((v: T) => void) | null = null;
   const buttons = o.choices.map((c) => h('button', { class: `choice ${c.cls ?? ''}`, 'data-testid': c.testid, onclick: () => done?.(c.value) }, c.text));
   let speaking = false;
@@ -546,7 +596,7 @@ async function ask<T>(
     }
   };
   const voice =
-    getSettings().voice && voiceSupported()
+    voiceOn()
       ? new VoiceInput<T>(ctx.lang, o.parse, {
           onAnswer: (v) => {
             if (!speaking) done?.(v);
@@ -570,7 +620,7 @@ async function ask<T>(
       : null;
   screen(
     `check/${o.step}`,
-    h('main', { class: 'form ask', 'data-voice': voice ? 'on' : 'off' }, h('p', { class: 'eyebrow' }, o.label), o.art ?? null, h('h1', { tabindex: -1, 'data-testid': 'question' }, o.q), voice && status, h('div', { class: `choices ${o.gridClass ?? ''}` }, ...buttons)),
+    h('main', { class: 'form ask', 'data-voice': voice ? 'on' : 'off' }, h('p', { class: 'eyebrow' }, o.label), o.art ?? null, h('h1', { tabindex: -1, 'data-testid': 'question' }, o.q), voice && status, sampling && caption, h('div', { class: `choices ${o.gridClass ?? ''}` }, ...buttons)),
   );
   try {
     await talk(o.qKey, o.qVars).catch((err) => {
@@ -579,6 +629,10 @@ async function ask<T>(
     voice?.start();
     return await new Promise<T>((resolve, reject) => {
       done = resolve;
+      if (sampling) {
+        const no = o.choices.find((c) => c.value === false);
+        if (no) void wait(samplePause(500), ctx.signal).then(() => (caption.textContent = sampleSays(no.text)), () => {}).then(() => wait(samplePause(500), ctx.signal)).then(() => resolve(no.value), () => {});
+      }
       ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
     });
   } finally {
@@ -956,6 +1010,9 @@ function sessionScreen(id: string) {
 // ---------- Router ----------
 
 function route() {
+  sampling = false;
+  document.body.classList.remove('sampling');
+  document.getElementById('sample-banner')?.remove();
   const hash = location.hash || '#/';
   if (hash === '#/check') return void runCheck();
   // Flow screens rewrite the hash with replaceState; arriving here by reload or history means the flow is gone.
@@ -974,5 +1031,6 @@ function route() {
 window.addEventListener('hashchange', route);
 setLangAttr();
 void loadConfig();
-route();
+if (SAMPLE) void runCheck(true);
+else route();
 registerServiceWorker();

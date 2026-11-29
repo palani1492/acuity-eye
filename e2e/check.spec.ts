@@ -391,3 +391,31 @@ test('screener: a class of three, fixed 6/9 line, refer list first, CSV download
   await page.getByTestId('screener').click();
   await expect(page.getByTestId('session')).toContainText('Class 5B · 3');
 });
+
+test('sample run: plays a whole check by itself, shows the banner and captions, saves nothing', async ({ page }) => {
+  await prep(page);
+  await page.goto('/?sample=1&fast=1');
+  await expect(page.getByTestId('sample-banner')).toHaveText('Sample run: answers are scripted. Nothing is saved.');
+  await expect(page.getByTestId('caption')).toContainText('Amma says: "');
+  await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'amber', { timeout: 20_000 });
+  await expect(page.getByTestId('sample-banner')).toBeVisible();
+  await expect(page.getByTestId('share')).toBeVisible();
+  await expect(page.getByTestId('res-right')).toContainText('6/9');
+  await expect(page.getByTestId('res-left')).toContainText('6/18');
+  await expect(page.getByTestId('res-left')).toContainText('with pinhole: 6/9');
+  expect(await page.evaluate(() => localStorage.getItem('eyecheck.people'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('eyecheck.calibration'))).toBeNull();
+  await page.getByRole('link', { name: '‹ Home' }).click();
+  await expect(page.getByTestId('start')).toBeVisible();
+  await expect(page.getByTestId('person')).toHaveCount(0);
+  await expect(page.getByTestId('sample-banner')).toHaveCount(0);
+  await expect(page.getByTestId('sample')).toHaveAttribute('href', /sample=1/);
+});
+
+test('sample run in Tamil shows the Tamil answer words', async ({ page }) => {
+  await prep(page);
+  await page.goto('/?sample=1&fast=1&lang=ta');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ta');
+  await expect(page.getByTestId('caption')).toContainText(/மேலே|கீழே|இடது|வலது|தெரியல/);
+  await expect(page.getByTestId('light')).toBeVisible({ timeout: 20_000 });
+});
