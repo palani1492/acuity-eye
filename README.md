@@ -19,9 +19,10 @@ A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and sa
 | Pinhole retest | If an eye is weak: improves → glasses likely; doesn't → see a doctor |
 | Reading vision | N-sizes at 40 cm, with a reading-glasses power to try by age |
 | Safety questions | Sudden loss, curtain, pain, injury → "Go to an eye hospital today" |
-| Extra checks | Colour plates, Amsler grid, line clock (astigmatism) |
+| Extra checks | Colour plates, Amsler grid, line clock (astigmatism), red-green check (a short-sight hint) |
+| See what they see | The result shows a bus board blurred to the person's sight next to a sharp one, and a colour-blind preview if the plates suggest it |
 | Family result | Traffic light, what it means, where to go free, WhatsApp share, calendar re-check |
-| Screener mode | A teacher or ASHA tests a class: fixed line, refer list, CSV |
+| Screener mode | A teacher or ASHA tests a class: the child points, the adult swipes or taps; fixed line, refer list, CSV |
 
 ## How the voice works
 1. **Browser speech** (keyless): answers are matched against per-language word tables, including English loanwords ("லெஃப்ட்") and sound-alike keys (`web/src/answers.ts`).
@@ -34,7 +35,7 @@ The prompts are recorded Sarvam Bulbul clips in 4 languages (`web/public/audio/`
 ## Evidence (synthetic so far)
 - 10,000 virtual eyes per scenario through the real staircase: 99.5% within 1 line; a 6/18-or-worse eye passes 0.11% of the time (CI gate: under 0.5%). `eval/results/patients.md`
 - Own-voice matcher, held-out takes at 10 dB noise: 75–93% correct, 0–2.5% wrong-confident. `eval/voicekey/RESULTS.md`
-- 95 unit tests, 30 browser tests (phone and laptop), CI on every push.
+- 118 unit tests, 32 browser tests (phone and laptop), CI on every push.
 - The real-people check is planned for Round 3: [docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md). Safety rules: [docs/SAFETY.md](docs/SAFETY.md).
 
 ## Run

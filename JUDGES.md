@@ -12,6 +12,8 @@ You should see:
 - It ends on the **result screen**, amber: *"Distance vision is weak. Glasses will most likely help."*
   - Right eye **6/9**. Left eye **6/18**, *with pinhole: 6/9*. The pinhole improved it, so glasses will likely fix it.
   - Reading: **N8**, so small print is hard. It suggests reading glasses of about **+2.00** for age 54, to try and then confirm at an eye test.
+  - **See what Amma sees:** a bus board and shop sign blurred to her measured sight, next to a sharp version "With glasses". This is Peek Vision's sight-simulator idea. Families buy and wear glasses when they see the difference.
+  - Each eye also shows 20/x and logMAR for doctors, e.g. *20/60 · logMAR 0.48*.
   - Where to go for a free check, a WhatsApp share button and a calendar reminder.
   - *"Screening only. Not a prescription."*
 
@@ -35,14 +37,14 @@ Voice on the live site uses the browser's speech recogniser (in Chrome that runs
 
 ## 4. Screener mode (teacher or health worker)
 
-On the home page, tap **Teacher or health worker? Screen a group**. Name the group (e.g. *Class 5B*), pick the pass line (6/9 for schools, 6/12 or 6/18 for adults) and test each child. The child points and you tap the arrow. The summary lists the children to refer first, and you can download a CSV.
+On the home page, tap **Teacher or health worker? Screen a group**. Name the group (e.g. *Class 5B*), pick the pass line (6/9 for schools, 6/12 or 6/18 for adults) and test each child. The child points and you swipe the E the same way (as in Peek Acuity) or tap the arrow. The summary lists the children to refer first, and you can download a CSV.
 
 ## 5. Run it and check the evidence yourself
 
 ```bash
 npm ci
-npm run check        # TypeScript + 95 unit tests + the simulated-patient gate
-npx playwright test  # 30 browser tests, phone and laptop sizes; all speech stubbed
+npm run check        # TypeScript + 118 unit tests + the simulated-patient gate
+npx playwright test  # 32 browser tests, phone and laptop sizes; all speech stubbed
 docker compose up    # http://localhost:3000, works with no API key
 ```
 
