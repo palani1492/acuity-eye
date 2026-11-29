@@ -24,7 +24,7 @@ describe('screener', () => {
     const csv = sessionCsv(s, { pass: 'pass', refer: 'refer', notTested: 'not tested' });
     const rows = csv.trim().split('\r\n');
     expect(rows).toHaveLength(4);
-    expect(rows[2]).toBe('"Class 5B","2026-11-30","6/9","3","Meena","9","refer","pass","refer"');
+    expect(rows[2]).toBe('"Class 5B","2026-11-30","6/9","3","Meena","9","refer","pass","refer","20/30","0.18"');
   });
   it('sessions persist and update in place', () => {
     saveSession(s);

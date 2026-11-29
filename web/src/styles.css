@@ -815,3 +815,42 @@ body.sampling {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* Red-green check: two halves, same-size black E's on each. */
+.duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(92vw, 420px);
+  margin: 0 auto 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  color: #000;
+}
+.duo-half {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  align-items: center;
+  padding: 36px 8px;
+}
+.duo-half.red {
+  background: #e0392b;
+}
+.duo-half.green {
+  background: #2fae4e;
+}
+.choice.duo-red {
+  border-color: #e0392b;
+}
+.choice.duo-green {
+  border-color: #2fae4e;
+}
+/* Screener swipe area: the page must not scroll under the finger. */
+.stage.swipe {
+  touch-action: none;
+  user-select: none;
+}
+.eye-row .alt {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}

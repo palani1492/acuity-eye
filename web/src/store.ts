@@ -35,6 +35,8 @@ export interface Person {
   /** true = lines wavy/missing (Amsler) or some lines darker (dial). */
   amsler?: { right?: boolean; left?: boolean };
   dial?: { right?: boolean; left?: boolean };
+  /** Red-green check, which half looked sharper, per eye. A hint only; never part of the verdict. */
+  duo?: { right?: 'red' | 'green' | 'same'; left?: 'red' | 'green' | 'same' };
 }
 
 export const URGENT_FLAGS = ['sudden', 'curtain', 'pain', 'injury'] as const;

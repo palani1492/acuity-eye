@@ -2,7 +2,7 @@ import './styles.css';
 import { BRAND } from './brand';
 import { t, type CopyKey } from './i18n';
 import { LANGS, langInfo, type Lang } from './langs';
-import { LINES, letterHeightMm, CARD_WIDTH_MM, CARD_HEIGHT_MM, lineByName, nearEquivalent, NEAR_MM, NEAR_SIZES, lineIndex } from './optics';
+import { LINES, acuityAlt, letterHeightMm, CARD_WIDTH_MM, CARD_HEIGHT_MM, lineByName, nearEquivalent, NEAR_MM, NEAR_SIZES, lineIndex } from './optics';
 import { Staircase, seededRng, type Answer, type Dir, type StairOptions } from './staircase';
 import { getSettings, setSettings, validCalibration, setCalibration, savePerson, getPeople, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
 import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower, pinholeHelps } from './verdict';
@@ -14,6 +14,8 @@ import { VoiceInput, voiceSupported, loadConfig, parseDirection } from './voice-
 import { parseYesNo, parseDigit, firstClear } from './replies';
 import { parseAlternatives, TABLES } from './answers';
 import { plateSet, scoreColour } from './colour';
+import { parseDuoAlternatives, DUO_NOTE, type Duo } from './duochrome';
+import { swipeDir } from './swipe';
 import { h, svg, wait, Aborted } from './ui';
 import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
 import { encodeResult, decodeResult, waLink, followUpDays, addDays, icsEvent } from './report';
@@ -182,6 +184,7 @@ async function runCheck(sample = false) {
       keep(person);
       person.amsler = { right: await amslerQ(ctx, 'right', pxPerMm), left: await amslerQ(ctx, 'left', pxPerMm) };
       person.dial = { right: await dialQ(ctx, 'right'), left: await dialQ(ctx, 'left') };
+      person.duo = { right: await duoQ(ctx, 'right', pxPerMm, distanceMm), left: await duoQ(ctx, 'left', pxPerMm, distanceMm) };
       keep(person);
     }
     release?.();
@@ -395,6 +398,8 @@ interface OptoSpec {
   name: (i: number) => string;
   /** Screener: one fixed line, stricter pass rule. */
   stair?: StairOptions;
+  /** Screener: a swipe on the E answers like tapping that arrow. */
+  swipe?: boolean;
 }
 
 /** Tumbling-E staircase. Answers come from voice, the tap pad or the keyboard; all three always work. */
@@ -466,10 +471,29 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       { class: 'test', 'data-voice': voice ? 'on' : 'off' },
       h('header', { class: 'test-top' }, h('span', {}, o.label), progress),
       stage,
-      h('footer', {}, voice && status, sampling && caption, pad, undo),
+      h('footer', {}, voice && status, sampling && caption, o.swipe && h('p', { class: 'hint', 'data-testid': 'swipe-hint' }, tx('scr.swipe')), pad, undo),
     ),
   );
   document.addEventListener('keydown', onKey);
+  if (o.swipe) {
+    // Pointer events cover finger, pen and mouse. The longer axis of a 40 px+ drag is the way the child points.
+    stage.classList.add('swipe');
+    let from: { x: number; y: number } | null = null;
+    stage.addEventListener('pointerdown', (e) => {
+      from = { x: e.clientX, y: e.clientY };
+      try {
+        stage.setPointerCapture(e.pointerId);
+      } catch {
+        /* capture is a nicety */
+      }
+    });
+    stage.addEventListener('pointercancel', () => (from = null));
+    stage.addEventListener('pointerup', (e) => {
+      const d = from && swipeDir(e.clientX - from.x, e.clientY - from.y);
+      from = null;
+      if (d) pick?.(d);
+    });
+  }
   try {
     let first = true;
     for (let tr = st.next(); tr; tr = st.next()) {
@@ -720,6 +744,19 @@ async function dialQ(ctx: Ctx, eye: 'right' | 'left'): Promise<boolean> {
   return ask(ctx, { step: `dial-${eye}`, label: tx(eye === 'right' ? 'eye.right' : 'eye.left'), art, q: tx(key), qKey: key, choices: yesNo('dial'), parse: parseYN, hint: 'voice.yesno' });
 }
 
+/**
+ * Red-green check, one eye at a time (the better eye would hide the other). Same-size black E's on a red and a green
+ * half at the 6/12 size at the test distance. The answer is only a hint on the result screen, never scored.
+ */
+async function duoQ(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number): Promise<Duo> {
+  const key: CopyKey = eye === 'right' ? 'duo.qRight' : 'duo.qLeft';
+  const size = letterHeightMm(lineByName('6/12').logmar, distanceMm) * pxPerMm;
+  const half = (cls: string, dirs: Dir[]) => h('div', { class: `duo-half ${cls}` }, ...dirs.map((d) => optotype(d, size)));
+  const art = h('div', { class: 'duo', 'data-testid': 'duo', 'aria-hidden': 'true' }, half('red', ['right', 'up']), half('green', ['right', 'up']));
+  const choices: Choice<Duo>[] = (['red', 'green', 'same'] as const).map((v) => ({ value: v, text: tx(`duo.${v}` as CopyKey), testid: `duo-${v}`, cls: `duo-${v}` }));
+  return ask(ctx, { step: `duo-${eye}`, label: tx(eye === 'right' ? 'eye.right' : 'eye.left'), art, q: tx(key), qKey: key, choices, parse: parseDuoAlternatives, hint: 'voice.duo' });
+}
+
 function resultScreen(id: string) {
   const p = getPeople().find((x) => x.id === id);
   if (!p) return home();
@@ -785,6 +822,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
       { class: `eye-row ${ok ? 'ok' : 'low'}`, 'data-testid': `res-${eye}` },
       h('span', { class: 'eye-name' }, tx(eye === 'right' ? 'eye.right' : 'eye.left')),
       h('strong', {}, e ? (e.line ?? tx('res.notseen')) : '—'),
+      e?.line && h('small', { class: 'alt', 'data-testid': `alt-${eye}` }, acuityAlt(e.line)),
       e?.pinhole && h('span', { class: 'pin' }, tx('res.pinhole', { line: e.pinhole.line ?? tx('res.notseen') })),
     );
   };
@@ -800,6 +838,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
   if (p.colour) notes.push(['colour', tx(p.colour === 'normal' ? 'res.colourOk' : p.colour === 'possible-rg' ? 'res.colourRg' : 'res.colourUnsure')]);
   for (const e of both(p.amsler)) notes.push([`amsler-${e}`, tx('res.amsler', { eye: eyeName(e) })]);
   for (const e of both(p.dial)) notes.push([`dial-${e}`, tx('res.dial', { eye: eyeName(e) })]);
+  for (const e of ['right', 'left'] as const) if (p.duo?.[e]) notes.push([`duo-${e}`, tx(DUO_NOTE[p.duo[e]!], { eye: eyeName(e) })]);
   const near = p.near;
   const power = readerPower(p.age);
   const nearRow =
@@ -990,6 +1029,7 @@ async function runScreener() {
           sizePx: (i) => letterHeightMm(LINES[i].logmar, s.distanceMm) * pxPerMm,
           name: (i) => LINES[i].name,
           stair: { mode: 'fixed', fixedLine: s.passLine, perLine: SCREEN_PER_LINE, passNeeded: SCREEN_PASS_NEEDED },
+          swipe: true,
         });
         p[eye] = r.idx !== null;
       }
@@ -1025,7 +1065,7 @@ function sessionScreen(id: string) {
       { class: 'result' },
       h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
       h('h1', { tabindex: -1 }, s.group),
-      h('p', { class: 'hint' }, `${s.passLine} · ${s.distanceMm / 1000} m · ${new Date(s.at).toLocaleDateString(langInfo(lang()).bcp47)}`),
+      h('p', { class: 'hint' }, `${s.passLine} · ${acuityAlt(s.passLine)} · ${s.distanceMm / 1000} m · ${new Date(s.at).toLocaleDateString(langInfo(lang()).bcp47)}`),
       h('section', { class: `light ${sum.referred ? 'amber' : 'green'}`, 'data-testid': 'scr-summary' }, h('p', { class: 'light-head' }, tx('scr.summary', sum))),
       h(
         'table',
