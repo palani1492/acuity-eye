@@ -1,6 +1,6 @@
 {
-  "name": "Eye check",
-  "short_name": "Eye check",
+  "name": "Acuity: family eye check",
+  "short_name": "Acuity",
   "description": "Voice-first family eye check. Screening only.",
   "start_url": "/",
   "display": "standalone",

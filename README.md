@@ -1,4 +1,4 @@
-# Eye check: a family eye test you talk to
+# Acuity: a family eye test you talk to
 
 A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and say which way the **E** points, in Tamil, Hindi, Kannada or English, or tap. It measures each eye, retests a weak eye with a pinhole, checks reading vision, asks five safety questions and tells the family what to do next, in their language.
 
