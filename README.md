@@ -27,7 +27,7 @@ A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and sa
 | See what they see | The result shows a bus board blurred to the person's sight next to a sharp one, and a colour-blind preview if the plates suggest it |
 | Preview: prescription from a photo | Take or pick a photo of a printed glasses slip; it is read on the phone (no upload), you check every number in a form, and it is saved on the phone only. Typing it in works too. Shown on the result, with a hint if the slip is over a year old and an eye is below the pass line. Handwritten slips may not read |
 | Family result | Traffic light, what it means, where to go free, WhatsApp share, calendar re-check |
-| History and follow-up | Each person's last 20 checks and a trend, on this phone only. When the app is reopened a day or more after a referral it asks "Did you go?" |
+| History and follow-up | Each person's last 20 checks and a trend, on this phone only. After a referral the result screen asks "Did you go?", and the home screen asks again a day or more later. |
 | Referral slip and clinic file | A printable A5 slip with a QR code of the share link. A FHIR R4 file the family can hand to a clinic: an export, not an integration, nothing is sent anywhere |
 | Screener mode | A teacher or ASHA tests a class: the child points, the adult swipes or taps; fixed line, refer list, CSV |
 
