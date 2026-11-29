@@ -1,0 +1,26 @@
+# SYNTHETIC EXAMPLE DATA. Invented numbers to show the file format and the script output. Not from any real person or clinic.
+id,eye,chart_logmar,app_logmar,repeat_logmar
+S01,right,0.00,0.00,0.10
+S01,left,0.10,0.10,0.10
+S02,right,0.00,0.10,0.00
+S02,left,0.18,0.18,0.18
+S03,right,0.30,0.30,0.18
+S03,left,0.30,0.18,0.30
+S04,right,0.18,0.30,0.18
+S04,left,0.10,0.10,0.00
+S05,right,0.48,0.48,0.30
+S05,left,0.30,0.30,0.48
+S06,right,0.00,-0.10,0.00
+S06,left,0.00,0.00,
+S07,right,0.60,0.48,
+S07,left,0.48,0.48,
+S08,right,0.18,0.18,
+S08,left,0.30,0.18,
+S09,right,0.78,0.60,
+S09,left,0.60,0.78,
+S10,right,0.10,0.10,
+S10,left,0.00,0.10,
+S11,right,0.30,0.48,
+S11,left,0.18,0.18,
+S12,right,1.00,0.78,
+S12,left,0.78,0.78,

@@ -1,5 +1,6 @@
 import { langInfo, type Lang } from './langs';
 import { canUseMic, micRms, micStream, openMic, recorderMime } from './mic';
+import { reportLiveMode } from './voice-status';
 
 export type ListenState = 'listening' | 'hearing' | 'thinking' | 'idle' | 'error';
 type OnText = (text: string, alternatives: string[], detectedLang?: string | null) => void;
@@ -56,6 +57,7 @@ export class Listener {
     const browser = !!recognitionCtor();
     const preferServer = opts.preferServer ?? true;
     this.mode = preferServer && server ? 'server' : browser ? 'browser' : server ? 'server' : 'none';
+    reportLiveMode(this.mode);
   }
 
   get supported(): boolean {
@@ -240,6 +242,7 @@ export class Listener {
             this.opts.onState?.('error', 'server-limit');
             if (recognitionCtor()) {
               this.mode = 'browser';
+              reportLiveMode('browser'); // the voice badge switches from Sarvam to browser
               this.serverStop = null;
               if (this.listening && my === this.loop) this.startBrowser();
               return;

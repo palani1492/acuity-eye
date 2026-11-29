@@ -13,7 +13,8 @@
     "e2e": "playwright test",
     "check": "tsc --noEmit -p . && vitest run && npm run eval",
     "eval": "vite-node eval/run.ts",
-    "render-audio": "node scripts/render-audio.mjs"
+    "render-audio": "node scripts/render-audio.mjs",
+    "agreement": "node scripts/agreement.mjs"
   },
   "engines": {
     "node": ">=22"

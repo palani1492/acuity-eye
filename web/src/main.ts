@@ -10,7 +10,7 @@ import { blurPx, sceneSvg, coloursSvg } from './simulate';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
 import { beep } from './beep';
-import { VoiceInput, voiceSupported, loadConfig, parseDirection } from './voice-input';
+import { VoiceInput, voiceSupported, loadConfig, parseDirection, serverSttOn } from './voice-input';
 import { parseYesNo, parseDigit, firstClear } from './replies';
 import { parseAlternatives, TABLES } from './answers';
 import { plateSet, scoreColour } from './colour';
@@ -18,6 +18,10 @@ import { parseDuoAlternatives, DUO_NOTE, type Duo } from './duochrome';
 import { swipeDir } from './swipe';
 import { h, svg, wait, Aborted } from './ui';
 import { openDistGuard } from './distguard';
+import { prepChecklist } from './prep';
+import { voiceBadge } from './voice-status';
+import { buzz } from './haptics';
+import { canUseMic } from './mic';
 import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
 import { rxPanel, rxLine } from './rx-ui';
 import { rxOlderThanYear, rxIsEmpty, type Rx } from './rx';
@@ -111,6 +115,7 @@ function home() {
       h('h1', { tabindex: -1 }, tx('app.tagline')),
       demoE(),
       h('p', { class: 'need' }, tx('home.steps')),
+      voiceBadge(tx, voiceInputs, false),
       h('button', { class: 'primary', 'data-testid': 'start', onclick: () => ((location.hash = '#/check'), undefined) }, tx('home.start')),
       h('a', { class: 'link', href: `?sample=1&lang=${s.lang}`, 'data-testid': 'sample' }, tx('home.sample')),
       h('a', { class: 'link', href: '#/screen', 'data-testid': 'screener' }, tx('home.screener')),
@@ -341,6 +346,7 @@ async function distanceScreen(ctx: Ctx): Promise<number> {
           distanceArt(three),
           h('ul', { class: 'how' }, ...(three ? [h('li', {}, tx('dist.tape')), h('li', {}, tx('dist.tiles')), h('li', {}, tx('dist.arms'))] : [h('li', {}, tx('dist.tape2'))])),
           h('p', { class: 'hint' }, tx('dist.prop')),
+          prepChecklist(tx),
           ready,
           camBtn,
           camHost,
@@ -390,6 +396,20 @@ async function coverScreen(ctx: Ctx, eye: 'right' | 'left', tag = '') {
   await clicked(start, ctx.signal);
   unlockAudio();
 }
+
+/** Inputs for the voice-status badge (see voice-status.ts). */
+const voiceInputs = () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const w = window as any;
+  return {
+    sample: sampling,
+    voiceSetting: getSettings().voice,
+    supported: voiceSupported(),
+    serverStt: serverSttOn(),
+    canMic: canUseMic(),
+    browserRec: !!(w.SpeechRecognition ?? w.webkitSpeechRecognition),
+  };
+};
 
 const voiceOn = () => !sampling && getSettings().voice && voiceSupported();
 
@@ -492,6 +512,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
           },
           onUnclear: (misses) => {
             if (!pick || speaking) return;
+            buzz('again');
             status.dataset.state = 'unclear';
             status.textContent = tx(misses >= 2 ? 'voice.tap' : 'voice.again');
             void talk(misses >= 2 ? 'voice.tap' : 'voice.again').catch(() => {});
@@ -515,7 +536,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       { class: 'test', 'data-voice': voice ? 'on' : 'off' },
       h('header', { class: 'test-top' }, h('span', {}, o.label), progress),
       stage,
-      h('footer', {}, voice && status, sampling && caption, o.swipe && h('p', { class: 'hint', 'data-testid': 'swipe-hint' }, tx('scr.swipe')), pad, undo),
+      h('footer', {}, voiceBadge(tx, voiceInputs), voice && status, sampling && caption, o.swipe && h('p', { class: 'hint', 'data-testid': 'swipe-hint' }, tx('scr.swipe')), pad, undo),
     ),
   );
   document.addEventListener('keydown', onKey);
@@ -561,6 +582,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
         if (sampling) void scriptedAnswer(tr, o.step, caption, ctx.signal).then(resolve, () => {});
       });
       pick = null;
+      if (a !== 'undo') buzz('accept'); // any input path: voice, tap, key or swipe
       if (a === 'undo') st.undo();
       else if (typeof a === 'object') {
         if (st.history().length) st.undo(); // "no, left": the previous E gets the new answer
@@ -668,10 +690,11 @@ async function ask<T>(
     voiceOn()
       ? new VoiceInput<T>(ctx.lang, o.parse, {
           onAnswer: (v) => {
-            if (!speaking) done?.(v);
+            if (!speaking) (buzz('accept'), done?.(v));
           },
           onUnclear: (misses) => {
             if (speaking) return;
+            buzz('again');
             status.dataset.state = 'unclear';
             status.textContent = tx(misses >= 2 ? 'voice.tap' : 'voice.again');
             void talk(misses >= 2 ? 'voice.tap' : 'voice.again').catch(() => {});
