@@ -1,10 +1,10 @@
 # For judges: 5 steps, about 5 minutes
 
-Live app: **https://eye-check-five.vercel.app** (phone or laptop, Chrome or Safari). No sign-in. Results are kept on the phone; no server stores them.
+Live app: **https://acuity-eye.vercel.app** (phone or laptop, Chrome or Safari). No sign-in. Results are kept on the phone; no server stores them.
 
 ## 1. Watch a full check with no mic (60–90 s)
 
-Open **https://eye-check-five.vercel.app/?sample=1**
+Open **https://acuity-eye.vercel.app/?sample=1**
 
 You should see:
 - A banner: *"Sample run: answers are scripted. Nothing is saved."*
@@ -19,7 +19,7 @@ You should see:
 
 ## 2. The same in Tamil
 
-Open **https://eye-check-five.vercel.app/?sample=1&lang=ta**
+Open **https://acuity-eye.vercel.app/?sample=1&lang=ta**
 
 The app speaks in recorded Tamil (Sarvam Bulbul clips, committed in `web/public/audio/ta/`). Captions show Tamil answer words such as *இடது* (left) and *மேலே* (up). Hindi: `&lang=hi`. Kannada: `&lang=kn`.
 

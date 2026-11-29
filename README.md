@@ -2,7 +2,7 @@
 
 A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and say which way the **E** points, in Tamil, Hindi, Kannada or English, or tap. It measures each eye, retests a weak eye with a pinhole, checks reading vision, asks five safety questions and tells the family what to do next, in their language.
 
-**Live:** https://eye-check-five.vercel.app · **No mic?** https://eye-check-five.vercel.app/?sample=1 · **Judges:** [JUDGES.md](JUDGES.md)
+**Live:** https://acuity-eye.vercel.app · **No mic?** https://acuity-eye.vercel.app/?sample=1 · **Judges:** [JUDGES.md](JUDGES.md)
 
 ## Why
 - 74 million Indians have vision impairment; 97% of it is avoidable, mostly through glasses or cataract surgery (RAAB 2015–19, Vashist 2022).
