@@ -9,6 +9,7 @@ import { verdict, eyePasses } from './verdict';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
 import { beep } from './beep';
+import { VoiceInput, voiceSupported, loadConfig } from './voice-input';
 import { h, svg, wait, Aborted } from './ui';
 
 const root = document.getElementById('app')!;
@@ -279,12 +280,20 @@ async function coverScreen(ctx: Ctx, eye: 'right' | 'left') {
       h('h1', { tabindex: -1 }, tx(key)),
       h('p', {}, tx('eye.how')),
       h('p', { class: 'hint' }, tx('eye.helper')),
+      voiceToggle(),
       start,
     ),
   );
   void say(ctx, key).catch(() => {});
   await clicked(start, ctx.signal);
   unlockAudio();
+}
+
+function voiceToggle() {
+  if (!voiceSupported()) return null;
+  const box = h('input', { type: 'checkbox', checked: getSettings().voice, 'data-testid': 'voice-toggle' });
+  box.addEventListener('change', () => setSettings({ voice: box.checked }));
+  return h('label', { class: 'toggle' }, box, h('span', {}, h('strong', {}, tx('voice.label')), h('small', {}, tx('voice.privacy'))));
 }
 
 function coverArt(eye: 'right' | 'left') {
@@ -303,13 +312,16 @@ const ANSWERS: { a: Answer; key: CopyKey; arrow: string }[] = [
   { a: 'down', key: 'ans.down', arrow: '↓' },
 ];
 
-/** One eye, full staircase. Answers come from the tap pad or the keyboard (voice joins in a later layer). */
+type Pick = Answer | 'undo' | { fix: Answer };
+
+/** One eye, full staircase. Answers come from voice, the tap pad or the keyboard; all three always work. */
 async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number, pinhole: boolean): Promise<EyeScore> {
   const st = new Staircase({ rng: SEED ? seededRng(Number(SEED) + (eye === 'left' ? 1 : 0) + (pinhole ? 2 : 0)) : Math.random });
   const stage = h('div', { class: 'stage', 'data-testid': 'stage' });
   const progress = h('p', { class: 'progress', 'data-testid': 'progress' });
-  let pick: ((a: Answer | 'undo') => void) | null = null;
-  const choose = (a: Answer | 'undo') => () => pick?.(a);
+  const status = h('p', { class: 'voice-status', 'data-testid': 'voice-status', 'aria-live': 'polite' });
+  let pick: ((a: Pick) => void) | null = null;
+  const choose = (a: Pick) => () => pick?.(a);
   const pad = h(
     'div',
     { class: 'pad', 'data-testid': 'pad' },
@@ -322,9 +334,56 @@ async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, dist
     const a = map[e.key];
     if (a && pick) (e.preventDefault(), pick(a));
   };
+  const word = (a: Answer) => tx(a === 'cantsee' ? 'ans.cantsee' : (`ans.${a}` as CopyKey));
+
+  // Voice: pause while the app talks so it never hears itself; "unclear" re-asks, never scores.
+  let speaking = false;
+  const talk = async (key: CopyKey) => {
+    speaking = true;
+    voice?.pause();
+    try {
+      await say(ctx, key);
+    } finally {
+      speaking = false;
+      if (!ctx.signal.aborted) voice?.resume();
+    }
+  };
+  const voice =
+    getSettings().voice && voiceSupported()
+      ? new VoiceInput(ctx.lang, {
+          onAnswer: (hd) => {
+            if (!pick || speaking) return;
+            status.textContent = tx(hd.correction ? 'voice.fixed' : 'voice.heard', { word: word(hd.answer) });
+            status.dataset.state = 'heard';
+            pick(hd.correction ? { fix: hd.answer } : hd.answer);
+          },
+          onUnclear: (misses) => {
+            if (!pick || speaking) return;
+            status.dataset.state = 'unclear';
+            status.textContent = tx(misses >= 2 ? 'voice.tap' : 'voice.again');
+            void talk(misses >= 2 ? 'voice.tap' : 'voice.again').catch(() => {});
+          },
+          onState: (s, detail) => {
+            if (s === 'error' && (detail === 'not-allowed' || detail === 'service-not-allowed')) {
+              status.dataset.state = 'blocked';
+              status.textContent = tx('voice.blocked');
+            } else if (s === 'listening' && status.dataset.state !== 'heard' && status.dataset.state !== 'unclear') {
+              status.dataset.state = 'listening';
+              status.textContent = `● ${tx('voice.listening')}`;
+            }
+          },
+        })
+      : null;
+
   screen(
     `check/${pinhole ? 'pinhole' : 'eye'}-${eye}`,
-    h('main', { class: 'test' }, h('header', { class: 'test-top' }, h('span', {}, tx(eye === 'right' ? 'eye.right' : 'eye.left'), pinhole ? ' · ⦿' : ''), progress), stage, h('footer', {}, pad, undo)),
+    h(
+      'main',
+      { class: 'test', 'data-voice': voice ? 'on' : 'off' },
+      h('header', { class: 'test-top' }, h('span', {}, tx(eye === 'right' ? 'eye.right' : 'eye.left'), pinhole ? ' · ⦿' : ''), progress),
+      stage,
+      h('footer', {}, voice && status, pad, undo),
+    ),
   );
   document.addEventListener('keydown', onKey);
   try {
@@ -338,21 +397,33 @@ async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, dist
       e.setAttribute('data-line', line.name);
       stage.replaceChildren(e);
       progress.textContent = line.name;
-      if (first && !pinhole) await say(ctx, 'eye.how').catch((err) => { if (err instanceof Aborted) throw err; });
+      if (first) {
+        if (!pinhole) await say(ctx, 'eye.how').catch((err) => { if (err instanceof Aborted) throw err; });
+        voice?.start();
+        if (voice && !status.textContent) status.textContent = tx('voice.say');
+      }
       first = false;
       beep();
-      const a = await new Promise<Answer | 'undo'>((resolve, reject) => {
+      const a = await new Promise<Pick>((resolve, reject) => {
         pick = resolve;
         ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
       });
       pick = null;
       if (a === 'undo') st.undo();
-      else st.answer(a);
+      else if (typeof a === 'object') {
+        if (st.history().length) st.undo(); // "no, left": the previous E gets the new answer
+        st.answer(a.fix);
+      } else st.answer(a);
       stage.replaceChildren();
       await wait(FAST ? 20 : 250, ctx.signal);
+      if (status.dataset.state === 'heard' || status.dataset.state === 'unclear') {
+        status.dataset.state = 'listening';
+        status.textContent = `● ${tx('voice.listening')}`;
+      }
     }
   } finally {
     document.removeEventListener('keydown', onKey);
+    voice?.stop();
   }
   const r = st.result();
   return { line: r.line, logmar: r.logmar, trials: r.trials };
@@ -432,5 +503,6 @@ function route() {
 
 window.addEventListener('hashchange', route);
 setLangAttr();
+void loadConfig();
 route();
 registerServiceWorker();

@@ -34,6 +34,8 @@ export interface Settings {
   distanceMm: 3000 | 2000;
   /** Pass line in each eye. WHO 2023: 6/12. */
   passLine: string;
+  /** Spoken answers on (tap always works). */
+  voice: boolean;
 }
 
 const mem = new Map<string, string>();
@@ -55,7 +57,7 @@ function write(k: string, v: unknown) {
   }
 }
 
-export const DEFAULT_SETTINGS: Settings = { lang: 'en', distanceMm: 3000, passLine: '6/12' };
+export const DEFAULT_SETTINGS: Settings = { lang: 'en', distanceMm: 3000, passLine: '6/12', voice: true };
 
 export function getSettings(): Settings {
   return { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('settings', {}) };

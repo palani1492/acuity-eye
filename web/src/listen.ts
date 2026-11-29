@@ -20,6 +20,8 @@ export interface ListenerOpts {
   maxWaitMs?: number;
   /** Silence after speech that ends a phrase (ms). */
   endSilenceMs?: number;
+  /** Voiced time that counts as speech (server mode). One-syllable answers ("up") need less than a sentence. */
+  minSpeechMs?: number;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -195,7 +197,7 @@ export class Listener {
         voicedMs += 50;
         lastVoice = now;
         // 250 ms of voice counts as speech; short clicks (the CPR beat, a tap) do not.
-        if (!speechAt && voicedMs >= 250) {
+        if (!speechAt && voicedMs >= (this.opts.minSpeechMs ?? 250)) {
           speechAt = now;
           this.opts.onState?.('hearing');
         }

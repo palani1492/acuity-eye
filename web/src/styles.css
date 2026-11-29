@@ -477,3 +477,48 @@ button {
     transition: none !important;
   }
 }
+
+/* Voice */
+.toggle {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-weight: 400 !important;
+}
+.toggle input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  accent-color: var(--brand);
+  flex: none;
+}
+.toggle span {
+  display: grid;
+  gap: 2px;
+}
+.toggle small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.voice-status {
+  min-height: 1.6em;
+  font-size: 1.05rem;
+  color: #444;
+  text-align: center;
+  margin-bottom: 4px;
+}
+.voice-status[data-state='listening'] {
+  color: var(--green);
+}
+.voice-status[data-state='heard'] {
+  color: #000;
+  font-weight: 650;
+}
+.voice-status[data-state='unclear'],
+.voice-status[data-state='blocked'] {
+  color: var(--amber);
+}

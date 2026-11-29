@@ -1,0 +1,51 @@
+import { describe, it, expect } from 'vitest';
+import { parseAnswer, parseAlternatives, TABLES } from '../web/src/answers';
+import { DIRS } from '../web/src/staircase';
+import type { Lang } from '../web/src/langs';
+
+const ans = (text: string, lang: Lang) => {
+  const p = parseAnswer(text, lang);
+  return p.kind === 'answer' ? (p.correction ? `fix:${p.answer}` : p.answer) : 'unclear';
+};
+
+describe('parseAnswer', () => {
+  for (const lang of Object.keys(TABLES) as Lang[]) {
+    it(`${lang}: every table word maps to its own direction`, () => {
+      const t = TABLES[lang]!;
+      for (const d of DIRS) for (const w of t.dirs[d]) expect(ans(w, lang), `${lang} ${w}`).toBe(d);
+      for (const w of t.cantsee) expect(ans(w, lang), `${lang} ${w}`).toBe('cantsee');
+    });
+  }
+  it('mixed language: English words work in every language', () => {
+    expect(ans('left', 'ta')).toBe('left');
+    expect(ans('Right.', 'hi')).toBe('right');
+    expect(ans('upar', 'hi')).toBe('up');
+  });
+  it('near-miss spellings from the recogniser', () => {
+    expect(ans('கீழ்ப்பக்கம்', 'ta')).not.toBe('up');
+    expect(ans('இடது பக்கம்', 'ta')).toBe('left');
+    expect(ans('ऊपर की ओर', 'hi')).toBe('up');
+    expect(ans('ಎಡಗಡೆ', 'kn')).toBe('left');
+  });
+  it('a correction takes the last direction', () => {
+    expect(ans('up no down', 'en')).toBe('down'); // change of mind within one phrase: this E
+    expect(ans('up, no, sorry, down', 'en')).toBe('down');
+    expect(ans('no, left', 'en')).toBe('fix:left');
+    expect(ans('இல்ல இடது', 'ta')).toBe('fix:left');
+    expect(ans('नहीं, दाएं', 'hi')).toBe('fix:right');
+  });
+  it("can't see wins, even with नहीं inside it", () => {
+    expect(ans('नहीं दिख रहा', 'hi')).toBe('cantsee');
+    expect(ans("I can't see it", 'en')).toBe('cantsee');
+    expect(ans('ஒன்னும் தெரியல', 'ta')).toBe('cantsee');
+  });
+  it('unclear is never a guess', () => {
+    expect(ans('', 'en')).toBe('unclear');
+    expect(ans('hello', 'en')).toBe('unclear');
+    expect(ans('up down', 'en')).toBe('unclear');
+    expect(ans('what was that', 'ta')).toBe('unclear');
+  });
+  it('alternatives: first clear one wins', () => {
+    expect(parseAlternatives(['hello', 'left'], 'en')).toEqual({ kind: 'answer', answer: 'left', correction: false });
+  });
+});
