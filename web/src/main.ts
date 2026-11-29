@@ -12,7 +12,7 @@ import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower, pinho
 import { blurPx, sceneSvg, coloursSvg } from './simulate';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
-import { beep } from './beep';
+import { beep, chime } from './beep';
 import { VoiceInput, voiceSupported, loadConfig, parseDirection, serverSttOn } from './voice-input';
 import { parseYesNo, parseDigit, firstClear, parseGo } from './replies';
 import { parseAlternatives, TABLES } from './answers';
@@ -978,8 +978,12 @@ async function nearScreen(ctx: Ctx, pxPerMm: number): Promise<Person['near'] | n
   const start = h('button', { class: 'primary', 'data-testid': 'near-start' }, tx('near.start'));
   const skip = h('button', { class: 'link', 'data-testid': 'near-skip' }, tx('common.skip'));
   screen('check/near-intro', h('main', { class: 'form' }, h('p', { class: 'eyebrow' }, tx('near.label')), nearArt(), h('h1', { tabindex: -1 }, tx('near.title')), h('p', {}, tx('near.body')), start, skip));
-  void say(ctx, 'near.body').catch(() => {});
+  // The person is still at the 3 m mark: a chime (any language) says the distance part is over, then the clip says what next.
+  if (!sampling) chime();
+  let left = false;
+  void wait(sampling || FAST ? 0 : 650, ctx.signal).then(() => (left ? undefined : say(ctx, 'near.body'))).catch(() => {});
   const go = await Promise.race([clicked(start, ctx.signal).then(() => true), clicked(skip, ctx.signal).then(() => false)]);
+  left = true;
   stopSpeaking();
   if (!go) return null;
   // The staircase walks 7 steps; at 40 cm they are the N sizes 24 … 5 (same index as the Snellen lines).

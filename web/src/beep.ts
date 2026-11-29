@@ -20,3 +20,8 @@ export function beep(freq = 880, ms = 120): void {
     /* no audio: silent */
   }
 }
+
+/** Three rising notes: "this part is done, come back to the phone". Heard from across the room in any language. */
+export function chime(): void {
+  [660, 880, 1175].forEach((f, i) => setTimeout(() => beep(f, 180), i * 160));
+}
