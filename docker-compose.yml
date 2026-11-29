@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    # All optional. Compose reads them from a .env file next to this one, if it exists.
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      DAILY_STT_CAP: ${DAILY_STT_CAP:-3000}
+      USAGE_TOKEN: ${USAGE_TOKEN:-}
+    restart: unless-stopped

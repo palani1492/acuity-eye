@@ -1,0 +1,127 @@
+import { langInfo, type Lang } from './langs';
+
+export type SpeakResult = 'audio' | 'tts' | 'none';
+
+let currentAudio: HTMLAudioElement | null = null;
+/** One reused element: iPhone Safari only lets an element play by itself after it has played once inside a tap. */
+let player: HTMLAudioElement | null = null;
+const SILENCE = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjI5LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAACAAABhgC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjU0AAAAAAAAAAAAAAAAJAAAAAAAAAAAAYYoRBqpAAAAAAD/+xDEAAPAAAGkAAAAIAAANIAAAARMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EMQpg8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==';
+
+/** Call inside the first tap: unlocks clip playback and speech synthesis for the rest of the session (iOS). */
+export function unlockAudio(): void {
+  try {
+    if (typeof Audio !== 'undefined') {
+      player ??= new Audio();
+      player.src = SILENCE;
+      void player.play()?.catch?.(() => {});
+    }
+    if (typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined') {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      speechSynthesis.speak(u);
+    }
+  } catch {
+    /* best effort */
+  }
+}
+let cancelCurrent: (() => void) | null = null;
+/** Bumped by every stop: a clip or voice that was still loading checks it and stays silent. */
+let gen = 0;
+
+/** Base URL for pre-rendered clips: <base>/<lang>/<clipId>.mp3 */
+export const AUDIO_BASE = '/audio';
+
+/**
+ * Speak one clip. Order: pre-rendered audio file → speechSynthesis voice for the language → nothing.
+ * Resolves when playback ends (or immediately with 'none').
+ */
+export async function speakStep(clipId: string, text: string, lang: Lang): Promise<SpeakResult> {
+  stopSpeaking();
+  const my = gen;
+  if (await playAudio(`${AUDIO_BASE}/${lang}/${clipId}.mp3`)) return 'audio';
+  if (my !== gen) return 'none'; // stopped while the clip was loading
+  if (await speakTts(text, lang, my)) return 'tts';
+  return 'none';
+}
+
+export function stopSpeaking(): void {
+  gen++;
+  // Pause before cancelling: cancelling clears currentAudio, which used to leave the clip playing.
+  const playing = currentAudio;
+  currentAudio = null;
+  try {
+    playing?.pause();
+  } catch {
+    /* ignore */
+  }
+  cancelCurrent?.();
+  cancelCurrent = null;
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+}
+
+/** Resolves true when the file played to the end, false if it could not load or play. */
+function playAudio(url: string): Promise<boolean> {
+  if (typeof Audio === 'undefined') return Promise.resolve(false);
+  return new Promise((resolve) => {
+    player ??= new Audio();
+    const a = player;
+    a.src = url;
+    currentAudio = a;
+    let started = false;
+    const finish = (ok: boolean) => {
+      a.onended = a.onerror = null;
+      if (currentAudio === a) currentAudio = null;
+      resolve(ok);
+    };
+    cancelCurrent = () => finish(true);
+    a.onended = () => finish(true);
+    a.onerror = () => finish(started);
+    const p = a.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => (started = true)).catch(() => finish(false));
+    } else {
+      started = true;
+    }
+  });
+}
+
+/** Wait briefly for voices: Chrome loads them asynchronously. */
+function getVoices(): Promise<SpeechSynthesisVoice[]> {
+  const now = speechSynthesis.getVoices();
+  if (now.length) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const done = () => resolve(speechSynthesis.getVoices());
+    speechSynthesis.addEventListener?.('voiceschanged', done, { once: true });
+    setTimeout(done, 800);
+  });
+}
+
+export function pickVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisVoice | undefined {
+  const norm = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase();
+  const tag = langInfo(lang).bcp47.toLowerCase();
+  return voices.find((v) => norm(v) === tag) ?? voices.find((v) => norm(v).startsWith(`${lang}-`) || norm(v) === lang);
+}
+
+async function speakTts(text: string, lang: Lang, my: number): Promise<boolean> {
+  if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return false;
+  const voice = pickVoice(await getVoices(), lang);
+  if (my !== gen) return true; // stopped while voices were loading: say nothing
+  if (!voice) return false; // never read Tamil text with an English voice
+  return new Promise((resolve) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = voice;
+    u.lang = voice.lang;
+    u.rate = 0.95;
+    // Chrome sometimes never fires onend; resolve after a generous estimate.
+    const guard = setTimeout(() => finish(), 3000 + text.length * 110);
+    const finish = () => {
+      clearTimeout(guard);
+      u.onend = u.onerror = null;
+      resolve(true);
+    };
+    cancelCurrent = finish;
+    u.onend = finish;
+    u.onerror = finish;
+    speechSynthesis.speak(u);
+  });
+}

@@ -1,0 +1,92 @@
+import { STORE_PREFIX } from './brand';
+import type { Lang } from './langs';
+
+export interface Calibration {
+  pxPerMm: number;
+  /** devicePixelRatio when calibrated: a change means browser zoom changed, so the size must be set again. */
+  dpr: number;
+  at: string;
+}
+
+export interface EyeScore {
+  /** Finest line passed, null = worse than 6/60. */
+  line: string | null;
+  logmar: number;
+  trials: number;
+}
+
+export interface EyeResult extends EyeScore {
+  pinhole?: EyeScore;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  age: number | null;
+  at: string;
+  distanceMm: number;
+  right?: EyeResult;
+  left?: EyeResult;
+}
+
+export interface Settings {
+  lang: Lang;
+  distanceMm: 3000 | 2000;
+  /** Pass line in each eye. WHO 2023: 6/12. */
+  passLine: string;
+}
+
+const mem = new Map<string, string>();
+function read<T>(k: string, fallback: T): T {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORE_PREFIX + k) : mem.get(k);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function write(k: string, v: unknown) {
+  const raw = JSON.stringify(v);
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(STORE_PREFIX + k, raw);
+    else mem.set(k, raw);
+  } catch {
+    mem.set(k, raw);
+  }
+}
+
+export const DEFAULT_SETTINGS: Settings = { lang: 'en', distanceMm: 3000, passLine: '6/12' };
+
+export function getSettings(): Settings {
+  return { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('settings', {}) };
+}
+export function setSettings(patch: Partial<Settings>): Settings {
+  const s = { ...getSettings(), ...patch };
+  write('settings', s);
+  return s;
+}
+
+export function getCalibration(): Calibration | null {
+  return read<Calibration | null>('calibration', null);
+}
+export function setCalibration(c: Calibration) {
+  write('calibration', c);
+}
+/** Saved calibration that still matches the current zoom, else null. */
+export function validCalibration(dpr: number): Calibration | null {
+  const c = getCalibration();
+  return c && Math.abs(c.dpr - dpr) < 0.01 ? c : null;
+}
+
+/** People checked on this phone. Stays on the phone: nothing is sent to a server. */
+export function getPeople(): Person[] {
+  return read<Person[]>('people', []);
+}
+export function savePerson(p: Person) {
+  const all = getPeople().filter((x) => x.id !== p.id);
+  all.push(p);
+  write('people', all);
+}
+export function newId(): string {
+  return Math.random().toString(36).slice(2, 10);
+}

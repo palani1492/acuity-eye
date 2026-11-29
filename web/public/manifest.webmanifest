@@ -1,0 +1,13 @@
+{
+  "name": "Eye check",
+  "short_name": "Eye check",
+  "description": "Voice-first family eye check. Screening only.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#f6f3ec",
+  "icons": [
+    { "src": "/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}

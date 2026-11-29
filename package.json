@@ -1,0 +1,36 @@
+{
+  "name": "nazar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Voice-first family eye check for India: say which way the E points, in your own language.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "check": "tsc --noEmit -p . && vitest run && npm run eval",
+    "eval": "vite-node eval/run.ts",
+    "render-audio": "node scripts/render-audio.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^4.22.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/supertest": "^7.2.1",
+    "jsdom": "^31.0.1",
+    "supertest": "^7.3.2",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}
