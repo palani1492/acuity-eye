@@ -125,16 +125,35 @@ function home() {
     h(
       'main',
       { class: 'home' },
-      h('header', { class: 'brand' }, eyeMark(), h('div', {}, h('p', { class: 'brand-name' }, BRAND), h('p', { class: 'brand-sub' }, tx('app.name')))),
-      h('label', { class: 'lang' }, h('span', {}, tx('home.lang')), langSel),
-      h('h1', { tabindex: -1 }, tx('app.tagline')),
-      demoE(),
-      h('p', { class: 'need' }, tx('home.steps')),
-      voiceBadge(tx, voiceInputs, false),
-      h('button', { class: 'primary', 'data-testid': 'start', onclick: () => ((location.hash = '#/check'), undefined) }, tx('home.start')),
-      chartPicker(tx),
-      h('a', { class: 'link', href: `?sample=1&lang=${s.lang}`, 'data-testid': 'sample' }, tx('home.sample')),
-      h('a', { class: 'link', href: '#/screen', 'data-testid': 'screener' }, tx('home.screener')),
+      h(
+        'div',
+        { class: 'home-top' },
+        h('header', { class: 'brand' }, eyeMark(), h('div', {}, h('p', { class: 'brand-name' }, BRAND), h('p', { class: 'brand-sub' }, tx('app.name')))),
+        h('label', { class: 'lang' }, h('span', {}, tx('home.lang')), langSel),
+      ),
+      // Wide screens: the promise and Start on the left, the E and how it works on the right. Phones: one column.
+      h(
+        'div',
+        { class: 'home-left' },
+        heroTitle(tx('app.tagline')),
+        h('p', { class: 'need' }, tx('home.steps')),
+        voiceBadge(tx, voiceInputs, false),
+        h('button', { class: 'primary', 'data-testid': 'start', onclick: () => ((location.hash = '#/check'), undefined) }, tx('home.start')),
+        chartPicker(tx),
+        h('a', { class: 'link', href: `?sample=1&lang=${s.lang}`, 'data-testid': 'sample' }, tx('home.sample')),
+        h('a', { class: 'link', href: '#/screen', 'data-testid': 'screener' }, tx('home.screener')),
+      ),
+      h(
+        'div',
+        { class: 'home-right' },
+        demoE(),
+        h(
+          'section',
+          { class: 'home-how', 'aria-labelledby': 'how-title' },
+          h('h2', { id: 'how-title' }, tx('home.howTitle')),
+          h('ol', {}, ...(['home.how1', 'home.how2', 'home.how3'] as const).map((k) => h('li', {}, tx(k)))),
+        ),
+      ),
       people.length > 0 &&
         h(
           'section',
@@ -181,7 +200,14 @@ function eyeMark() {
 }
 
 function demoE() {
-  return h('div', { class: 'demo-e', 'aria-hidden': 'true' }, optotype('left', 72));
+  // The E with the word a person would say for it: the whole product in one picture.
+  return h('div', { class: 'demo-e', 'aria-hidden': 'true' }, optotype('left', 72), h('span', { class: 'demo-say' }, tx('ans.left')));
+}
+
+/** The tagline as one heading: the first sentence is the promise, the rest is set smaller under it. */
+function heroTitle(text: string) {
+  const m = /^(.+?[.!?।])\s+(.+)$/su.exec(text);
+  return h('h1', { tabindex: -1, class: 'hero' }, m ? h('span', { class: 'hero-lead' }, m[1]) : text, m && ' ', m && h('span', { class: 'hero-sub' }, m[2]));
 }
 
 // ---------- Optotype ----------
