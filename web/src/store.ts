@@ -38,6 +38,10 @@ export interface Person {
   dial?: { right?: boolean; left?: boolean };
   /** Red-green check, which half looked sharper, per eye. A hint only; never part of the verdict. */
   duo?: { right?: 'red' | 'green' | 'same'; left?: 'red' | 'green' | 'same' };
+  /** Faint-letters check (preview): log contrast sensitivity, null = no step passed. A hint only; phone only (not in the share link). */
+  contrast?: { logCS: number | null; trials: number };
+  /** Near-point finder (preview): distance where small print first blurred, cm. A hint only; phone only (not in the share link). */
+  nearPoint?: { cm: number; how: 'camera' | 'ruler' };
   /** Glasses prescription, typed or read from a photo (preview). Phone only: never in the share link (see KEYS in report.ts). */
   rx?: Rx;
 }

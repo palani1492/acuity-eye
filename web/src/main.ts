@@ -21,6 +21,8 @@ import { openDistGuard } from './distguard';
 import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
 import { rxPanel, rxLine } from './rx-ui';
 import { rxOlderThanYear, rxIsEmpty, type Rx } from './rx';
+import { ContrastRun, type TrialEngine, CONTRAST_DISTANCE_MM, CONTRAST_LOGMAR, STEP_COUNT, greyFor, stepLabel, stepLogCS, contrastBand } from './contrast';
+import { RULER_CM, openNearCam, readingAdd, formatAdd, type NearCam } from './nearpoint';
 import { encodeResult, decodeResult, waLink, followUpDays, addDays, icsEvent } from './report';
 
 const root = document.getElementById('app')!;
@@ -444,11 +446,15 @@ interface OptoSpec {
   stair?: StairOptions;
   /** Screener: a swipe on the E answers like tapping that arrow. */
   swipe?: boolean;
+  /** Faint letters: a different step sequence with the Staircase interface, a per-step paint, and no line name on screen. */
+  engine?: TrialEngine;
+  paint?: (e: SVGSVGElement, idx: number) => void;
+  quiet?: boolean;
 }
 
 /** Tumbling-E staircase. Answers come from voice, the tap pad or the keyboard; all three always work. */
 async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; trials: number }> {
-  const st = new Staircase({ ...o.stair, rng: SEED ? seededRng(Number(SEED) + o.seedOff) : Math.random });
+  const st = o.engine ?? new Staircase({ ...o.stair, rng: SEED ? seededRng(Number(SEED) + o.seedOff) : Math.random });
   const stage = h('div', { class: 'stage', 'data-testid': 'stage' });
   const progress = h('p', { class: 'progress', 'data-testid': 'progress' });
   const status = h('p', { class: 'voice-status', 'data-testid': 'voice-status', 'aria-live': 'polite' });
@@ -546,8 +552,9 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       e.setAttribute('data-dir', tr.dir);
       e.setAttribute('data-line', o.name(tr.lineIdx));
       e.setAttribute('data-trial', String(st.history().length));
+      o.paint?.(e, tr.lineIdx);
       stage.replaceChildren(e);
-      progress.textContent = o.name(tr.lineIdx);
+      if (!o.quiet) progress.textContent = o.name(tr.lineIdx);
       if (first) {
         if (o.intro) await say(ctx, o.intro).catch((err) => { if (err instanceof Aborted) throw err; });
         voice?.start();
@@ -883,6 +890,10 @@ function renderResult(p: Person, shared: boolean, step: string) {
   for (const e of both(p.amsler)) notes.push([`amsler-${e}`, tx('res.amsler', { eye: eyeName(e) })]);
   for (const e of both(p.dial)) notes.push([`dial-${e}`, tx('res.dial', { eye: eyeName(e) })]);
   for (const e of ['right', 'left'] as const) if (p.duo?.[e]) notes.push([`duo-${e}`, tx(DUO_NOTE[p.duo[e]!], { eye: eyeName(e) })]);
+  if (p.contrast) {
+    const band = contrastBand(p.contrast.logCS, p.age);
+    notes.push(['contrast', tx(band === 'normal' ? 'con.ok' : band === 'reduced' ? 'con.low' : band === 'unsure' ? 'con.unsure' : 'con.low2')]);
+  }
   // Hint: a slip dated over a year ago and an eye below the pass line.
   const eyeLow = (['right', 'left'] as const).some((e) => p[e] && !eyePasses(p[e], passLine));
   if (p.rx && rxOlderThanYear(p.rx) && eyeLow) notes.push(['rx-old', tx('rx.old')]);
@@ -980,8 +991,10 @@ function renderResult(p: Person, shared: boolean, step: string) {
       h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
       h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
       nearRow,
+      nearPointRow(p),
       !shared && !sampling && rxBox,
       simulatePanel(p, passLine),
+      !shared && !sampling && !isUrgent && moreChecks(p),
       notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
       light !== 'green' && h('p', { class: 'where' }, tx('res.where')),
       child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
@@ -994,6 +1007,130 @@ function renderResult(p: Person, shared: boolean, step: string) {
     ),
   );
   void speakStep(head[light][0], tx(head[light][0]), lang());
+}
+
+// ---------- More checks from the result screen (preview): faint letters, near point ----------
+// Both are hints only: they never touch the traffic light, and they stay on the phone (not in the share link).
+
+/** Run one extra check for a saved person, store the answer on them and show their result again. */
+async function runMore(p: Person, kind: 'contrast' | 'near-point') {
+  flow?.abort();
+  flow = new AbortController();
+  const ctx: Ctx = { lang: lang(), signal: flow.signal };
+  const pxPerMm = validCalibration(window.devicePixelRatio)?.pxPerMm ?? (matchMedia('(pointer: coarse)').matches ? 6.3 : 4.5);
+  let release: (() => void) | null = null;
+  try {
+    release = await requestWakeLock();
+    const patch = kind === 'contrast' ? { contrast: await contrastCheck(ctx, pxPerMm) } : { nearPoint: await nearPointCheck(ctx, pxPerMm) };
+    const updated: Person = { ...(getPeople().find((x) => x.id === p.id) ?? p), ...patch };
+    savePerson(updated);
+    release?.();
+    release = null;
+    renderResult(updated, false, `result/${p.id}`);
+  } catch (e) {
+    if (!(e instanceof Aborted)) throw e;
+  } finally {
+    release?.();
+    stopSpeaking();
+  }
+}
+
+/** Both eyes open, one large E size at 1 m, fading greys. Greys are exact sRGB values (see contrast.ts for the phone caveats). */
+async function contrastCheck(ctx: Ctx, pxPerMm: number): Promise<NonNullable<Person['contrast']>> {
+  const start = h('button', { class: 'primary', 'data-testid': 'con-start' }, tx('con.start'));
+  screen('check/contrast-intro', h('main', { class: 'form' }, back(), h('p', { class: 'eyebrow' }, tx('con.label')), h('h1', { tabindex: -1 }, tx('con.title')), h('p', {}, tx('con.body')), h('p', { class: 'hint' }, tx('con.bright')), start));
+  void say(ctx, 'con.body').catch(() => {});
+  await clicked(start, ctx.signal);
+  stopSpeaking();
+  unlockAudio();
+  const run = new ContrastRun(SEED ? seededRng(Number(SEED) + 9) : Math.random);
+  const size = letterHeightMm(CONTRAST_LOGMAR, CONTRAST_DISTANCE_MM) * pxPerMm;
+  await optoTest(ctx, {
+    step: 'contrast',
+    label: tx('con.label'),
+    seedOff: 9,
+    intro: null,
+    sizePx: () => size,
+    name: (i) => stepLabel(i),
+    engine: run,
+    paint: (e, i) => {
+      const g = greyFor(stepLogCS(Math.min(i, STEP_COUNT - 1)));
+      e.style.color = `rgb(${g}, ${g}, ${g})`;
+    },
+    quiet: true,
+  });
+  const r = run.result();
+  return { logCS: r.logCS, trials: r.trials };
+}
+
+/** Near point: camera estimate at "Blurry now", else a ruler. Resolves with the distance in cm. */
+async function nearPointCheck(ctx: Ctx, pxPerMm: number): Promise<NonNullable<Person['nearPoint']>> {
+  const start = h('button', { class: 'primary', 'data-testid': 'np-start' }, tx('np.start'));
+  const ruler = h('button', { class: 'link', 'data-testid': 'np-ruler' }, tx('np.rulerBtn'));
+  screen('check/np-intro', h('main', { class: 'form' }, back(), h('p', { class: 'eyebrow' }, tx('np.label')), h('h1', { tabindex: -1 }, tx('np.title')), h('p', {}, tx('np.body')), h('p', { class: 'hint' }, tx('np.preview')), start, ruler));
+  void say(ctx, 'np.body').catch(() => {});
+  const useCam = await Promise.race([clicked(start, ctx.signal).then(() => true), clicked(ruler, ctx.signal).then(() => false)]);
+  stopSpeaking();
+  if (!useCam) return { cm: await rulerPick(ctx, null), how: 'ruler' };
+
+  // Small print at about N6 (6 pt) true size, a little larger so the words stay readable until they blur.
+  const line = h('p', { class: 'np-line', 'data-testid': 'np-line', style: { fontSize: `${Math.round(6 * 0.3528 * pxPerMm * 1.4)}px` } }, tx('np.line'));
+  const status = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite', 'data-testid': 'np-status' }, tx('cam.starting'));
+  const video = h('video', { playsinline: true, autoplay: true, class: 'cam-video', 'aria-hidden': 'true' });
+  video.muted = true;
+  const blurry = h('button', { class: 'primary', 'data-testid': 'np-blurry' }, tx('np.blurry'));
+  screen('check/np-measure', h('main', { class: 'form np' }, back(), h('p', { class: 'eyebrow' }, tx('np.label')), line, status, blurry, video));
+  let cam: NearCam | null = null;
+  let timer = 0;
+  let camFailed: CopyKey | null = null;
+  void openNearCam(video).then(
+    (c) => {
+      if (ctx.signal.aborted) return c.stop();
+      cam = c;
+      status.textContent = tx('cam.noface');
+      timer = window.setInterval(() => (status.textContent = tx(c.hasFace() ? 'np.face' : 'cam.noface')), 300);
+    },
+    () => ((camFailed = 'np.camOff'), (status.textContent = tx('np.camOff'))),
+  );
+  try {
+    await clicked(blurry, ctx.signal);
+    const cm = (cam as NearCam | null)?.distanceCm() ?? null;
+    if (cm !== null) return { cm, how: 'camera' };
+    return { cm: await rulerPick(ctx, camFailed ?? 'np.noface'), how: 'ruler' };
+  } finally {
+    clearInterval(timer);
+    (cam as NearCam | null)?.stop();
+    video.srcObject = null;
+  }
+}
+
+/** Ruler fallback: tap the nearest distance. 50 means 50 cm or more. */
+function rulerPick(ctx: Ctx, why: CopyKey | null): Promise<number> {
+  return new Promise((resolve, reject) => {
+    ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
+    const btns = RULER_CM.map((cm) => h('button', { class: 'choice', 'data-testid': `np-cm-${cm}`, onclick: () => resolve(cm) }, tx(cm === 50 ? 'np.cm50' : 'np.cm', { cm })));
+    screen('check/np-ruler', h('main', { class: 'form ask' }, back(), h('h1', { tabindex: -1 }, tx('np.rulerTitle')), why && h('p', { class: 'warn', 'data-testid': 'np-why' }, tx(why)), h('p', {}, tx('np.rulerBody')), h('div', { class: 'choices np-cm' }, ...btns)));
+  });
+}
+
+/** Result-screen row for the near point, with a reading-glasses suggestion from age 40 (to try, then confirm). */
+function nearPointRow(p: Person) {
+  const np = p.nearPoint;
+  if (!np) return null;
+  const add = p.age !== null && p.age >= 40 ? readingAdd(np.cm) : null;
+  const advice = p.age === null || p.age < 40 ? null : add !== null ? tx('np.add', { power: formatAdd(add) }) : tx('np.noAdd');
+  return h('section', { class: 'near-row ok', 'data-testid': 'res-np' }, h('strong', {}, tx(np.how === 'camera' ? 'np.resCam' : 'np.resRuler', { cm: np.cm })), advice && h('p', { 'data-testid': 'np-advice' }, advice));
+}
+
+/** Buttons for the two optional checks. */
+function moreChecks(p: Person) {
+  return h(
+    'section',
+    { class: 'more-checks', 'data-testid': 'more-checks' },
+    h('h2', {}, tx('con.more')),
+    h('button', { class: 'secondary', 'data-testid': 'con-open', onclick: () => void runMore(p, 'contrast') }, tx('con.btn')),
+    h('button', { class: 'secondary', 'data-testid': 'np-open', onclick: () => void runMore(p, 'near-point') }, tx('np.btn')),
+  );
 }
 
 // ---------- Screener ----------

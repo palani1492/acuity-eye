@@ -952,3 +952,9 @@ body.sampling {
   border-color: var(--amber) !important;
   border-style: dashed !important;
 }
+
+/* Faint letters + near point (preview, result-screen extras) */
+.more-checks { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.more-checks h2 { margin: 0; font-size: 1.05rem; }
+.np-line { text-align: center; margin: 24px 0; line-height: 1.5; color: var(--ink); }
+.np-cm { grid-template-columns: repeat(2, 1fr); }
