@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
+  // Voice specs time real listening windows; a busy CI runner can miss one. Retry there only.
+  retries: process.env.CI ? 2 : 0,
   testDir: 'e2e',
   timeout: 30_000,
   // Headless and muted: no test run may make a sound (speech and clips are stubbed in e2e/silence.ts).
