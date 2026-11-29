@@ -6,6 +6,9 @@ import { fakeRecognition } from './fake-rec';
  * on it: the pad works during the intro, and the intro itself gives up after the watchdog.
  * Here clips "play" silently and never end; speech synthesis is off, so nothing makes a sound.
  */
+// Tests click faster than a person: keep the app's double-tap guard off (see e2e/silence.ts).
+test.beforeEach(({ page }) => page.addInitScript(() => ((window as unknown as Record<string, unknown>).__acuityNoTapGuard = true)));
+
 async function stuckClips(page: Page) {
   await fakeRecognition(page);
   await page.route('**/api/config', (r) => r.fulfill({ json: { stt: false } }));

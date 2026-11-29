@@ -1511,3 +1511,6 @@ body.sampling {
 .countdown[data-state='paused'] .count-num {
   color: var(--muted);
 }
+
+/* Long unbroken names (a handle, a compound word) wrap instead of widening the page. */
+h1, h2, h3, .person, .person span, td, th, .card, .panel { overflow-wrap: anywhere; min-width: 0; }

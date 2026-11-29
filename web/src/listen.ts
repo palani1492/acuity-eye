@@ -51,6 +51,7 @@ export class Listener {
   private onText: OnText = () => {};
   private serverStop: (() => void) | null = null;
   private loop = 0;
+  private hardErrors = 0; // browser recogniser failing in a row (offline, no mic device)
 
   constructor(
     private lang: Lang,
@@ -138,7 +139,7 @@ export class Listener {
     r.continuous = false;
     r.interimResults = !!this.opts.onInterim;
     r.maxAlternatives = 3;
-    r.onspeechstart = () => this.opts.onState?.('hearing');
+    r.onspeechstart = () => ((this.hardErrors = 0), this.opts.onState?.('hearing'));
     r.onresult = (e: AnyRecognition) => {
       const res = e.results[e.results.length - 1];
       if (res.isFinal === false) {
@@ -153,6 +154,12 @@ export class Listener {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
         this.active = false;
         this.opts.onState?.('error', e.error);
+      } else if (e.error === 'network' || e.error === 'audio-capture') {
+        // Offline Chrome or no mic device fails every restart: after 4 in a row, stop and say so instead of "Listening".
+        if (++this.hardErrors >= 4) {
+          this.active = false;
+          this.opts.onState?.('error', 'down');
+        }
       }
     };
     r.onend = () => {

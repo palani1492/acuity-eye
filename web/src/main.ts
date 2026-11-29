@@ -25,7 +25,7 @@ import { prepChecklist } from './prep';
 import { voiceBadge } from './voice-status';
 import { buzz } from './haptics';
 import { canUseMic, openMic, primeAudioContext } from './mic';
-import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, retest, isRetest, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
+import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, localDay, refer, retest, isRetest, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
 import { rxPanel, rxLine } from './rx-ui';
 import { rxOlderThanYear, rxIsEmpty, type Rx } from './rx';
 import { ContrastRun, type TrialEngine, CONTRAST_DISTANCE_MM, CONTRAST_LOGMAR, STEP_COUNT, greyFor, stepLabel, stepLogCS, contrastBand } from './contrast';
@@ -87,6 +87,32 @@ function screen(step: string, ...nodes: (Node | false | null | undefined)[]) {
 /** Sample run: press a screen's main button for the viewer after a short look. */
 function autoPress(el: HTMLElement, signal: AbortSignal) {
   if (sampling) void wait(samplePause(1800), signal).then(() => el.click(), () => {});
+}
+
+/**
+ * Double-tap guard. A quick second tap on a button that has just moved the app on would press whatever sits in the same
+ * spot on the next screen (for example "It matches", then "I'm at the mark" before it was read). A real tap within
+ * 450 ms and 48 px of the last one, when that button is no longer on the page, is dropped. Browser tests turn it off.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+if (!(window as any).__acuityNoTapGuard) {
+  let last: { t: number; x: number; y: number; el: Element | null } = { t: -1e9, x: 0, y: 0, el: null };
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!e.isTrusted || (e.detail === 0 && e.clientX === 0 && e.clientY === 0)) return; // programmatic or keyboard
+      const quick = e.timeStamp - last.t < 450 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 48;
+      if (quick && last.el && !last.el.isConnected) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      last = { t: e.timeStamp, x: e.clientX, y: e.clientY, el: (e.target as Element | null)?.closest('button, a') ?? null };
+    },
+    true,
+  );
+  // Typing on the new screen means the next tap is meant.
+  document.addEventListener('input', () => (last.el = null), true);
 }
 
 function clicked(el: HTMLElement, signal: AbortSignal): Promise<void> {
@@ -770,6 +796,9 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
             if (s === 'error' && (detail === 'not-allowed' || detail === 'service-not-allowed')) {
               status.dataset.state = 'blocked';
               status.textContent = tx('voice.blocked');
+            } else if (s === 'error' && detail === 'down') {
+              status.dataset.state = 'blocked';
+              status.textContent = tx('voice.down');
             } else if (s === 'listening' && status.dataset.state !== 'heard' && status.dataset.state !== 'unclear') {
               status.dataset.state = 'listening';
               status.textContent = `● ${tx('voice.listening')}`;
@@ -969,6 +998,9 @@ async function ask<T>(
             if (s === 'error' && (detail === 'not-allowed' || detail === 'service-not-allowed')) {
               status.dataset.state = 'blocked';
               status.textContent = tx('voice.blocked');
+            } else if (s === 'error' && detail === 'down') {
+              status.dataset.state = 'blocked';
+              status.textContent = tx('voice.down');
             } else if (s === 'listening' && status.dataset.state !== 'unclear') {
               status.dataset.state = 'listening';
               status.textContent = `● ${tx('voice.listening')} · ${tx(o.hint)}`;
@@ -1650,7 +1682,7 @@ function sessionScreen(id: string) {
         h('tbody', {}, ...rows.map((p) => h('tr', { class: refer(p) ? 'refer' : retest(p) ? 'retest' : '', 'data-testid': 'roster-row' }, h('td', {}, p.name), cell(p, 'right'), cell(p, 'left'), sum.referred > 0 && !s.chart && followCell(s, p)))),
       ),
       sum.referred > 0 && h('p', { class: 'where' }, tx('scr.referNote')),
-      h('button', { class: 'secondary', 'data-testid': 'scr-csv', onclick: () => download(`${s.group.replace(/[^\p{L}\p{N}]+/gu, '-')}-${s.at.slice(0, 10)}.csv`, sessionCsv(s, labels), 'text/csv') }, tx('scr.csv')),
+      h('button', { class: 'secondary', 'data-testid': 'scr-csv', onclick: () => download(`${s.group.replace(/[^\p{L}\p{N}]+/gu, '-')}-${localDay(s.at)}.csv`, sessionCsv(s, labels), 'text/csv') }, tx('scr.csv')),
       disclaimer(),
     ),
   );

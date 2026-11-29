@@ -100,6 +100,11 @@ export function read<T>(k: string, fallback: T): T {
     return fallback;
   }
 }
+/** A stored list, keeping only object entries: damaged storage ("null", "abc", [null]) reads as an empty list, never a crash. */
+export function readList<T extends object>(k: string): T[] {
+  const v = read<unknown>(k, []);
+  return Array.isArray(v) ? (v.filter((x) => x !== null && typeof x === 'object' && !Array.isArray(x)) as T[]) : [];
+}
 export function write(k: string, v: unknown) {
   const raw = JSON.stringify(v);
   try {
@@ -113,7 +118,8 @@ export function write(k: string, v: unknown) {
 export const DEFAULT_SETTINGS: Settings = { lang: 'en', distanceMm: 3000, passLine: '6/12', voice: true, chart: 'e' };
 
 export function getSettings(): Settings {
-  return { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('settings', {}) };
+  const v = read<unknown>('settings', {});
+  return { ...DEFAULT_SETTINGS, ...(v && typeof v === 'object' && !Array.isArray(v) ? (v as Partial<Settings>) : {}) };
 }
 export function setSettings(patch: Partial<Settings>): Settings {
   const s = { ...getSettings(), ...patch };
@@ -135,7 +141,7 @@ export function setCalibration(c: Calibration) {
  */
 export function validCalibration(dpr: number, shortSidePx = typeof screen === 'undefined' ? 0 : Math.min(screen.width, screen.height)): Calibration | null {
   const c = getCalibration();
-  if (!c || Math.abs(c.dpr - dpr) >= 0.01 || !(c.pxPerMm > 0)) return null;
+  if (!c || Math.abs(c.dpr - dpr) >= 0.01 || !(c.pxPerMm >= 0.2)) return null; // under 0.2 CSS px/mm (5 ppi) is damaged data, not a screen
   if (shortSidePx > 0 && shortSidePx / c.pxPerMm < MIN_SCREEN_MM) return null;
   return c;
 }
@@ -143,7 +149,7 @@ export const MIN_SCREEN_MM = 50;
 
 /** People checked on this phone. Stays on the phone: nothing is sent to a server. */
 export function getPeople(): Person[] {
-  return read<Person[]>('people', []);
+  return readList<Person>('people');
 }
 export function savePerson(p: Person) {
   const all = getPeople().filter((x) => x.id !== p.id);

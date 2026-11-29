@@ -2,7 +2,7 @@
  * Screener mode (teacher, ASHA, camp volunteer): many people, one fixed pass line, pass or refer per eye.
  * The child points the way the E's arms point; the screener taps or says that direction. Data stays on the phone.
  */
-import { read, write } from './store';
+import { read, readList, write } from './store';
 import { toCsv } from './report';
 import { snellenFeet, snellenLogmar } from './optics';
 
@@ -58,17 +58,24 @@ export function summary(s: Session) {
   return { tested: tested.length, referred, retest: again, passed: tested.length - referred - again };
 }
 
+/** The local calendar day (YYYY-MM-DD) of a stored ISO time: the day the screener saw on screen, not the UTC day. */
+export function localDay(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso.slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export function sessionCsv(s: Session, labels: { pass: string; refer: string; notTested: string; retest?: string }): string {
   const again = labels.retest ?? 'retest';
   const cell = (p: Screened, eye: 'right' | 'left') => (p[eye] === null ? labels.notTested : isRetest(p, eye) ? again : p[eye] ? labels.pass : labels.refer);
   return toCsv([
     ['group', 'date', 'pass_line', 'distance_m', 'name', 'age', 'right_eye', 'left_eye', 'outcome', 'pass_line_20ft', 'pass_line_logmar', 'retest', ...(s.chart ? ['chart'] : [])],
-    ...s.people.map((p) => [s.group, s.at.slice(0, 10), s.passLine, s.distanceMm / 1000, p.name, p.age, cell(p, 'right'), cell(p, 'left'), refer(p) ? labels.refer : retest(p) ? again : labels.pass, snellenFeet(s.passLine), snellenLogmar(s.passLine), retest(p) ? again : '', ...(s.chart ? [`${s.chart} (preview, confirm with an eye check)`] : [])]),
+    ...s.people.map((p) => [s.group, localDay(s.at), s.passLine, s.distanceMm / 1000, p.name, p.age, cell(p, 'right'), cell(p, 'left'), refer(p) ? labels.refer : retest(p) ? again : labels.pass, snellenFeet(s.passLine), snellenLogmar(s.passLine), retest(p) ? again : '', ...(s.chart ? [`${s.chart} (preview, confirm with an eye check)`] : [])]),
   ]);
 }
 
 export function getSessions(): Session[] {
-  return read<Session[]>('screens', []);
+  return readList<Session>('screens').filter((s) => Array.isArray(s.people));
 }
 export function saveSession(s: Session) {
   write('screens', [...getSessions().filter((x) => x.id !== s.id), s]);
