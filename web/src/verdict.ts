@@ -1,5 +1,5 @@
 import { lineByName } from './optics';
-import type { EyeResult, Person } from './store';
+import { URGENT_FLAGS, type EyeResult, type Person } from './store';
 
 export type Light = 'green' | 'amber' | 'red';
 
@@ -27,4 +27,37 @@ export function verdict(p: Pick<Person, 'right' | 'left'>, passLine: string): Li
   if (failing.some((e) => (e.pinhole ? !pinholeHelps(e) : e.line === null))) return 'red';
   if (failing.length || eyes.some((e) => !e)) return 'amber';
   return 'green';
+}
+
+/** Any red-flag symptom: go to an eye hospital today, whatever the chart says. */
+export function urgent(p: Pick<Person, 'flags'>): boolean {
+  return URGENT_FLAGS.some((k) => p.flags?.[k]);
+}
+
+/** Whole-person light: red-flag symptoms and the Amsler grid can only make it worse than the chart alone. */
+export function personLight(p: Person, passLine: string): Light {
+  if (urgent(p)) return 'red';
+  const v = verdict(p, passLine);
+  if (v === 'green' && (p.amsler?.right || p.amsler?.left)) return 'amber';
+  return v;
+}
+
+/** WHO near-vision impairment is worse than N6 at 40 cm. */
+export const NEAR_PASS_N = 6;
+export function nearPasses(n: number | null): boolean {
+  return n !== null && n <= NEAR_PASS_N;
+}
+
+/**
+ * Typical reading-glasses power by age when small print is hard (age-related near add, a common optometry rule
+ * of thumb: about +1.00 at 40–44 rising to +2.50 by 60). A starting point to try, never a prescription.
+ * Under 40, poor near vision is not presbyopia: null means "see an optometrist" instead.
+ */
+export function readerPower(age: number | null): string | null {
+  if (age === null || age < 40) return null;
+  if (age < 45) return '+1.00';
+  if (age < 50) return '+1.50';
+  if (age < 55) return '+2.00';
+  if (age < 60) return '+2.25';
+  return '+2.50';
 }

@@ -36,3 +36,30 @@ describe('verdict', () => {
     expect(eyePasses(eye('6/24'), '6/18')).toBe(false);
   });
 });
+
+import { urgent, personLight, nearPasses, readerPower } from '../web/src/verdict';
+
+describe('red flags, near, readers', () => {
+  const good = { id: 'x', name: 'A', age: 50, at: '', distanceMm: 3000, right: { line: '6/6', logmar: 0, trials: 8 }, left: { line: '6/6', logmar: 0, trials: 8 } };
+  it('any urgent symptom makes the person red even with perfect charts', () => {
+    expect(personLight({ ...good, flags: { curtain: true } }, '6/12')).toBe('red');
+    expect(urgent({ flags: { diabetes: true } })).toBe(false);
+    expect(personLight({ ...good, flags: { diabetes: true } }, '6/12')).toBe('green');
+  });
+  it('a positive Amsler grid lifts green to amber', () => {
+    expect(personLight({ ...good, amsler: { left: true } }, '6/12')).toBe('amber');
+  });
+  it('near passes at N6 or finer (WHO)', () => {
+    expect(nearPasses(6)).toBe(true);
+    expect(nearPasses(5)).toBe(true);
+    expect(nearPasses(8)).toBe(false);
+    expect(nearPasses(null)).toBe(false);
+  });
+  it('reader power by age, none under 40', () => {
+    expect(readerPower(38)).toBeNull();
+    expect(readerPower(null)).toBeNull();
+    expect(readerPower(42)).toBe('+1.00');
+    expect(readerPower(52)).toBe('+2.00');
+    expect(readerPower(71)).toBe('+2.50');
+  });
+});

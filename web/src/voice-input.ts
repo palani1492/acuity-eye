@@ -11,11 +11,17 @@ export interface Heard {
   text: string;
 }
 
-export interface VoiceHandlers {
-  onAnswer: (h: Heard) => void;
+export interface VoiceHandlers<T> {
+  onAnswer: (value: T, text: string) => void;
   /** Speech came in but held no answer. `misses` counts in a row; reset by a clear answer. */
   onUnclear: (misses: number, text: string) => void;
   onState?: (s: ListenState, detail?: string) => void;
+}
+
+/** Spoken direction for the acuity test. */
+export function parseDirection(alts: string[], lang: Lang): Omit<Heard, 'text'> | null {
+  const p = parseAlternatives(alts, lang);
+  return p.kind === 'answer' ? { answer: p.answer, correction: p.correction } : null;
 }
 
 let serverStt = false;
@@ -35,13 +41,14 @@ export function voiceSupported(): boolean {
   return !!(w.SpeechRecognition ?? w.webkitSpeechRecognition) || (serverStt && canUseMic());
 }
 
-/** Spoken answers for the acuity test. Tap input is never replaced, only joined. */
-export class VoiceInput {
+/** Spoken replies, parsed by `parse`. Tap input is never replaced, only joined. */
+export class VoiceInput<T> {
   private l: Listener;
   private misses = 0;
   constructor(
     private lang: Lang,
-    private h: VoiceHandlers,
+    private parse: (alts: string[], lang: Lang) => T | null,
+    private h: VoiceHandlers<T>,
   ) {
     this.l = new Listener(lang, { serverStt, maxWaitMs: 6000, endSilenceMs: 550, minSpeechMs: 140, onState: h.onState });
   }
@@ -50,10 +57,10 @@ export class VoiceInput {
   }
   start() {
     this.l.start((text, alts) => {
-      const p = parseAlternatives([text, ...alts], this.lang);
-      if (p.kind === 'answer') {
+      const v = this.parse([text, ...alts], this.lang);
+      if (v !== null) {
         this.misses = 0;
-        this.h.onAnswer({ answer: p.answer, correction: p.correction, text });
+        this.h.onAnswer(v, text);
       } else this.h.onUnclear(++this.misses, text);
     });
   }

@@ -27,7 +27,19 @@ export interface Person {
   distanceMm: number;
   right?: EyeResult;
   left?: EyeResult;
+  /** Reading check at 40 cm, both eyes. n = finest N size read, null = not even N24. */
+  near?: { n: number | null; trials: number };
+  /** Red-flag answers. */
+  flags?: Partial<Record<FlagKey, boolean>>;
+  colour?: 'normal' | 'possible-rg' | 'unreliable';
+  /** true = lines wavy/missing (Amsler) or some lines darker (dial). */
+  amsler?: { right?: boolean; left?: boolean };
+  dial?: { right?: boolean; left?: boolean };
 }
+
+export const URGENT_FLAGS = ['sudden', 'curtain', 'pain', 'injury'] as const;
+export const FLAGS = [...URGENT_FLAGS, 'diabetes'] as const;
+export type FlagKey = (typeof FLAGS)[number];
 
 export interface Settings {
   lang: Lang;

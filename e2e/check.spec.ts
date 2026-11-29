@@ -28,6 +28,26 @@ async function answerEye(page: Page, see: (line: string) => boolean) {
 
 const ORDER = ['6/60', '6/36', '6/24', '6/18', '6/12', '6/9', '6/6'];
 const downTo = (finest: string) => (line: string) => ORDER.indexOf(line) <= ORDER.indexOf(finest);
+const NEAR = ['N24', 'N18', 'N12', 'N10', 'N8', 'N6', 'N5'];
+const nearTo = (finest: string) => (line: string) => NEAR.indexOf(line) <= NEAR.indexOf(finest);
+
+const FLAG_KEYS = ['sudden', 'curtain', 'pain', 'injury', 'diabetes'] as const;
+/** Answer one yes/no question screen by tap, waiting for that exact screen first. */
+async function tapYesNo(page: Page, step: string, prefix: string, yes: boolean) {
+  await page.waitForURL(new RegExp(`#/check/${step}$`));
+  await page.getByTestId(`${prefix}-${yes ? 'yes' : 'no'}`).click();
+}
+async function flags(page: Page, yes: Partial<Record<(typeof FLAG_KEYS)[number], boolean>> = {}) {
+  for (const k of FLAG_KEYS) {
+    await tapYesNo(page, `flags-${k}`, 'flag', !!yes[k]);
+  }
+}
+/** After both eyes: skip the reading check, answer "no" to every red flag, skip the extras. */
+async function finishChecks(page: Page) {
+  await page.getByTestId('near-skip').click();
+  for (const k of FLAG_KEYS) await tapYesNo(page, `flags-${k}`, 'flag', false);
+  await page.getByTestId('extra-skip').click();
+}
 
 async function setup(page: Page) {
   await page.goto('/?fast=1&seed=7');
@@ -48,6 +68,7 @@ test('good eyes: both eyes reach 6/6 and the result is green', async ({ page }) 
     await page.getByTestId('eye-start').click();
     await answerEye(page, downTo('6/6'));
   }
+  await finishChecks(page);
   await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'green');
   await expect(page.getByTestId('res-right')).toContainText('6/6');
   await expect(page.getByTestId('res-left')).toContainText('6/6');
@@ -69,6 +90,7 @@ test('weak right eye that improves with the pinhole is amber (glasses likely)', 
   await answerEye(page, downTo('6/9'));
   await page.getByTestId('eye-start').click();
   await answerEye(page, downTo('6/6'));
+  await finishChecks(page);
   await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'amber');
   await expect(page.getByTestId('res-right')).toContainText('6/24');
   await expect(page.getByTestId('res-right')).toContainText('with pinhole: 6/9');
@@ -84,6 +106,7 @@ test('weak eye that does not improve with the pinhole is red (see a doctor)', as
   await page.getByTestId('eye-start').click();
   await answerEye(page, () => false);
   await page.getByTestId('pin-skip').click();
+  await finishChecks(page);
   await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'red');
   await expect(page.getByTestId('res-left')).toContainText('worse than 6/60');
 });
@@ -148,7 +171,7 @@ test('voice: spoken answers score the eye; unclear speech re-asks and never scor
     }
     const dir = await e.getAttribute('data-dir');
     const line = (await e.getAttribute('data-line'))!;
-    const now = () => page.evaluate(() => { const o = document.querySelector('[data-testid=optotype]'); return o ? `${o.getAttribute('data-line')}|${o.getAttribute('data-dir')}` : ''; });
+    const now = () => page.evaluate(() => { const o = document.querySelector('[data-testid=optotype]'); return o ? `${o.getAttribute('data-trial')}|${o.getAttribute('data-line')}` : ''; });
     const key = await now();
     await sayAloud(page, downTo('6/9')(line) ? dir! : "can't see");
     await expect.poll(now).not.toBe(key);
@@ -156,6 +179,7 @@ test('voice: spoken answers score the eye; unclear speech re-asks and never scor
   await expect(page.getByTestId('eye-start')).toBeVisible(); // left eye cover screen
   await page.getByTestId('eye-start').click();
   await answerEye(page, downTo('6/9')); // tap still works alongside voice
+  await finishChecks(page);
   await expect(page.getByTestId('res-right')).toContainText('6/9');
   await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'green');
 });
@@ -167,4 +191,115 @@ test('voice off: no listening, taps only', async ({ page }) => {
   await page.getByTestId('eye-start').click();
   await expect(page.locator('main.test')).toHaveAttribute('data-voice', 'off');
   expect(await page.evaluate(() => (window as unknown as { __recStarts: number }).__recStarts)).toBe(0);
+});
+
+test('reading check, diabetes note and all extra checks reach the result', async ({ page }) => {
+  await prep(page);
+  await setup(page);
+  for (const _ of [0, 1]) {
+    await page.getByTestId('eye-start').click();
+    await answerEye(page, downTo('6/6'));
+  }
+  // Reading at 40 cm: the E is sized for N-notation at 40 cm.
+  await page.getByTestId('near-start').click();
+  await expect(page.getByTestId('optotype')).toHaveAttribute('data-line', 'N24');
+  await answerEye(page, nearTo('N8'));
+  await flags(page, { diabetes: true });
+  await page.getByTestId('extra-start').click();
+  // Colour plates: read the demo plate, miss every red-green plate.
+  for (let i = 1; i <= 6; i++) {
+    await page.waitForURL(new RegExp(`#/check/colour-${i}$`));
+    const plate = page.getByTestId('plate');
+    const kind = await plate.getAttribute('data-kind');
+    const digit = await plate.getAttribute('data-digit');
+    await page.getByTestId(kind === 'demo' ? `digit-${digit}` : 'digit-none').click();
+  }
+  await tapYesNo(page, 'amsler-right', 'amsler', false);
+  await tapYesNo(page, 'amsler-left', 'amsler', true);
+  await tapYesNo(page, 'dial-right', 'dial', true);
+  await tapYesNo(page, 'dial-left', 'dial', false);
+  // A wavy Amsler grid turns perfect charts amber.
+  await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'amber');
+  await expect(page.getByTestId('light')).toContainText('the grid needs a check');
+  await expect(page.getByTestId('res-near')).toContainText('Reading: N8');
+  await expect(page.getByTestId('res-near')).toContainText('+2.00'); // age 54
+  const notes = page.getByTestId('notes');
+  await expect(notes.locator('[data-note=diabetes]')).toContainText('retina check every year');
+  await expect(notes.locator('[data-note=colour]')).toContainText('red-green');
+  await expect(notes.locator('[data-note=amsler-left]')).toBeVisible();
+  await expect(notes.locator('[data-note=amsler-right]')).toHaveCount(0);
+  await expect(notes.locator('[data-note=dial-right]')).toBeVisible();
+});
+
+test('a red-flag symptom means go today: red, urgent advice, extras skipped', async ({ page }) => {
+  await prep(page);
+  await setup(page);
+  for (const _ of [0, 1]) {
+    await page.getByTestId('eye-start').click();
+    await answerEye(page, downTo('6/6'));
+  }
+  await page.getByTestId('near-skip').click();
+  await flags(page, { curtain: true });
+  await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'red');
+  await expect(page.getByTestId('light')).toContainText('Go to an eye hospital today');
+  await expect(page.getByTestId('extra-start')).toHaveCount(0);
+});
+
+test('voice: red-flag questions answered by saying yes / no', async ({ page }) => {
+  await prep(page);
+  await setup(page);
+  for (const _ of [0, 1]) {
+    await page.getByTestId('eye-start').click();
+    await answerEye(page, downTo('6/6'));
+  }
+  await page.getByTestId('near-skip').click();
+  for (const k of FLAG_KEYS) {
+    await page.waitForURL(new RegExp(`#/check/flags-${k}$`));
+    await expect(page.locator('main.ask')).toHaveAttribute('data-voice', 'on');
+    if (k === 'sudden') {
+      await sayAloud(page, 'maybe');
+      await expect(page.getByTestId('voice-status')).toHaveAttribute('data-state', 'unclear');
+    }
+    await sayAloud(page, k === 'diabetes' ? 'yes I do' : 'no');
+  }
+  await page.getByTestId('extra-start').click();
+  await page.waitForURL(/#\/check\/colour-1$/);
+  const digit = await page.getByTestId('plate').getAttribute('data-digit');
+  await sayAloud(page, `it is ${digit}`);
+  await page.waitForURL(/#\/check\/colour-2$/);
+});
+
+test('astigmatism dial: every spoke is three parallel lines the same distance apart', async ({ page }) => {
+  await prep(page);
+  await setup(page);
+  for (const _ of [0, 1]) {
+    await page.getByTestId('eye-start').click();
+    await answerEye(page, downTo('6/6'));
+  }
+  await page.getByTestId('near-skip').click();
+  await flags(page);
+  await page.getByTestId('extra-start').click();
+  for (let i = 1; i <= 6; i++) {
+    await page.waitForURL(new RegExp(`#/check/colour-${i}$`));
+    await page.getByTestId('digit-none').click();
+  }
+  await tapYesNo(page, 'amsler-right', 'amsler', false);
+  await tapYesNo(page, 'amsler-left', 'amsler', false);
+  await page.waitForURL(/#\/check\/dial-right$/);
+  // Spacing between neighbouring parallel lines, measured perpendicular to each spoke, must be equal for all spokes.
+  const gaps = await page.evaluate(() => {
+    const segs = [...document.querySelectorAll('[data-testid=dial] path')].flatMap((p) =>
+      [...p.getAttribute('d')!.matchAll(/M([\d.-]+) ([\d.-]+)L([\d.-]+) ([\d.-]+)/g)].map((m) => m.slice(1).map(Number)),
+    );
+    const out: number[] = [];
+    for (let i = 0; i + 2 < segs.length; i += 1) {
+      const [a, b] = [segs[i], segs[i + 2]]; // same spoke half, offsets −d and 0 are 2 segments apart
+      const dx = a[2] - a[0], dy = a[3] - a[1], len = Math.hypot(dx, dy);
+      if (Math.abs((b[2] - b[0]) * dy - (b[3] - b[1]) * dx) > 0.01 * len * len) continue; // not parallel
+      out.push(Math.abs((b[0] - a[0]) * dy - (b[1] - a[1]) * dx) / len);
+    }
+    return out;
+  });
+  expect(gaps.length).toBeGreaterThan(20);
+  for (const g of gaps) expect(g).toBeCloseTo(2.2, 1);
 });

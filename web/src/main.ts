@@ -2,14 +2,17 @@ import './styles.css';
 import { BRAND } from './brand';
 import { t, type CopyKey } from './i18n';
 import { LANGS, type Lang } from './langs';
-import { LINES, letterHeightMm, CARD_WIDTH_MM, CARD_HEIGHT_MM, lineByName } from './optics';
+import { LINES, letterHeightMm, CARD_WIDTH_MM, CARD_HEIGHT_MM, lineByName, nearEquivalent, NEAR_MM, NEAR_SIZES, lineIndex } from './optics';
 import { Staircase, seededRng, type Answer, type Dir } from './staircase';
-import { getSettings, setSettings, validCalibration, setCalibration, savePerson, getPeople, newId, type EyeScore, type Person } from './store';
-import { verdict, eyePasses } from './verdict';
+import { getSettings, setSettings, validCalibration, setCalibration, savePerson, getPeople, newId, FLAGS, type EyeScore, type Person } from './store';
+import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower } from './verdict';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
 import { beep } from './beep';
-import { VoiceInput, voiceSupported, loadConfig } from './voice-input';
+import { VoiceInput, voiceSupported, loadConfig, parseDirection } from './voice-input';
+import { parseYesNo, parseDigit, firstClear } from './replies';
+import { parseAlternatives } from './answers';
+import { plateSet, scoreColour } from './colour';
 import { h, svg, wait, Aborted } from './ui';
 
 const root = document.getElementById('app')!;
@@ -93,7 +96,7 @@ function home() {
           'section',
           { class: 'people' },
           ...people.map((p) => {
-            const light = verdict(p, s.passLine);
+            const light = personLight(p, s.passLine);
             return h('a', { class: `person ${light}`, href: `#/result/${p.id}`, 'data-testid': 'person' }, h('span', { class: 'dot' }), h('span', {}, p.name));
           }),
         ),
@@ -143,6 +146,18 @@ async function runCheck() {
         const pin = await pinholeScreen(ctx, eye, pxPerMm, distanceMm);
         if (pin) person[eye] = { ...score, pinhole: pin };
       }
+      savePerson(person);
+    }
+    const near = await nearScreen(ctx, pxPerMm);
+    if (near) person.near = near;
+    savePerson(person);
+    person.flags = await flagsScreen(ctx);
+    savePerson(person);
+    if (!urgent(person) && (await extrasOffer(ctx))) {
+      person.colour = await colourTest(ctx);
+      savePerson(person);
+      person.amsler = { right: await amslerQ(ctx, 'right', pxPerMm), left: await amslerQ(ctx, 'left', pxPerMm) };
+      person.dial = { right: await dialQ(ctx, 'right'), left: await dialQ(ctx, 'left') };
       savePerson(person);
     }
     release?.();
@@ -314,9 +329,33 @@ const ANSWERS: { a: Answer; key: CopyKey; arrow: string }[] = [
 
 type Pick = Answer | 'undo' | { fix: Answer };
 
-/** One eye, full staircase. Answers come from voice, the tap pad or the keyboard; all three always work. */
+/** One eye at distance, full staircase on the Snellen lines. */
 async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number, pinhole: boolean): Promise<EyeScore> {
-  const st = new Staircase({ rng: SEED ? seededRng(Number(SEED) + (eye === 'left' ? 1 : 0) + (pinhole ? 2 : 0)) : Math.random });
+  const r = await optoTest(ctx, {
+    step: `${pinhole ? 'pinhole' : 'eye'}-${eye}`,
+    label: tx(eye === 'right' ? 'eye.right' : 'eye.left') + (pinhole ? ' · ⦿' : ''),
+    seedOff: (eye === 'left' ? 1 : 0) + (pinhole ? 2 : 0),
+    intro: pinhole ? null : 'eye.how',
+    sizePx: (i) => letterHeightMm(LINES[i].logmar, distanceMm) * pxPerMm,
+    name: (i) => LINES[i].name,
+  });
+  const line = r.idx === null ? null : LINES[r.idx];
+  return { line: line?.name ?? null, logmar: line ? line.logmar : 1.3, trials: r.trials };
+}
+
+interface OptoSpec {
+  step: string;
+  label: string;
+  seedOff: number;
+  intro: CopyKey | null;
+  /** E height in CSS px for staircase line index i (0 = largest). */
+  sizePx: (i: number) => number;
+  name: (i: number) => string;
+}
+
+/** Tumbling-E staircase. Answers come from voice, the tap pad or the keyboard; all three always work. */
+async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; trials: number }> {
+  const st = new Staircase({ rng: SEED ? seededRng(Number(SEED) + o.seedOff) : Math.random });
   const stage = h('div', { class: 'stage', 'data-testid': 'stage' });
   const progress = h('p', { class: 'progress', 'data-testid': 'progress' });
   const status = h('p', { class: 'voice-status', 'data-testid': 'voice-status', 'aria-live': 'polite' });
@@ -350,7 +389,7 @@ async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, dist
   };
   const voice =
     getSettings().voice && voiceSupported()
-      ? new VoiceInput(ctx.lang, {
+      ? new VoiceInput(ctx.lang, parseDirection, {
           onAnswer: (hd) => {
             if (!pick || speaking) return;
             status.textContent = tx(hd.correction ? 'voice.fixed' : 'voice.heard', { word: word(hd.answer) });
@@ -376,11 +415,11 @@ async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, dist
       : null;
 
   screen(
-    `check/${pinhole ? 'pinhole' : 'eye'}-${eye}`,
+    `check/${o.step}`,
     h(
       'main',
       { class: 'test', 'data-voice': voice ? 'on' : 'off' },
-      h('header', { class: 'test-top' }, h('span', {}, tx(eye === 'right' ? 'eye.right' : 'eye.left'), pinhole ? ' · ⦿' : ''), progress),
+      h('header', { class: 'test-top' }, h('span', {}, o.label), progress),
       stage,
       h('footer', {}, voice && status, pad, undo),
     ),
@@ -389,16 +428,15 @@ async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, dist
   try {
     let first = true;
     for (let tr = st.next(); tr; tr = st.next()) {
-      const line = LINES[tr.lineIdx];
-      const px = letterHeightMm(line.logmar, distanceMm) * pxPerMm;
-      const e = optotype(tr.dir, px);
+      const e = optotype(tr.dir, o.sizePx(tr.lineIdx));
       e.setAttribute('data-testid', 'optotype');
       e.setAttribute('data-dir', tr.dir);
-      e.setAttribute('data-line', line.name);
+      e.setAttribute('data-line', o.name(tr.lineIdx));
+      e.setAttribute('data-trial', String(st.history().length));
       stage.replaceChildren(e);
-      progress.textContent = line.name;
+      progress.textContent = o.name(tr.lineIdx);
       if (first) {
-        if (!pinhole) await say(ctx, 'eye.how').catch((err) => { if (err instanceof Aborted) throw err; });
+        if (o.intro) await say(ctx, o.intro).catch((err) => { if (err instanceof Aborted) throw err; });
         voice?.start();
         if (voice && !status.textContent) status.textContent = tx('voice.say');
       }
@@ -426,7 +464,7 @@ async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, dist
     voice?.stop();
   }
   const r = st.result();
-  return { line: r.line, logmar: r.logmar, trials: r.trials };
+  return { idx: r.line ? lineIndex(r.line) : null, trials: r.trials };
 }
 
 async function pinholeScreen(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number): Promise<EyeScore | null> {
@@ -448,13 +486,188 @@ function pinholeArt() {
 
 // ---------- Result ----------
 
+// ---------- Reading check (40 cm, both eyes) ----------
+
+async function nearScreen(ctx: Ctx, pxPerMm: number): Promise<Person['near'] | null> {
+  const start = h('button', { class: 'primary', 'data-testid': 'near-start' }, tx('near.start'));
+  const skip = h('button', { class: 'link', 'data-testid': 'near-skip' }, tx('common.skip'));
+  screen('check/near-intro', h('main', { class: 'form' }, h('p', { class: 'eyebrow' }, tx('near.label')), nearArt(), h('h1', { tabindex: -1 }, tx('near.title')), h('p', {}, tx('near.body')), start, skip));
+  void say(ctx, 'near.body').catch(() => {});
+  const go = await Promise.race([clicked(start, ctx.signal).then(() => true), clicked(skip, ctx.signal).then(() => false)]);
+  stopSpeaking();
+  if (!go) return null;
+  // The staircase walks 7 steps; at 40 cm they are the N sizes 24 … 5 (same index as the Snellen lines).
+  const r = await optoTest(ctx, {
+    step: 'near',
+    label: tx('near.label'),
+    seedOff: 4,
+    intro: null,
+    sizePx: (i) => letterHeightMm(nearEquivalent(NEAR_SIZES[i]).logmar, NEAR_MM) * pxPerMm,
+    name: (i) => `N${NEAR_SIZES[i]}`,
+  });
+  return { n: r.idx === null ? null : NEAR_SIZES[r.idx], trials: r.trials };
+}
+
+function nearArt() {
+  return svg(`<svg class="near-art" viewBox="0 0 120 50" aria-hidden="true"><circle cx="12" cy="25" r="9" class="head"/><path d="M22 25H98" class="ruler"/><rect x="98" y="10" width="14" height="30" rx="3" class="phone"/><text x="60" y="18" text-anchor="middle" class="dist-label">40 cm</text></svg>`);
+}
+
+// ---------- Questions answered by voice or tap ----------
+
+interface Choice<T> {
+  value: T;
+  text: string;
+  testid: string;
+  cls?: string;
+}
+
+/** One question, big buttons, spoken answers too. "Unclear" speech re-asks; after two misses it points to the buttons. */
+async function ask<T>(
+  ctx: Ctx,
+  o: { step: string; label: string; art?: Node | null; q: string; qKey: CopyKey; qVars?: Record<string, string>; choices: Choice<T>[]; parse: (alts: string[], l: Lang) => T | null; hint: CopyKey; gridClass?: string },
+): Promise<T> {
+  const status = h('p', { class: 'voice-status', 'data-testid': 'voice-status', 'aria-live': 'polite' });
+  let done: ((v: T) => void) | null = null;
+  const buttons = o.choices.map((c) => h('button', { class: `choice ${c.cls ?? ''}`, 'data-testid': c.testid, onclick: () => done?.(c.value) }, c.text));
+  let speaking = false;
+  const talk = async (key: CopyKey, vars?: Record<string, string>) => {
+    speaking = true;
+    voice?.pause();
+    try {
+      await say(ctx, key, vars);
+    } finally {
+      speaking = false;
+      if (!ctx.signal.aborted) voice?.resume();
+    }
+  };
+  const voice =
+    getSettings().voice && voiceSupported()
+      ? new VoiceInput<T>(ctx.lang, o.parse, {
+          onAnswer: (v) => {
+            if (!speaking) done?.(v);
+          },
+          onUnclear: (misses) => {
+            if (speaking) return;
+            status.dataset.state = 'unclear';
+            status.textContent = tx(misses >= 2 ? 'voice.tap' : 'voice.again');
+            void talk(misses >= 2 ? 'voice.tap' : 'voice.again').catch(() => {});
+          },
+          onState: (s, detail) => {
+            if (s === 'error' && (detail === 'not-allowed' || detail === 'service-not-allowed')) {
+              status.dataset.state = 'blocked';
+              status.textContent = tx('voice.blocked');
+            } else if (s === 'listening' && status.dataset.state !== 'unclear') {
+              status.dataset.state = 'listening';
+              status.textContent = `● ${tx('voice.listening')} · ${tx(o.hint)}`;
+            }
+          },
+        })
+      : null;
+  screen(
+    `check/${o.step}`,
+    h('main', { class: 'form ask', 'data-voice': voice ? 'on' : 'off' }, h('p', { class: 'eyebrow' }, o.label), o.art ?? null, h('h1', { tabindex: -1, 'data-testid': 'question' }, o.q), voice && status, h('div', { class: `choices ${o.gridClass ?? ''}` }, ...buttons)),
+  );
+  try {
+    await talk(o.qKey, o.qVars).catch((err) => {
+      if (err instanceof Aborted) throw err;
+    });
+    voice?.start();
+    return await new Promise<T>((resolve, reject) => {
+      done = resolve;
+      ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
+    });
+  } finally {
+    done = null;
+    voice?.stop();
+    stopSpeaking();
+  }
+}
+
+const yesNo = (prefix: string): Choice<boolean>[] => [
+  { value: true, text: tx('common.yes'), testid: `${prefix}-yes`, cls: 'yes' },
+  { value: false, text: tx('common.no'), testid: `${prefix}-no`, cls: 'no' },
+];
+const parseYN = (alts: string[], l: Lang) => {
+  const v = firstClear(alts, l, parseYesNo);
+  return v === null ? null : v === 'yes';
+};
+
+async function flagsScreen(ctx: Ctx): Promise<NonNullable<Person['flags']>> {
+  const out: NonNullable<Person['flags']> = {};
+  for (const k of FLAGS) {
+    const key = `flags.${k}` as CopyKey;
+    out[k] = await ask(ctx, { step: `flags-${k}`, label: tx('flags.title'), q: tx(key), qKey: key, choices: yesNo('flag'), parse: parseYN, hint: 'voice.yesno' });
+    await wait(FAST ? 20 : 150, ctx.signal);
+  }
+  return out;
+}
+
+async function extrasOffer(ctx: Ctx): Promise<boolean> {
+  const start = h('button', { class: 'primary', 'data-testid': 'extra-start' }, tx('extra.start'));
+  const skip = h('button', { class: 'link', 'data-testid': 'extra-skip' }, tx('extra.skip'));
+  screen('check/extras', h('main', { class: 'form' }, h('h1', { tabindex: -1 }, tx('extra.title')), h('p', {}, tx('extra.body')), start, skip));
+  const go = await Promise.race([clicked(start, ctx.signal).then(() => true), clicked(skip, ctx.signal).then(() => false)]);
+  return go;
+}
+
+/** Six generated plates; the first is a control everyone should read. -1 = "can't see". */
+async function colourTest(ctx: Ctx): Promise<Person['colour']> {
+  const plates = plateSet(SEED ? Number(SEED) : Math.floor(Math.random() * 1e9));
+  const answers: (number | null)[] = [];
+  const parse = (alts: string[], l: Lang) => {
+    const d = firstClear(alts, l, parseDigit);
+    if (d !== null) return d;
+    const p = parseAlternatives(alts, l);
+    return p.kind === 'answer' && p.answer === 'cantsee' ? -1 : null;
+  };
+  for (const [i, plate] of plates.entries()) {
+    const art = svg(plate.svg);
+    art.classList.add('plate');
+    art.setAttribute('data-testid', 'plate');
+    art.setAttribute('data-digit', String(plate.digit));
+    art.setAttribute('data-kind', plate.kind);
+    const choices: Choice<number>[] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ value: n, text: String(n), testid: `digit-${n}` }));
+    choices.push({ value: -1, text: tx('ans.cantsee'), testid: 'digit-none', cls: 'none' });
+    const v = await ask(ctx, { step: `colour-${i + 1}`, label: `${tx('colour.label')} ${i + 1}/${plates.length}`, art, q: tx('colour.title'), qKey: 'colour.title', choices, parse, hint: 'voice.number', gridClass: 'digits' });
+    answers.push(v < 0 ? null : v);
+  }
+  return scoreColour(answers, plates).result;
+}
+
+async function amslerQ(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number): Promise<boolean> {
+  const key: CopyKey = eye === 'right' ? 'amsler.qRight' : 'amsler.qLeft';
+  // Standard Amsler chart: 10 cm square of 5 mm squares, read at about 30–40 cm. Capped to the screen width.
+  const side = Math.min(100 * pxPerMm, window.innerWidth * 0.9, 420);
+  let lines = '';
+  for (let i = 0; i <= 20; i++) lines += `<path d="M${i * 5} 0V100M0 ${i * 5}H100"/>`;
+  const art = svg(`<svg class="amsler" viewBox="-1 -1 102 102" width="${side}" height="${side}" aria-hidden="true"><g stroke="#000" stroke-width="0.35">${lines}</g><circle cx="50" cy="50" r="1.4" fill="#000"/></svg>`);
+  return ask(ctx, { step: `amsler-${eye}`, label: tx(eye === 'right' ? 'eye.right' : 'eye.left'), art, q: tx(key), qKey: key, choices: yesNo('amsler'), parse: parseYN, hint: 'voice.yesno' });
+}
+
+async function dialQ(ctx: Ctx, eye: 'right' | 'left'): Promise<boolean> {
+  const key: CopyKey = eye === 'right' ? 'dial.qRight' : 'dial.qLeft';
+  // Astigmatism fan: 12 spokes of three parallel lines, 15° apart, all identical. Darker-looking spokes hint at astigmatism.
+  let spokes = '';
+  for (let k = 0; k < 12; k++) {
+    const a = (k * 15 * Math.PI) / 180;
+    for (const off of [-2.2, 0, 2.2]) {
+      const ox = Math.sin(a) * off, oy = Math.cos(a) * off; // perpendicular to the spoke (cos a, −sin a)
+      const x1 = 50 + Math.cos(a) * 12 + ox, y1 = 50 - Math.sin(a) * 12 + oy, x2 = 50 + Math.cos(a) * 46 + ox, y2 = 50 - Math.sin(a) * 46 + oy;
+      spokes += `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}M${(100 - x1).toFixed(2)} ${(100 - y1).toFixed(2)}L${(100 - x2).toFixed(2)} ${(100 - y2).toFixed(2)}"/>`;
+    }
+  }
+  const art = svg(`<svg class="dial" viewBox="0 0 100 100" aria-hidden="true" data-testid="dial"><g stroke="#000" stroke-width="0.8" shape-rendering="geometricPrecision">${spokes}</g></svg>`);
+  return ask(ctx, { step: `dial-${eye}`, label: tx(eye === 'right' ? 'eye.right' : 'eye.left'), art, q: tx(key), qKey: key, choices: yesNo('dial'), parse: parseYN, hint: 'voice.yesno' });
+}
+
 function resultScreen(id: string) {
   flow?.abort();
   setLangAttr();
   const p = getPeople().find((x) => x.id === id);
   if (!p) return home();
   const passLine = getSettings().passLine;
-  const light = verdict(p, passLine);
+  const light = personLight(p, passLine);
+  const isUrgent = urgent(p);
   const eyeRow = (eye: 'right' | 'left') => {
     const e = p[eye];
     const ok = eyePasses(e, passLine);
@@ -468,9 +681,26 @@ function resultScreen(id: string) {
   };
   const head: Record<typeof light, [CopyKey, CopyKey]> = {
     green: ['res.green', 'res.greenNext'],
-    amber: ['res.amber', 'res.amberNext'],
-    red: ['res.red', 'res.redNext'],
+    amber: verdict(p, passLine) === 'green' ? ['res.grid', 'res.gridNext'] : ['res.amber', 'res.amberNext'],
+    red: isUrgent ? ['res.urgent', 'res.urgentNext'] : ['res.red', 'res.redNext'],
   };
+  const eyeName = (e: 'right' | 'left') => tx(e === 'right' ? 'eye.right' : 'eye.left').toLowerCase();
+  const both = (r?: { right?: boolean; left?: boolean }) => [r?.right && 'right', r?.left && 'left'].filter(Boolean) as ('right' | 'left')[];
+  const notes: [string, string][] = [];
+  if (p.flags?.diabetes) notes.push(['diabetes', tx('res.diabetes')]);
+  if (p.colour) notes.push(['colour', tx(p.colour === 'normal' ? 'res.colourOk' : p.colour === 'possible-rg' ? 'res.colourRg' : 'res.colourUnsure')]);
+  for (const e of both(p.amsler)) notes.push([`amsler-${e}`, tx('res.amsler', { eye: eyeName(e) })]);
+  for (const e of both(p.dial)) notes.push([`dial-${e}`, tx('res.dial', { eye: eyeName(e) })]);
+  const near = p.near;
+  const power = readerPower(p.age);
+  const nearRow =
+    near &&
+    h(
+      'section',
+      { class: `near-row ${nearPasses(near.n) ? 'ok' : 'low'}`, 'data-testid': 'res-near' },
+      h('strong', {}, tx('res.near', { n: near.n ? `N${near.n}` : tx('res.notseen') })),
+      h('p', {}, nearPasses(near.n) ? tx('res.nearOk') : power ? tx('res.readers', { power }) : tx('res.nearYoung')),
+    );
   screen(
     `result/${id}`,
     h(
@@ -481,6 +711,8 @@ function resultScreen(id: string) {
       h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
       h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
       h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
+      nearRow,
+      notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
       light !== 'green' && h('p', { class: 'where' }, tx('res.where')),
       h('button', { class: 'primary', 'data-testid': 'another', onclick: () => ((location.hash = '#/check'), undefined) }, tx('res.another')),
       disclaimer(),

@@ -522,3 +522,102 @@ button {
 .voice-status[data-state='blocked'] {
   color: var(--amber);
 }
+
+/* Questions (red flags, extras) */
+.ask h1 {
+  font-size: clamp(1.25rem, 1rem + 1.4vw, 1.7rem);
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+.choices.digits {
+  grid-template-columns: repeat(5, 1fr);
+}
+.choice {
+  min-height: 60px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+.choice:focus-visible {
+  outline: 3px solid #c98a1b;
+  outline-offset: 3px;
+}
+.choice.yes {
+  border-color: #c9a39d;
+}
+.choice.none {
+  grid-column: span 5;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.choice:active {
+  transform: scale(0.98);
+}
+.plate,
+.amsler,
+.dial {
+  align-self: center;
+  background: #fff;
+  border-radius: 12px;
+}
+.plate {
+  width: min(78vw, 320px, 44vh);
+  height: auto;
+}
+.dial {
+  width: min(80vw, 320px, 42vh);
+  height: auto;
+}
+.amsler {
+  max-width: 90vw;
+  max-height: 46vh;
+  height: auto;
+}
+.near-art {
+  width: 100%;
+  max-height: 90px;
+}
+.near-art .head {
+  fill: #e9d6bf;
+}
+.near-art .ruler {
+  stroke: var(--brand);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+.near-art .phone {
+  fill: var(--brand);
+}
+.near-art .dist-label {
+  font: 700 9px var(--font);
+  fill: var(--brand);
+}
+
+/* Result extras */
+.near-row {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: grid;
+  gap: 4px;
+}
+.near-row.low strong {
+  color: var(--red);
+}
+.notes h2 {
+  font-size: 1rem;
+  margin: 4px 0;
+}
+.notes ul {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}
