@@ -71,3 +71,20 @@ export function nearEquivalent(n: number, distanceMm = NEAR_MM): { n: number; lo
 
 /** N sizes shown in the near test, largest first. WHO pass: N6 (some programmes N8). */
 export const NEAR_SIZES = [24, 18, 12, 10, 8, 6, 5] as const;
+
+/** 6/x metre Snellen to the 20/x feet equivalent (same ratio): 6/18 → 20/60. */
+export function snellenFeet(name: string): string {
+  const denom = Number(name.split('/')[1]);
+  return `20/${Math.round((denom * 20) / 6)}`;
+}
+
+/** logMAR of a 6/x Snellen name, two decimals: 6/6 → 0.00, 6/18 → 0.48. */
+export function snellenLogmar(name: string): string {
+  const [num, denom] = name.split('/').map(Number);
+  return Math.log10(denom / num).toFixed(2);
+}
+
+/** The two other scales shown next to a 6/x result, e.g. "20/60 · logMAR 0.48". */
+export function acuityAlt(name: string): string {
+  return `${snellenFeet(name)} · logMAR ${snellenLogmar(name)}`;
+}

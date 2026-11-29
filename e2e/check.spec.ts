@@ -218,6 +218,14 @@ test('reading check, diabetes note and all extra checks reach the result', async
   await tapYesNo(page, 'amsler-left', 'amsler', true);
   await tapYesNo(page, 'dial-right', 'dial', true);
   await tapYesNo(page, 'dial-left', 'dial', false);
+  // Red-green check: the right eye sees red sharper, the left eye the same. One screen per eye, two halves of equal size.
+  await page.waitForURL(/#\/check\/duo-right$/);
+  const halves = await page.locator('[data-testid=duo] .duo-half svg').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  expect(halves).toHaveLength(4);
+  expect(new Set(halves.map((v) => Math.round(v))).size).toBe(1);
+  await page.getByTestId('duo-red').click();
+  await page.waitForURL(/#\/check\/duo-left$/);
+  await page.getByTestId('duo-same').click();
   // A wavy Amsler grid turns perfect charts amber.
   await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'amber');
   await expect(page.getByTestId('light')).toContainText('the grid needs a check');
@@ -229,6 +237,11 @@ test('reading check, diabetes note and all extra checks reach the result', async
   await expect(notes.locator('[data-note=amsler-left]')).toBeVisible();
   await expect(notes.locator('[data-note=amsler-right]')).toHaveCount(0);
   await expect(notes.locator('[data-note=dial-right]')).toBeVisible();
+  await expect(notes.locator('[data-note=duo-right]')).toContainText('short-sighted');
+  await expect(notes.locator('[data-note=duo-left]')).toContainText('equally sharp');
+  // The hint never changes the verdict (still amber from the grid, not from the red-green answer).
+  await expect(page.getByTestId('res-right')).toContainText('6/6');
+  await expect(page.getByTestId('alt-right')).toHaveText('20/20 · logMAR 0.00');
 });
 
 test('a red-flag symptom means go today: red, urgent advice, extras skipped', async ({ page }) => {
@@ -418,4 +431,42 @@ test('sample run in Tamil shows the Tamil answer words', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'ta');
   await expect(page.getByTestId('caption')).toContainText(/மேலே|கீழே|இடது|வலது|தெரியல/);
   await expect(page.getByTestId('light')).toBeVisible({ timeout: 20_000 });
+});
+
+test('screener swipe: a 40 px drag on the E answers like the arrow; short drags are ignored', async ({ page }) => {
+  await prep(page);
+  await page.goto('/?fast=1&seed=7');
+  await page.getByTestId('screener').click();
+  await page.getByTestId('line-6-9').check();
+  await page.getByTestId('scr-start').click();
+  await page.getByTestId('card-done').click();
+  await page.getByTestId('dist-ready').click();
+  await page.getByTestId('scr-test').click();
+  await page.getByTestId('eye-start').click();
+  await expect(page.getByTestId('swipe-hint')).toHaveText('Swipe the way the child points, or tap an arrow');
+  const stage = page.getByTestId('stage');
+  const box = (await stage.boundingBox())!;
+  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  const drag = async (dx: number, dy: number) => {
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + dx / 2, cy + dy / 2);
+    await page.mouse.move(cx + dx, cy + dy);
+    await page.mouse.up();
+  };
+  const e = page.getByTestId('optotype');
+  // Too short: nothing is answered, the same E stays.
+  const trial0 = await e.getAttribute('data-trial');
+  await drag(20, 3);
+  await page.waitForTimeout(150);
+  await expect(e).toHaveAttribute('data-trial', trial0!);
+  // Swipe the way the E points: only correct directions pass the 6/9 line, so passing proves the mapping.
+  for (let i = 0; i < 5; i++) {
+    if (!(await e.isVisible().catch(() => false))) break; // the line ends once 4 of 5 are right
+    const dir = (await e.getAttribute('data-dir'))!;
+    const v = { right: [70, 5], left: [-70, 5], up: [4, -70], down: [4, 70] }[dir]!;
+    await drag(v[0], v[1]);
+    await page.waitForTimeout(60);
+  }
+  await page.waitForURL(/#\/check\/p1-cover-left$/);
 });

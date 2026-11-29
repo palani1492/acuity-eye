@@ -5,7 +5,7 @@
 import type { Person } from './store';
 import type { Light } from './verdict';
 
-const KEYS = ['name', 'age', 'at', 'distanceMm', 'right', 'left', 'near', 'flags', 'colour', 'amsler', 'dial'] as const;
+const KEYS = ['name', 'age', 'at', 'distanceMm', 'right', 'left', 'near', 'flags', 'colour', 'amsler', 'dial', 'duo'] as const;
 
 function b64urlEncode(s: string): string {
   const bytes = new TextEncoder().encode(s);
