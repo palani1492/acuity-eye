@@ -1055,6 +1055,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
   };
   // Glasses on file (preview). Phone only: not in the share link, and not shown on a shared result.
   const rxBox = h('div', { class: 'rx-box', 'data-testid': 'rx-box' });
+  const hasRx = !!p.rx && !rxIsEmpty(p.rx);
   const showRx = () => {
     const open = () =>
       rxBox.replaceChildren(
@@ -1115,9 +1116,8 @@ function renderResult(p: Person, shared: boolean, step: string) {
       nearRow,
       nearPointRow(p),
       local && trendBlock(p, light, tx as FuTx, langInfo(lang()).bcp47),
-      !shared && !sampling && rxBox,
+      hasRx && !shared && !sampling && rxBox,
       simulatePanel(p, passLine),
-      !shared && !sampling && !isUrgent && moreChecks(p),
       notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
       light !== 'green' && h('p', { class: 'where' }, tx('res.where')),
       child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
@@ -1125,7 +1125,16 @@ function renderResult(p: Person, shared: boolean, step: string) {
       fuCard,
       slipBtn,
       shareBox,
-      local && clinicBox(p, tx as FuTx, download),
+      !shared &&
+        !sampling &&
+        h(
+          'details',
+          { class: 'more-tools', 'data-testid': 'more-tools' },
+          h('summary', {}, tx('res.moreTools')),
+          !hasRx && rxBox,
+          !isUrgent && moreChecks(p),
+          local && clinicBox(p, tx as FuTx, download),
+        ),
       shared
         ? h('button', { class: 'primary', 'data-testid': 'save-shared', onclick: saveShared }, tx('res.save'))
         : h('button', { class: 'primary', 'data-testid': 'another', onclick: () => ((location.hash = '#/check'), undefined) }, tx('res.another')),

@@ -4,6 +4,11 @@ import { fakeRecognition } from './fake-rec';
 
 /** Faint letters (contrast) and the near-point finder: both start from the result screen and never change the light. */
 
+async function openTools(page: Page) {
+  const d = page.getByTestId('more-tools');
+  if ((await d.getAttribute('open')) === null) await d.locator('summary').first().click();
+}
+
 async function prep(page: Page) {
   await silence(page);
   await fakeRecognition(page);
@@ -66,6 +71,7 @@ async function toResult(page: Page, age = '54') {
 test('faint letters: fading greys at a fixed size, a low score is a hint and the light stays green', async ({ page }) => {
   await prep(page);
   await toResult(page);
+  await openTools(page);
   await page.getByTestId('con-open').click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Faint letters');
   await page.getByTestId('con-start').click();
@@ -92,6 +98,7 @@ test('faint letters: fading greys at a fixed size, a low score is a hint and the
 test('faint letters: read to the faintest step is a calm "seen well" note', async ({ page }) => {
   await prep(page);
   await toResult(page, '30');
+  await openTools(page);
   await page.getByTestId('con-open').click();
   await page.getByTestId('con-start').click();
   await answerAll(page, () => true);
@@ -102,6 +109,7 @@ test('faint letters: read to the faintest step is a calm "seen well" note', asyn
 test('faint letters: not even the first step gives no result, never a cataract hint', async ({ page }) => {
   await prep(page);
   await toResult(page);
+  await openTools(page);
   await page.getByTestId('con-open').click();
   await page.getByTestId('con-start').click();
   await answerAll(page, () => false);
@@ -124,6 +132,7 @@ test('near point: camera estimate at "Blurry now" becomes accommodation and a re
   await prep(page);
   await page.context().grantPermissions(['camera']);
   await toResult(page);
+  await openTools(page);
   await page.getByTestId('np-open').click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Near point finder (preview)');
   await page.evaluate(() => (window.__acuityFakeFace = {}));
@@ -145,6 +154,7 @@ test('near point: no face found falls back to a ruler; under 40 gets the distanc
   await prep(page);
   await page.context().grantPermissions(['camera']);
   await toResult(page, '30');
+  await openTools(page);
   await page.getByTestId('np-open').click();
   await page.evaluate(() => (window.__acuityFakeFace = {}));
   await page.getByTestId('np-start').click();
@@ -164,6 +174,7 @@ test('near point: camera denied, or "ruler instead", gives the ruler; 50 cm+ at 
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));
   });
   await toResult(page);
+  await openTools(page);
   await page.getByTestId('np-open').click();
   await page.getByTestId('np-start').click();
   await expect(page.getByTestId('np-status')).toContainText('camera is not available');
@@ -172,6 +183,7 @@ test('near point: camera denied, or "ruler instead", gives the ruler; 50 cm+ at 
   await page.getByTestId('np-cm-50').click();
   await expect(page.getByTestId('np-advice')).toContainText('+1.50');
   // Straight to the ruler without the camera, then "needs no glasses" at 25 cm.
+  await openTools(page);
   await page.getByTestId('np-open').click();
   await page.getByTestId('np-ruler').click();
   await expect(page.getByTestId('np-why')).toHaveCount(0);

@@ -1330,3 +1330,29 @@ body.sampling {
     display: none;
   }
 }
+
+/* Result screen: optional tools (glasses photo, faint letters, near point, clinic export) sit behind one disclosure. */
+.more-tools {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.more-tools > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 2px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.more-tools[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+.more-tools .more-checks h2 {
+  font-size: 0.95rem;
+  color: var(--muted, inherit);
+}

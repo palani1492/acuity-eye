@@ -209,6 +209,7 @@ test('For clinics: downloads a FHIR R4 bundle with first name only', async ({ pa
   await seed(page, 'people', [{ id: 'h1', name: 'Amma Kumar', age: 54, at: '2026-11-20T10:00:00.000Z', distanceMm: 3000, right: eye('6/12', 0.3), left: eye('6/6', 0), near: { n: 6, trials: 6 } }]);
   await page.goto('/#/result/h1');
   await expect(page.getByTestId('fhir-download')).toBeHidden();
+  await page.getByTestId('more-tools').locator('> summary').click();
   await page.getByTestId('clinic').locator('summary').click();
   await expect(page.getByTestId('clinic')).toContainText('Export, not integration');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('fhir-download').click()]);

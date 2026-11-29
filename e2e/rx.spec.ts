@@ -36,6 +36,7 @@ test.describe('glasses prescription (preview)', () => {
     });
     await page.goto('/#/result/rx1');
     await expect(page.getByTestId('light')).toBeVisible();
+    await page.getByTestId('more-tools').locator('> summary').click();
     await page.getByTestId('rx-add').click();
     await expect(page.getByTestId('rx-preview')).toContainText('Preview: check every number against your slip');
     await page.getByTestId('rx-file').setInputFiles(FIXTURE);
@@ -103,6 +104,7 @@ test.describe('glasses prescription (preview)', () => {
       localStorage.setItem('eyecheck.people', JSON.stringify([p]));
     });
     await page.goto('/#/result/rx2');
+    await page.getByTestId('more-tools').locator('> summary').click();
     await page.getByTestId('rx-add').click();
     await page.getByTestId('rx-right-sph').selectOption('-3');
     await page.getByTestId('rx-date').fill('2023-05-02');
