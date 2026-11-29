@@ -369,6 +369,7 @@ async function runCheck(sample = false) {
       person.dial = { right: await dialQ(ctx, 'right'), left: await dialQ(ctx, 'left') };
       await backToMark(ctx, distanceMm); // the red-green letters are drawn for the mark, and short sight only shows at distance
       person.duo = { right: await duoQ(ctx, 'right', pxPerMm, distanceMm), left: await duoQ(ctx, 'left', pxPerMm, distanceMm) };
+      chime(); // the person is at the mark: done, come back to the phone for the result
       keep(person);
     }
     release?.();
@@ -691,14 +692,16 @@ const ANSWERS: { a: Answer; key: CopyKey; arrow: string }[] = [
 type Pick = Answer | 'undo' | { fix: Answer };
 
 /** One eye at distance, full staircase on the Snellen lines. */
-async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number, pinhole: boolean): Promise<EyeScore> {
+async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number, pinhole: boolean, heardHow = false): Promise<EyeScore> {
   // Lines this screen cannot draw truthfully are not tested; sizes snap to whole device pixels (screenfit.ts).
   const fit = planLines(pxPerMm, window.devicePixelRatio || 1, distanceMm);
   const r = await optoTest(ctx, {
     step: `${pinhole ? 'pinhole' : 'eye'}-${eye}`,
     label: tx(eye === 'right' ? 'eye.right' : 'eye.left') + (pinhole ? ' · ⦿' : ''),
     seedOff: (eye === 'left' ? 1 : 0) + (pinhole ? 2 : 0),
-    intro: pinhole || activeChart() !== 'e' ? null : 'eye.how',
+    // The second eye skips the 8 s "which way do the arms point" intro: it was heard on the first eye, and without it the
+    // first E arrives with the mic already open.
+    intro: pinhole || heardHow || activeChart() !== 'e' ? null : 'eye.how',
     chart: activeChart(),
     sizePx: (i) => fit.lines[i].heightCss,
     name: (i) => LINES[i].name,
@@ -712,7 +715,7 @@ async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, dist
 /** One eye, start to finish: cover prompt, chart, pinhole when the eye falls short. Used by the check and by "check this eye again". */
 async function testEye(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number, atMark = false): Promise<EyeResult> {
   await coverScreen(ctx, eye, '', { atMark, distanceMm });
-  const score = await acuityTest(ctx, eye, pxPerMm, distanceMm, false);
+  const score = await acuityTest(ctx, eye, pxPerMm, distanceMm, false, atMark);
   if (eyePasses(score, getSettings().passLine)) return score;
   const pin = await pinholeScreen(ctx, eye, pxPerMm, distanceMm);
   return pin ? { ...score, pinhole: pin } : score;
@@ -1177,7 +1180,7 @@ async function backToMark(ctx: Ctx, distanceMm: number) {
   const slot = h('div', { class: 'go-slot', 'data-testid': 'go-slot' });
   screen('check/duo-mark', h('main', { class: 'form cover' }, distanceArt(Math.abs(distanceMm - 3000) < 1), h('h1', { tabindex: -1, 'data-testid': 'mark-title' }, tx('go.stepBack', vars)), h('p', {}, tx('dist.prop')), slot, start));
   const spoken = say(ctx, 'go.stepBack', vars).catch(() => {});
-  await handsFree(ctx, { seconds: MARK_AGAIN_S, slot, start, hint: 'go.voice', spoken: voiceOn() ? spoken.then(() => say(ctx, 'go.voice')).catch(() => {}) : spoken, countNow: true });
+  await handsFree(ctx, { seconds: MARK_AGAIN_S, slot, start, hint: 'go.voice', spoken: voiceOn() && activeChart() !== 'pictures' ? spoken.then(() => say(ctx, 'go.voice')).catch(() => {}) : spoken, countNow: true });
   stopSpeaking();
 }
 

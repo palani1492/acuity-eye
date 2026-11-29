@@ -128,3 +128,32 @@ test('pinhole: "start" by voice begins the pinhole test', async ({ page }) => {
   await sayAloud(page, 'start');
   await expect(page.getByTestId('optotype')).toBeVisible();
 });
+
+test('second eye: no repeated intro, so the mic is open when the first E shows; the first eye still waits for it', async ({ page }, info) => {
+  test.skip(info.project.name === 'iphone', 'test WebKit has no speech voices, so the slow intro cannot be faked');
+  await silence(page);
+  await fakeRecognition(page);
+  await page.route('**/api/config', (r) => r.fulfill({ json: { stt: false } }));
+  await page.addInitScript(() => {
+    localStorage.setItem('eyecheck.settings', JSON.stringify({ lang: 'en', voice: true, chart: 'e' }));
+    // The "which way do the arms point" intro takes 4 s to say; everything else ends at once.
+    window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
+      setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), /arms of the E/.test(u.text) ? 4000 : 10);
+    };
+  });
+  await setup(page);
+  const starts = () => page.evaluate(() => (window as unknown as { __recStarts: number }).__recStarts);
+  await page.getByTestId('eye-start').click();
+  await expect(page.getByTestId('optotype')).toBeVisible();
+  const before = await starts();
+  await page.waitForTimeout(1500);
+  expect(await starts(), 'first eye: no listening while the intro plays').toBe(before);
+  await answerEye(page);
+  await page.waitForURL(/#\/check\/cover-left$/);
+  await expect(page.getByTestId('countdown')).toBeVisible();
+  await expect.poll(starts).toBeGreaterThan(before); // the countdown's own listener is running
+  const atMark = await starts(); // read before "start": the second eye's listener may open within the same tick
+  await sayAloud(page, 'start');
+  await expect(page.getByTestId('optotype')).toBeVisible();
+  await expect.poll(starts, { timeout: 1500 }).toBeGreaterThan(atMark);
+});
