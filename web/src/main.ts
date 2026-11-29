@@ -1235,39 +1235,49 @@ function renderResult(p: Person, shared: boolean, step: string) {
     h(
       'main',
       { class: 'result' },
-      h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
-      h('h1', { tabindex: -1 }, tx('res.title', { name: p.name })),
-      shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
-      h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
-      h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
-      isCappedChart(p.chart) && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${p.chart}` as CopyKey), ' · ', tx('opt.note')),
-      h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
-      nearRow,
-      nearPointRow(p),
-      local && trendBlock(p, light, tx as FuTx, langInfo(lang()).bcp47, !borderHead && !(isCappedChart(p.chart) && verdict(p, passLine) === 'green')),
-      hasRx && !shared && !sampling && rxBox,
-      simulatePanel(p, passLine),
-      notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
-      doctor && h('p', { class: 'where' }, tx('res.where')),
-      child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
-      days > 0 && h('p', { class: 'recheck', 'data-testid': 'recheck' }, tx('res.recheck', { date: dateText })),
-      fuCard,
-      slipBtn,
-      shareBox,
-      !shared &&
-        !sampling &&
-        h(
-          'details',
-          { class: 'more-tools', 'data-testid': 'more-tools' },
-          h('summary', {}, tx('res.moreTools')),
-          !hasRx && rxBox,
-          !isUrgent && moreChecks(p),
-          local && clinicBox(p, tx as FuTx, download),
-        ),
-      shared
-        ? h('button', { class: 'primary', 'data-testid': 'save-shared', onclick: saveShared }, tx('res.save'))
-        : h('button', { class: 'primary', 'data-testid': 'another', onclick: () => ((location.hash = '#/check'), undefined) }, tx('res.another')),
-      disclaimer(),
+      // Two groups: the verdict and what to do (first column on a wide screen), then the details.
+      h(
+        'div',
+        { class: 'res-main' },
+        h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
+        h('h1', { tabindex: -1 }, tx('res.title', { name: p.name })),
+        shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
+        h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
+        h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
+        isCappedChart(p.chart) && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${p.chart}` as CopyKey), ' · ', tx('opt.note')),
+        h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
+        // What to do next comes straight after the verdict: when to check again, where to go, then slip and sharing.
+        days > 0 && h('p', { class: 'recheck', 'data-testid': 'recheck' }, tx('res.recheck', { date: dateText })),
+        doctor && h('p', { class: 'where' }, tx('res.where')),
+        child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
+        slipBtn,
+        shareBox,
+        fuCard,
+      ),
+      h(
+        'div',
+        { class: 'res-more' },
+        nearRow,
+        nearPointRow(p),
+        notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
+        local && trendBlock(p, light, tx as FuTx, langInfo(lang()).bcp47, !borderHead && !(isCappedChart(p.chart) && verdict(p, passLine) === 'green')),
+        hasRx && !shared && !sampling && rxBox,
+        simulatePanel(p, passLine),
+        !shared &&
+          !sampling &&
+          h(
+            'details',
+            { class: 'more-tools', 'data-testid': 'more-tools' },
+            h('summary', {}, tx('res.moreTools')),
+            !hasRx && rxBox,
+            !isUrgent && moreChecks(p),
+            local && clinicBox(p, tx as FuTx, download),
+          ),
+        shared
+          ? h('button', { class: 'primary', 'data-testid': 'save-shared', onclick: saveShared }, tx('res.save'))
+          : h('button', { class: 'primary', 'data-testid': 'another', onclick: () => ((location.hash = '#/check'), undefined) }, tx('res.another')),
+        disclaimer(),
+      ),
     ),
   );
   void speakStep(head[light][0], tx(head[light][0]), lang());

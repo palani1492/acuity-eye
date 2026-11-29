@@ -658,6 +658,39 @@ body.sampling .test {
   padding: 12px 14px;
   border-radius: 0 10px 10px 0;
 }
+/* The result reads verdict, both eyes, then what to do; details follow. Wide screens: two columns. */
+.res-main,
+.res-more {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.result .light {
+  padding: 18px;
+}
+.result .light-head {
+  font-size: clamp(1.2rem, 1rem + 1vw, 1.45rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.result .eye-row strong {
+  font-size: clamp(1.8rem, 1.4rem + 1.6vw, 2.3rem);
+  line-height: 1.1;
+}
+@media (min-width: 900px) {
+  main.result {
+    max-width: 1080px;
+    display: grid;
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    align-items: start;
+    gap: 14px 40px;
+    padding-inline: 32px;
+  }
+  .res-more {
+    padding-top: 56px;
+  }
+}
 
 @media (max-height: 600px) {
   main {
