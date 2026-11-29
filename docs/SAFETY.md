@@ -17,7 +17,7 @@ This is a screening tool, not a prescription and not a diagnosis. Every result s
 - Camera distance preview (optional, only when the button is pressed): camera frames are read on the phone by a face detector served from this site. They are never uploaded, recorded or saved, and the camera is released when the guide closes. Only a number is kept, the camera's focal length from the optional one-tap calibration, in localStorage. It is an estimate and never changes scoring.
 - Glasses prescription (preview): the photo is read by OCR (tesseract.js) on the phone. The photo is not uploaded or stored, no OCR request leaves our own origin, and the prescription is saved on the phone only. It is never put in the share link or the URL fragment.
 - The calendar reminder (.ics) has no health detail, only "eye re-check".
-- Voice: on the live site the browser's own recogniser is used (in Chrome it runs on Google's servers). With a Sarvam key on the server, short audio clips go to Sarvam for speech-to-text and are not stored by the app. The offline own-voice matcher runs entirely on the phone.
+- Voice: the live site has a Sarvam key, so short audio clips go to Sarvam for speech-to-text and are not stored by the app. If Sarvam fails or the daily cap is reached, the browser's own recogniser is used (in Chrome it runs on Google's servers). The offline own-voice matcher runs entirely on the phone.
 
 ## Limits we state openly
 - All accuracy numbers so far are synthetic. The real-people check is `docs/VALIDATION-PLAN.md`.

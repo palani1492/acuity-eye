@@ -33,7 +33,12 @@ The app speaks in recorded Tamil (Sarvam Bulbul clips, committed in `web/public/
    - Say **"no, left"** to fix your last answer.
 5. Answer the 5 yes/no safety questions. Any "yes" (sudden loss, a curtain over your sight, pain, injury) shows **"Go to an eye hospital today"**.
 
-Voice on the live site uses the browser's speech recogniser (in Chrome that runs on Google's servers). With a `SARVAM_API_KEY` on the server it uses Sarvam speech-to-text instead. Taps always work.
+Voice on the live site uses Sarvam speech-to-text (Saaras): each short answer clip is sent to Sarvam and not stored by the app. If Sarvam is busy, out of credit or over the daily cap, the app switches to the browser's speech recogniser (in Chrome that runs on Google's servers). Taps always work.
+
+### Previews (built, not scored)
+
+- **Camera distance guide:** on the distance screen tap *Check my distance with the camera (preview)*. The front camera finds your face and says *Step back*, *Come closer* or *Stop, you're at about 3.0 m*. Frames stay on the phone (MediaPipe face detector served from this site). It works best within about 2 m; at 3 m use the tape or tiles.
+- **Glasses prescription from a photo:** on the details or result screen tap *Add glasses prescription from a photo (preview)*. On-device text recognition (tesseract.js) fills the right and left eye numbers; check them and save. It stays on the phone and is never in the share link. The result then shows *Glasses on file*.
 
 ## 4. Screener mode (teacher or health worker)
 
@@ -43,8 +48,8 @@ On the home page, tap **Teacher or health worker? Screen a group**. Name the gro
 
 ```bash
 npm ci
-npm run check        # TypeScript + 118 unit tests + the simulated-patient gate
-npx playwright test  # 32 browser tests, phone and laptop sizes; all speech stubbed
+npm run check        # TypeScript + 150 unit tests + the simulated-patient gate
+npx playwright test  # 44 browser tests, phone and laptop sizes; all speech stubbed
 docker compose up    # http://localhost:3000, works with no API key
 ```
 

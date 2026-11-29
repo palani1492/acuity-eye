@@ -5,6 +5,8 @@ import { fakeRecognition } from './fake-rec';
 async function prep(page: Page) {
   await silence(page);
   await fakeRecognition(page);
+  // These tests drive the browser recogniser; pin it even when the server has a Sarvam key (live runs).
+  await page.route('**/api/config', (r) => r.fulfill({ json: { stt: false } }));
   await page.addInitScript(() => {
     (window as unknown as Record<string, unknown>).SpeechSynthesisUtterance = undefined; // silent and quick
     if (!localStorage.getItem('eyecheck.settings')) localStorage.setItem('eyecheck.settings', JSON.stringify({ lang: 'en' }));

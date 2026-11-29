@@ -37,7 +37,7 @@ The prompts are recorded Sarvam Bulbul clips in 4 languages (`web/public/audio/`
 ## Evidence (synthetic so far)
 - 10,000 virtual eyes per scenario through the real staircase: 99.5% within 1 line; a 6/18-or-worse eye passes 0.11% of the time (CI gate: under 0.5%). `eval/results/patients.md`
 - Own-voice matcher, held-out takes at 10 dB noise: 75–93% correct, 0–2.5% wrong-confident. `eval/voicekey/RESULTS.md`
-- 118 unit tests, 32 browser tests (phone and laptop), CI on every push.
+- 150 unit tests, 44 browser tests (phone and laptop), CI on every push.
 - The real-people check is planned for Round 3: [docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md). Safety rules: [docs/SAFETY.md](docs/SAFETY.md).
 
 ## Run
