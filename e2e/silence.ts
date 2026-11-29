@@ -4,7 +4,9 @@ import type { Page } from '@playwright/test';
  * No sound in test runs. Speech "finishes" at once and clips act as autoplay-blocked, so the app takes its
  * normal fallbacks instead of hanging. The Web Audio metronome is muted by --mute-audio in playwright.config.ts.
  */
-export async function silence(page: Page) {
+export async function silence(page: Page, o: { countdown?: boolean } = {}) {
+  // The first eye's walk-back countdown is off in tests (a tap goes straight on); hands-free.spec.ts turns it on.
+  if (!o.countdown) await page.addInitScript(() => ((window as unknown as { __acuityNoCountdown: boolean }).__acuityNoCountdown = true));
   await page.addInitScript(() => {
     if (window.speechSynthesis) {
       window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {

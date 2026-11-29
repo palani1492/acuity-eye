@@ -1470,3 +1470,44 @@ body.sampling {
   outline: 3px solid #c98a1b;
   outline-offset: 3px;
 }
+
+/* Hands-free start: read from the mark, 3 m away. */
+.go-slot:empty {
+  display: none;
+}
+.countdown {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 14px 16px 16px;
+  border: 2px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.countdown small {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.count-num {
+  font-size: clamp(5rem, 26vmin, 11rem);
+  line-height: 1;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand);
+}
+.count-note {
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+}
+.countdown[data-state='paused'] {
+  border-style: dashed;
+}
+.countdown[data-state='paused'] .count-num {
+  color: var(--muted);
+}

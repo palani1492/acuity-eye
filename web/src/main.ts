@@ -14,7 +14,7 @@ import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
 import { beep } from './beep';
 import { VoiceInput, voiceSupported, loadConfig, parseDirection, serverSttOn } from './voice-input';
-import { parseYesNo, parseDigit, firstClear } from './replies';
+import { parseYesNo, parseDigit, firstClear, parseGo } from './replies';
 import { parseAlternatives, TABLES } from './answers';
 import { plateSet, scoreColour } from './colour';
 import { parseDuoAlternatives, DUO_NOTE, type Duo } from './duochrome';
@@ -95,6 +95,83 @@ function clicked(el: HTMLElement, signal: AbortSignal): Promise<void> {
     el.addEventListener('click', () => resolve(), { once: true });
     signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
   });
+}
+
+// Hands-free starts. Set to 0 in browser tests (e2e/silence.ts) and with ?fast, so a tap goes straight on.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const NO_COUNTDOWN = FAST || !!(window as any).__acuityNoCountdown;
+const STEP_BACK_S = NO_COUNTDOWN ? 0 : 5;
+const AT_MARK_S = 8;
+const PINHOLE_S = 20;
+
+/**
+ * Starts the next step for someone standing at the mark, so nobody walks back to the phone: a big countdown starts it
+ * by itself, "start" (or yes) by voice starts now, "wait" (or a tap on the number) pauses, "skip" skips when `skip`
+ * is given, and a tap on Start always works. The countdown and listening begin once `spoken` has finished.
+ */
+async function handsFree(
+  ctx: Ctx,
+  o: { seconds: number; slot: HTMLElement; start: HTMLElement; skip?: HTMLElement; hint: CopyKey; spoken: Promise<unknown>; countNow?: boolean },
+): Promise<'go' | 'skip'> {
+  // The pictures chart is for small children with a helper at the phone: no listening there.
+  const listen = voiceOn() && activeChart() !== 'pictures';
+  const idle = () => tx(listen ? o.hint : 'go.novoice');
+  const num = h('b', { class: 'count-num', 'data-testid': 'count-num' }, String(o.seconds));
+  const note = h('span', { class: 'count-note', 'data-testid': 'count-note' }, idle());
+  const box = h('button', { type: 'button', class: 'countdown', 'data-testid': 'countdown', 'data-state': 'waiting' }, h('small', {}, tx('go.label')), num, note);
+  o.slot.replaceChildren(box);
+  let left = o.seconds;
+  let paused = false;
+  let timer = 0;
+  let finish: (v: 'go' | 'skip') => void = () => {};
+  const result = new Promise<'go' | 'skip'>((resolve, reject) => {
+    finish = resolve;
+    ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
+  });
+  const pause = () => {
+    paused = true;
+    box.dataset.state = 'paused';
+    note.textContent = tx('go.paused');
+  };
+  const resume = () => {
+    paused = false;
+    box.dataset.state = 'running';
+    note.textContent = idle();
+  };
+  box.addEventListener('click', () => (paused ? resume() : pause()));
+  const voice = listen
+    ? new VoiceInput(ctx.lang, (alts, l) => firstClear(alts, l, parseGo), {
+        onAnswer: (v) => {
+          buzz('accept');
+          if (v === 'wait') pause();
+          else if (v === 'go' || o.skip) finish(v);
+        },
+        onUnclear: () => {},
+      })
+    : null;
+  void clicked(o.start, ctx.signal).then(() => finish('go'), () => {});
+  if (o.skip) void clicked(o.skip, ctx.signal).then(() => finish('skip'), () => {});
+  const count = () => {
+    if (!paused) box.dataset.state = 'running';
+    timer = window.setInterval(() => {
+      if (paused) return;
+      left = Math.max(0, left - 1);
+      num.textContent = String(left);
+      if (left === 0) finish('go');
+    }, 1000);
+  };
+  try {
+    if (o.countNow) count();
+    // Listen only once the app has stopped talking (it would hear its own "say start"). A clip that never reports its
+    // end (iPhone Safari) must not hold the countdown, so speech gets at most 6 s.
+    await Promise.race([o.spoken, wait(6000, ctx.signal), result]);
+    if (!o.countNow) count();
+    voice?.start();
+    return await result;
+  } finally {
+    clearInterval(timer);
+    voice?.stop();
+  }
 }
 
 const disclaimer = () => h('p', { class: 'disclaimer', 'data-testid': 'disclaimer' }, tx('common.disclaimer'));
@@ -223,7 +300,7 @@ async function runCheck(sample = false) {
     if (isPreviewChart(activeChart())) person.chart = activeChart() as 'letters' | 'pictures';
     release = await requestWakeLock();
     for (const eye of ['right', 'left'] as const) {
-      person[eye] = await testEye(ctx, eye, pxPerMm, distanceMm);
+      person[eye] = await testEye(ctx, eye, pxPerMm, distanceMm, eye === 'left');
       keep(person);
     }
     const near = await nearScreen(ctx, pxPerMm);
@@ -425,15 +502,21 @@ function distanceArt(three: boolean) {
   );
 }
 
-async function coverScreen(ctx: Ctx, eye: 'right' | 'left', tag = '') {
+/**
+ * Cover-one-eye screen. `atMark`: the person is already standing at the mark (the second eye, after a pinhole), so the
+ * next eye starts hands-free (countdown or "start"). Otherwise a tap on Start gives a short walk-back countdown.
+ */
+async function coverScreen(ctx: Ctx, eye: 'right' | 'left', tag = '', o: { atMark?: boolean; distanceMm?: number } = {}) {
   const key: CopyKey = eye === 'right' ? 'eye.coverLeft' : 'eye.coverRight';
   const start = h('button', { class: 'primary', 'data-testid': 'eye-start' }, tx('eye.start'));
   const howKey = (): CopyKey => (activeChart() === 'letters' ? 'opt.hintLetters' : 'eye.how');
   const how = h('p', { 'data-testid': 'eye-how' }, tx(howKey()));
+  const title = h('h1', { tabindex: -1, 'data-testid': 'cover-title' }, tx(key));
+  const slot = h('div', { class: 'go-slot', 'data-testid': 'go-slot' });
   // Family check: pick the chart right here, before the first eye. Letters look like the clinic chart; the E needs no
   // reading. The pick is saved, so the second eye and later checks use it. Pictures (small children) stay on Home.
   let chartSeg: HTMLElement | null = null;
-  if (!tag && !sampling && activeChart() !== 'pictures') {
+  if (!tag && !o.atMark && !sampling && activeChart() !== 'pictures') {
     const opt = (c: 'letters' | 'e', label: CopyKey, sub: CopyKey) =>
       h('button', { type: 'button', class: 'seg-opt', 'data-chart': c, 'data-testid': `chart-${c}`, 'aria-pressed': String(activeChart() === c), onclick: () => pickChart(c) }, h('b', {}, c === 'letters' ? 'H K Z' : 'E'), h('span', {}, tx(label)), h('small', {}, tx(sub)));
     const opts = [opt('letters', 'opt.seg.letters', 'opt.seg.lettersSub'), opt('e', 'opt.seg.e', 'opt.seg.eSub')];
@@ -451,17 +534,33 @@ async function coverScreen(ctx: Ctx, eye: 'right' | 'left', tag = '') {
       { class: 'form cover' },
       h('p', { class: 'eyebrow' }, tx(eye === 'right' ? 'eye.right' : 'eye.left')),
       coverArt(eye),
-      h('h1', { tabindex: -1 }, tx(key)),
+      title,
       chartSeg ?? null,
       how,
       h('p', { class: 'hint' }, tx('eye.helper')),
-      voiceToggle(),
-      vadToggle(),
+      !o.atMark && voiceToggle(),
+      !o.atMark && vadToggle(),
+      slot,
       start,
     ),
   );
-  void say(ctx, key).catch(() => {});
-  await clicked(start, ctx.signal);
+  const spoken = say(ctx, key).catch(() => {});
+  if (o.atMark) {
+    await handsFree(ctx, { seconds: AT_MARK_S, slot, start, hint: 'go.voice', spoken: voiceOn() && activeChart() !== 'pictures' ? spoken.then(() => say(ctx, 'go.voice')).catch(() => {}) : spoken });
+  } else {
+    await clicked(start, ctx.signal);
+    unlockAudio();
+    if (!tag && STEP_BACK_S > 0 && o.distanceMm) {
+      // Whoever tapped Start walks back to the mark before the first letter shows.
+      stopSpeaking();
+      const vars = { d: String(Math.round(o.distanceMm / 100) / 10) };
+      title.textContent = tx('go.stepBack', vars);
+      start.textContent = tx('go.now');
+      chartSeg?.remove();
+      await handsFree(ctx, { seconds: STEP_BACK_S, slot, start, hint: 'go.voice', spoken: say(ctx, 'go.stepBack', vars).catch(() => {}), countNow: true });
+    }
+  }
+  stopSpeaking();
   unlockAudio();
 }
 
@@ -556,8 +655,8 @@ async function acuityTest(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, dist
 }
 
 /** One eye, start to finish: cover prompt, chart, pinhole when the eye falls short. Used by the check and by "check this eye again". */
-async function testEye(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number): Promise<EyeResult> {
-  await coverScreen(ctx, eye);
+async function testEye(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number, atMark = false): Promise<EyeResult> {
+  await coverScreen(ctx, eye, '', { atMark, distanceMm });
   const score = await acuityTest(ctx, eye, pxPerMm, distanceMm, false);
   if (eyePasses(score, getSettings().passLine)) return score;
   const pin = await pinholeScreen(ctx, eye, pxPerMm, distanceMm);
@@ -780,14 +879,16 @@ async function scriptedAnswer(tr: { lineIdx: number; dir: Dir }, step: string, c
 async function pinholeScreen(ctx: Ctx, eye: 'right' | 'left', pxPerMm: number, distanceMm: number): Promise<EyeScore | null> {
   const start = h('button', { class: 'primary', 'data-testid': 'pin-start' }, tx('pin.start'));
   const skip = h('button', { class: 'link', 'data-testid': 'pin-skip' }, tx('common.skip'));
+  const slot = h('div', { class: 'go-slot', 'data-testid': 'go-slot' });
   screen(
     `check/pinhole-${eye}-intro`,
-    h('main', { class: 'form' }, h('p', { class: 'eyebrow' }, tx(eye === 'right' ? 'eye.right' : 'eye.left')), pinholeArt(), h('h1', { tabindex: -1 }, tx('pin.title')), h('p', {}, tx('pin.body')), start, skip),
+    h('main', { class: 'form' }, h('p', { class: 'eyebrow' }, tx(eye === 'right' ? 'eye.right' : 'eye.left')), pinholeArt(), h('h1', { tabindex: -1 }, tx('pin.title')), h('p', {}, tx('pin.body')), slot, start, skip),
   );
-  void say(ctx, 'pin.body').catch(() => {});
-  const go = await Promise.race([clicked(start, ctx.signal).then(() => true), clicked(skip, ctx.signal).then(() => false)]);
+  // The person is at the mark: "start" or "skip" by voice, or a long countdown (time to make the hole), never a walk back.
+  const spoken = say(ctx, 'pin.body').catch(() => {});
+  const go = await handsFree(ctx, { seconds: PINHOLE_S, slot, start, skip, hint: 'go.pin', spoken: voiceOn() && activeChart() !== 'pictures' ? spoken.then(() => say(ctx, 'go.pin')).catch(() => {}) : spoken });
   stopSpeaking();
-  return go ? acuityTest(ctx, eye, pxPerMm, distanceMm, true) : null;
+  return go === 'go' ? acuityTest(ctx, eye, pxPerMm, distanceMm, true) : null;
 }
 
 function pinholeArt() {

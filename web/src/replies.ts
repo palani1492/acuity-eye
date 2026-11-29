@@ -97,3 +97,24 @@ export function firstClear<T>(alts: string[], lang: Lang, parse: (s: string, l: 
   }
   return null;
 }
+
+/** Extra words for "start the next eye" / "wait" (hands-free between eyes). Yes counts as go, no as wait. */
+type GoWords = { go: string[]; wait: string[]; skip: string[] };
+const GO: Partial<Record<Lang, GoWords>> = {
+  en: { go: ['start', 'ready', 'go', 'begin', 'next', 'continue', 'done'], wait: ['wait', 'stop', 'hold', 'pause', 'later'], skip: ['skip'] },
+  ta: { go: ['தொடங்கு', 'தொடங்குங்க', 'ஆரம்பி', 'ரெடி', 'போ', 'அடுத்தது', 'start', 'ready'], wait: ['இரு', 'இருங்க', 'நில்லு', 'நிறுத்து', 'வெயிட்', 'wait'], skip: ['வேண்டாம்', 'தவிர்', 'ஸ்கிப்', 'skip'] },
+  hi: { go: ['शुरू', 'शुरु', 'तैयार', 'चलो', 'आगे', 'रेडी', 'start', 'ready'], wait: ['रुको', 'रुकिए', 'रुकें', 'ठहरो', 'वेट', 'wait'], skip: ['छोड़ो', 'छोड़ें', 'छोड़िए', 'स्किप', 'skip'] },
+  kn: { go: ['ಶುರು', 'ಪ್ರಾರಂಭ', 'ರೆಡಿ', 'ಮುಂದೆ', 'start', 'ready'], wait: ['ನಿಲ್ಲಿ', 'ನಿಲ್ಲು', 'ತಡಿ', 'ಇರಿ', 'ವೇಟ್', 'wait'], skip: ['ಬಿಡಿ', 'ಬೇಡ', 'ಸ್ಕಿಪ್', 'skip'] },
+};
+
+/** "start" → go, "wait" → wait, "skip" → skip; yes counts as go, no as wait. Two kinds in one phrase → null. */
+export function parseGo(text: string, lang: Lang): 'go' | 'wait' | 'skip' | null {
+  const t = norm(text);
+  if (!t) return null;
+  const toks = t.split(' ');
+  const g = [GO[lang], GO.en].filter((x): x is GoWords => !!x);
+  const yn = parseYesNo(text, lang);
+  const any = (k: keyof GoWords) => toks.some((w) => g.some((x) => hit(w, x[k])));
+  const found = (['go', 'wait', 'skip'] as const).filter((k) => (k === 'go' && yn === 'yes') || (k === 'wait' && yn === 'no') || any(k));
+  return found.length === 1 ? found[0] : null;
+}

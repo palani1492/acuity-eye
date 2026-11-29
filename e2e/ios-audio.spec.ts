@@ -11,6 +11,7 @@ async function stuckClips(page: Page) {
   await page.route('**/api/config', (r) => r.fulfill({ json: { stt: false } }));
   await page.addInitScript(() => {
     (window as unknown as Record<string, unknown>).SpeechSynthesisUtterance = undefined;
+    (window as unknown as Record<string, unknown>).__acuityNoCountdown = true;
     HTMLMediaElement.prototype.play = function () {
       this.muted = true;
       return Promise.resolve(); // started, and never ends
