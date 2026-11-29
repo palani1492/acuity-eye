@@ -10,7 +10,7 @@ import { blurPx, sceneSvg, coloursSvg } from './simulate';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
 import { beep } from './beep';
-import { VoiceInput, voiceSupported, loadConfig, parseDirection } from './voice-input';
+import { VoiceInput, voiceSupported, serverSttOn, loadConfig, parseDirection } from './voice-input';
 import { parseYesNo, parseDigit, firstClear } from './replies';
 import { parseAlternatives, TABLES } from './answers';
 import { plateSet, scoreColour } from './colour';
@@ -383,6 +383,7 @@ async function coverScreen(ctx: Ctx, eye: 'right' | 'left', tag = '') {
       h('p', {}, tx('eye.how')),
       h('p', { class: 'hint' }, tx('eye.helper')),
       voiceToggle(),
+      vadToggle(),
       start,
     ),
   );
@@ -398,6 +399,19 @@ function voiceToggle() {
   const box = h('input', { type: 'checkbox', checked: getSettings().voice, 'data-testid': 'voice-toggle' });
   box.addEventListener('change', () => setSettings({ voice: box.checked }));
   return h('label', { class: 'toggle' }, box, h('span', {}, h('strong', {}, tx('voice.label')), h('small', {}, tx('voice.privacy'))));
+}
+
+/** Experimental, collapsed, and only when server speech is on (it changes nothing for browser speech). */
+function vadToggle() {
+  if (sampling || !voiceSupported() || !serverSttOn()) return null;
+  const box = h('input', { type: 'checkbox', checked: getSettings().vad === true, 'data-testid': 'vad-toggle' });
+  box.addEventListener('change', () => setSettings({ vad: box.checked }));
+  return h(
+    'details',
+    { class: 'experimental', 'data-testid': 'vad-details' },
+    h('summary', {}, tx('vad.experimental')),
+    h('label', { class: 'toggle' }, box, h('span', {}, h('strong', {}, tx('vad.label')), h('small', {}, tx('vad.hint')))),
+  );
 }
 
 function coverArt(eye: 'right' | 'left') {

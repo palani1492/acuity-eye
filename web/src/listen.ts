@@ -1,5 +1,6 @@
 import { langInfo, type Lang } from './langs';
 import { canUseMic, micRms, micStream, openMic, recorderMime } from './mic';
+import { pageVad, pcmToWav, type VadGate } from './vad';
 
 export type ListenState = 'listening' | 'hearing' | 'thinking' | 'idle' | 'error';
 type OnText = (text: string, alternatives: string[], detectedLang?: string | null) => void;
@@ -22,6 +23,8 @@ export interface ListenerOpts {
   endSilenceMs?: number;
   /** Voiced time that counts as speech (server mode). One-syllable answers ("up") need less than a sentence. */
   minSpeechMs?: number;
+  /** Neural detector only: the trimmed speech of each phrase (16 kHz mono), e.g. for the own-voice matcher. */
+  onSegment?: (pcm: Float32Array) => void;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -170,6 +173,12 @@ export class Listener {
     const stream = micStream();
     if (!stream || my !== this.loop || !this.listening) return;
 
+    // Optional neural detector (off unless ?vad=silero or the Experimental setting). Loads in the background;
+    // until it is ready, and after any failure, the RMS detector below runs exactly as before.
+    const gate = pageVad();
+    void gate.ensure({ redemptionMs: this.opts.endSilenceMs ?? 900, minSpeechMs: this.opts.minSpeechMs ?? 250 });
+    if (gate.ready && this.startVadPhrase(my, gate)) return;
+
     const mime = recorderMime();
     let recorder: MediaRecorder;
     try {
@@ -254,5 +263,92 @@ export class Listener {
     recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     recorder.onstop = () => void onStop();
     recorder.start(250);
+  }
+
+  /**
+   * One phrase with the neural detector: it says when speech starts and ends, and the clip sent is just that speech
+   * (16 kHz WAV, silence trimmed), so Sarvam gets fewer and shorter calls. Returns false if it could not be set up,
+   * and the caller then uses the RMS detector. No MediaRecorder here: the detector already holds the audio.
+   */
+  private startVadPhrase(my: number, gate: VadGate): boolean {
+    let outcome: 'send' | 'drop' | 'restart' | null = null;
+    let tick: ReturnType<typeof setInterval> | undefined;
+    let detach: (() => void) | undefined;
+    try {
+      const maxWait = this.opts.maxWaitMs ?? 8000;
+      const started = performance.now();
+      let speechAt = 0;
+      let clip: Float32Array | null = null;
+      this.opts.onState?.('listening');
+
+      const end = (o: 'send' | 'drop' | 'restart') => {
+        if (outcome) return;
+        outcome = o;
+        clearInterval(tick);
+        detach?.();
+        this.opts.onLevel?.(0);
+        void finish();
+      };
+      const finish = async () => {
+        if (outcome === 'send' && clip && my === this.loop) {
+          this.opts.onState?.('thinking');
+          this.opts.onSegment?.(clip);
+          try {
+            const lang = this.opts.autoLang ? 'unknown' : langInfo(this.lang).bcp47;
+            const res = await fetch(`/api/stt?lang=${encodeURIComponent(lang)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'audio/wav' },
+              body: new Blob([pcmToWav(clip)], { type: 'audio/wav' }),
+              signal: AbortSignal.timeout(12_000),
+            });
+            if (res.ok) {
+              const { text, lang: detected } = (await res.json()) as { text?: string; lang?: string | null };
+              if (my === this.loop && text?.trim()) this.onText(text, [text], detected ?? null);
+            } else if (res.status === 429 || res.status === 501 || res.status === 502) {
+              this.opts.onState?.('error', 'server-limit');
+              if (recognitionCtor()) {
+                this.mode = 'browser';
+                this.serverStop = null;
+                if (this.listening && my === this.loop) this.startBrowser();
+                return;
+              }
+            }
+          } catch {
+            /* network error or timeout: listen again */
+          }
+        }
+        if (outcome !== 'drop' && my === this.loop && this.listening) void this.startServer();
+      };
+
+      detach = gate.attach({
+        onRealStart: () => {
+          speechAt = performance.now();
+          this.opts.onState?.('hearing');
+        },
+        onEnd: (pcm) => {
+          clip = pcm;
+          end('send');
+        },
+        onMisfire: () => {
+          if (!speechAt) return;
+          speechAt = 0;
+          this.opts.onState?.('listening');
+        },
+      });
+      this.serverStop = () => end('drop');
+      // Level meter, the no-speech timeout and the 20 s cap (Sarvam's sync limit is 30 s).
+      tick = setInterval(() => {
+        const now = performance.now();
+        this.opts.onLevel?.(Math.min(1, micRms() * 7));
+        if (speechAt && now - speechAt > 20_000) end('restart');
+        else if (!speechAt && now - started > maxWait) end('restart');
+      }, 50);
+      return true;
+    } catch (e) {
+      clearInterval(tick);
+      detach?.();
+      gate.fail('speech detector failed to run, using the volume detector', e);
+      return false;
+    }
   }
 }

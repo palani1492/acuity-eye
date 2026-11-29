@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
+    "@ricky0123/vad-web": "^0.0.31",
     "compression": "^1.8.2",
     "express": "^4.22.3",
     "tesseract.js": "^7.0.0"

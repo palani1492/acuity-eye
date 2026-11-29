@@ -35,6 +35,10 @@ export async function loadConfig(): Promise<void> {
   }
 }
 
+export function serverSttOn(): boolean {
+  return serverStt;
+}
+
 export function voiceSupported(): boolean {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const w = window as any;
