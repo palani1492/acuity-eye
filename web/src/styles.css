@@ -1004,3 +1004,16 @@ body.sampling {
 .home .voice-badge {
   justify-self: center;
 }
+
+/* Experimental speech detector (collapsed under the voice toggle) */
+.experimental {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.experimental summary {
+  cursor: pointer;
+  padding: 4px 2px;
+}
+.experimental .toggle {
+  margin-top: 6px;
+}

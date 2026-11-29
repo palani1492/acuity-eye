@@ -53,6 +53,8 @@ export interface Settings {
   passLine: string;
   /** Spoken answers on (tap always works). */
   voice: boolean;
+  /** Experimental neural speech detector (Silero). Off by default; `?vad=silero` also turns it on. */
+  vad?: boolean;
 }
 
 const mem = new Map<string, string>();
