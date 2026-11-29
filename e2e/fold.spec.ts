@@ -1,0 +1,50 @@
+import { test, expect, type Page } from '@playwright/test';
+import { silence } from './silence';
+
+// Hands-free screens are read from 3 m: the countdown and Start must be on screen without scrolling, on dad's 13" laptop
+// (1067x540), a phone on its side (932x430) and a 14" MacBook.
+const ORDER = ['6/60', '6/36', '6/24', '6/18', '6/12', '6/9', '6/6'];
+async function eye(page: Page, seeTo: string) {
+  const e = page.locator('[data-testid="optotype"]:visible');
+  await expect(e).toBeVisible({ timeout: 15_000 });
+  for (let i = 0; i < 120; i++) {
+    let seen = false;
+    for (let w = 0; w < 20 && !seen; w++) { seen = (await e.count()) > 0; if (!seen) await page.waitForTimeout(100); }
+    if (!seen) return;
+    const line = (await e.getAttribute('data-line'))!;
+    const dir = ORDER.indexOf(line) <= ORDER.indexOf(seeTo) ? await e.getAttribute('data-dir') : 'cantsee';
+    await page.locator(`.pad [data-answer="${dir}"]`).click({ timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(120);
+  }
+}
+async function inView(page: Page, id: string, vp: { width: number; height: number }) {
+  const b = (await page.getByTestId(id).boundingBox())!;
+  expect(b.y, id + ' top').toBeGreaterThanOrEqual(0);
+  expect(b.y + b.height, id).toBeLessThanOrEqual(vp.height);
+  expect(b.x + b.width, id).toBeLessThanOrEqual(vp.width);
+}
+for (const [tag, vp] of [['dad', { width: 1067, height: 540 }], ['side', { width: 932, height: 430 }], ['mac', { width: 1512, height: 982 }]] as const)
+  test(`countdown and Start stay on screen at ${tag} ${vp.width}x${vp.height}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop', 'sets its own viewport');
+    test.setTimeout(180_000);
+    await silence(page, { countdown: true });
+    await page.setViewportSize(vp);
+    await page.route('**/api/config', (r) => r.fulfill({ json: { stt: false } }));
+    await page.addInitScript(() => localStorage.setItem('eyecheck.settings', JSON.stringify({ lang: 'en', voice: false })));
+    await page.goto('/?seed=7');
+    await page.getByTestId('start').click();
+    await page.getByTestId('who-next').click();
+    await page.getByTestId('card-done').click();
+    await page.getByTestId('dist-ready').click();
+    await page.getByTestId('eye-start').click();
+    await expect(page.getByTestId('countdown')).toBeVisible();
+    await inView(page, 'countdown', vp); await inView(page, 'eye-start', vp);
+    await eye(page, '6/24');
+    await page.waitForURL(/pinhole-right-intro/, { timeout: 10_000 });
+    await page.waitForTimeout(300);
+    await inView(page, 'countdown', vp); await inView(page, 'pin-start', vp);
+    await page.getByTestId('pin-skip').click();
+    await page.waitForURL(/cover-left/);
+    await page.waitForTimeout(300);
+    await inView(page, 'countdown', vp); await inView(page, 'eye-start', vp);
+  });

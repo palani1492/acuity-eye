@@ -1956,3 +1956,54 @@ body.sampling {
 
 /* Long unbroken names (a handle, a compound word) wrap instead of widening the page. */
 h1, h2, h3, .person, .person span, td, th, .card, .panel { overflow-wrap: anywhere; min-width: 0; }
+
+/* Short landscape screens (a 13" laptop, a phone on its side): the countdown and Start sit in a right-hand column so
+   they are on screen from 3 m away, not below the fold. */
+@media (orientation: landscape) and (min-width: 760px) and (max-height: 760px) {
+  main:has(> .go-slot:not(:empty)) {
+    max-width: 1040px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+    grid-auto-flow: row dense;
+    column-gap: 48px;
+    row-gap: 10px;
+    align-content: center;
+    min-height: 100dvh;
+    padding-block: 16px;
+  }
+  main:has(> .go-slot:not(:empty)) > * {
+    grid-column: 1;
+  }
+  main:has(> .go-slot:not(:empty)) > .go-slot {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    align-self: end;
+  }
+  main:has(> .go-slot:not(:empty)) > .go-slot ~ button {
+    grid-column: 2;
+    align-self: start;
+  }
+  main:has(> .go-slot:not(:empty)) .cover-art,
+  main:has(> .go-slot:not(:empty)) .pin-art {
+    width: 96px;
+    align-self: start;
+  }
+  main:has(> .go-slot:not(:empty)) .count-num {
+    font-size: clamp(4rem, 24vh, 9rem);
+  }
+}
+@media (orientation: landscape) and (min-width: 760px) and (max-height: 480px) {
+  main:has(> .go-slot:not(:empty)) {
+    align-content: start;
+  }
+  main:has(> .go-slot:not(:empty)) .cover-art,
+  main:has(> .go-slot:not(:empty)) .pin-art {
+    display: none;
+  }
+  main:has(> .go-slot:not(:empty)) .countdown {
+    padding: 8px 12px 10px;
+  }
+  main:has(> .go-slot:not(:empty)) .count-num {
+    font-size: clamp(3rem, 20vh, 6rem);
+  }
+}
