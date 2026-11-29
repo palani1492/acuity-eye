@@ -1,6 +1,7 @@
 import { STORE_PREFIX } from './brand';
 import type { Lang } from './langs';
 import type { Rx } from './rx';
+import type { ChartType, PreviewChart } from './optotypes';
 
 export interface Calibration {
   pxPerMm: number;
@@ -40,6 +41,8 @@ export interface Person {
   duo?: { right?: 'red' | 'green' | 'same'; left?: 'red' | 'green' | 'same' };
   /** Glasses prescription, typed or read from a photo (preview). Phone only: never in the share link (see KEYS in report.ts). */
   rx?: Rx;
+  /** Preview chart used (letters or pictures). Absent = the tumbling E. */
+  chart?: PreviewChart;
 }
 
 export const URGENT_FLAGS = ['sudden', 'curtain', 'pain', 'injury'] as const;
@@ -53,6 +56,8 @@ export interface Settings {
   passLine: string;
   /** Spoken answers on (tap always works). */
   voice: boolean;
+  /** Chart type. Default tumbling E; letters and pictures are previews. */
+  chart: ChartType;
 }
 
 const mem = new Map<string, string>();
@@ -74,7 +79,7 @@ export function write(k: string, v: unknown) {
   }
 }
 
-export const DEFAULT_SETTINGS: Settings = { lang: 'en', distanceMm: 3000, passLine: '6/12', voice: true };
+export const DEFAULT_SETTINGS: Settings = { lang: 'en', distanceMm: 3000, passLine: '6/12', voice: true, chart: 'e' };
 
 export function getSettings(): Settings {
   return { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('settings', {}) };

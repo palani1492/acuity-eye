@@ -5,7 +5,7 @@
 import type { Person } from './store';
 import type { Light } from './verdict';
 
-const KEYS = ['name', 'age', 'at', 'distanceMm', 'right', 'left', 'near', 'flags', 'colour', 'amsler', 'dial', 'duo'] as const;
+const KEYS = ['name', 'age', 'at', 'distanceMm', 'right', 'left', 'near', 'flags', 'colour', 'amsler', 'dial', 'duo', 'chart'] as const;
 
 function b64urlEncode(s: string): string {
   const bytes = new TextEncoder().encode(s);
@@ -35,6 +35,7 @@ export function decodeResult(code: string): Person | null {
     if (!eyeOk(o.right) || !eyeOk(o.left)) return null;
     const p = { id: 'shared', age: null, at: '', ...Object.fromEntries(KEYS.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])) } as Person;
     p.name = p.name.slice(0, 60);
+    if (p.chart !== 'letters' && p.chart !== 'pictures') delete p.chart;
     return p;
   } catch {
     return null;
