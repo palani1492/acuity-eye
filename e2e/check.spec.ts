@@ -72,6 +72,7 @@ test('good eyes: both eyes reach 6/6 and the result is green', async ({ page }) 
   await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'green');
   await expect(page.getByTestId('res-right')).toContainText('6/6');
   await expect(page.getByTestId('res-left')).toContainText('6/6');
+  await expect(page.getByTestId('sim')).toHaveCount(0); // everything passes: no panel
   await expect(page.getByTestId('disclaimer')).toHaveText('Screening only. Not a prescription.');
   // Saved on the phone and listed on home; the size calibration is reused next time.
   await page.getByRole('link', { name: '‹ Home' }).click();
@@ -94,6 +95,7 @@ test('weak right eye that improves with the pinhole is amber (glasses likely)', 
   await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'amber');
   await expect(page.getByTestId('res-right')).toContainText('6/24');
   await expect(page.getByTestId('res-right')).toContainText('with pinhole: 6/9');
+  await expect(page.getByTestId('sim-after')).toContainText('With glasses');
 });
 
 test('weak eye that does not improve with the pinhole is red (see a doctor)', async ({ page }) => {
@@ -109,6 +111,7 @@ test('weak eye that does not improve with the pinhole is red (see a doctor)', as
   await finishChecks(page);
   await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'red');
   await expect(page.getByTestId('res-left')).toContainText('worse than 6/60');
+  await expect(page.getByTestId('sim-after')).toContainText("After an eye doctor's care");
 });
 
 test('Tamil: the whole flow speaks the chosen language', async ({ page }) => {
@@ -403,6 +406,18 @@ test('sample run: plays a whole check by itself, shows the banner and captions, 
   await expect(page.getByTestId('res-right')).toContainText('6/9');
   await expect(page.getByTestId('res-left')).toContainText('6/18');
   await expect(page.getByTestId('res-left')).toContainText('with pinhole: 6/9');
+  // See what Amma sees: blurred "Now" (6/18), sharp "With glasses" (the pinhole helped).
+  await expect(page.getByTestId('sim')).toContainText('See what Amma sees');
+  await expect(page.getByTestId('sim-now')).toBeVisible();
+  await expect(page.getByTestId('sim-now')).toContainText('Now');
+  await expect(page.getByTestId('sim-now').locator('svg')).toHaveAttribute('data-blur', /^[1-9]|^0\.[1-9]/);
+  await expect(page.getByTestId('sim-after')).toContainText('With glasses');
+  await expect(page.getByTestId('sim-after').locator('svg')).toHaveAttribute('data-blur', '0.00');
+  await expect(page.getByTestId('sim-now').locator('feGaussianBlur')).toHaveCount(1);
+  await expect(page.getByTestId('sim-after').locator('feGaussianBlur')).toHaveCount(0);
+  await expect(page.getByTestId('sim-alt')).toContainText('Picture of a bus');
+  await expect(page.getByTestId('sim')).toContainText('Illustration only. Screening, not a diagnosis.');
+  await expect(page.getByTestId('sim-colour')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('eyecheck.people'))).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('eyecheck.calibration'))).toBeNull();
   await page.getByRole('link', { name: '‹ Home' }).click();
