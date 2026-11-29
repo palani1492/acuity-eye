@@ -38,6 +38,7 @@ import { slipElement, mountSlip, unmountSlip } from './slip';
 import { isPreviewChart, isCappedChart, validChart, SymbolStair, symbolSvg, symbolPad, symbolFromKey, capLight, type ChartType, type StairLike } from './optotypes';
 import { parseLetterVoice } from './letters';
 import { chartPicker } from './chartpick';
+import { ladderView } from './ladder';
 
 const root = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -227,16 +228,35 @@ function home() {
     h(
       'main',
       { class: 'home' },
-      h('header', { class: 'brand' }, eyeMark(), h('div', {}, h('p', { class: 'brand-name' }, BRAND), h('p', { class: 'brand-sub' }, tx('app.name')))),
-      h('label', { class: 'lang' }, h('span', {}, tx('home.lang')), langSel),
-      h('h1', { tabindex: -1 }, tx('app.tagline')),
-      demoE(),
-      h('p', { class: 'need' }, tx('home.steps')),
-      voiceBadge(tx, voiceInputs, false),
-      h('button', { class: 'primary', 'data-testid': 'start', onclick: () => ((location.hash = '#/check'), undefined) }, tx('home.start')),
-      chartPicker(tx),
-      h('a', { class: 'link', href: `?sample=1&lang=${s.lang}`, 'data-testid': 'sample' }, tx('home.sample')),
-      h('a', { class: 'link', href: '#/screen', 'data-testid': 'screener' }, tx('home.screener')),
+      h(
+        'div',
+        { class: 'home-top' },
+        h('header', { class: 'brand' }, eyeMark(), h('div', {}, h('p', { class: 'brand-name' }, BRAND), h('p', { class: 'brand-sub' }, tx('app.name')))),
+        h('label', { class: 'lang' }, h('span', {}, tx('home.lang')), langSel),
+      ),
+      // Wide screens: the promise and Start on the left, the E and how it works on the right. Phones: one column.
+      h(
+        'div',
+        { class: 'home-left' },
+        heroTitle(tx('app.tagline')),
+        h('p', { class: 'need' }, tx('home.steps')),
+        voiceBadge(tx, voiceInputs, false),
+        h('button', { class: 'primary', 'data-testid': 'start', onclick: () => ((location.hash = '#/check'), undefined) }, tx('home.start')),
+        chartPicker(tx),
+        h('a', { class: 'link', href: `?sample=1&lang=${s.lang}`, 'data-testid': 'sample' }, tx('home.sample')),
+        h('a', { class: 'link', href: '#/screen', 'data-testid': 'screener' }, tx('home.screener')),
+      ),
+      h(
+        'div',
+        { class: 'home-right' },
+        demoE(),
+        h(
+          'section',
+          { class: 'home-how', 'aria-labelledby': 'how-title' },
+          h('h2', { id: 'how-title' }, tx('home.howTitle')),
+          h('ol', {}, ...(['home.how1', 'home.how2', 'home.how3'] as const).map((k) => h('li', {}, tx(k)))),
+        ),
+      ),
       people.length > 0 &&
         h(
           'section',
@@ -283,7 +303,14 @@ function eyeMark() {
 }
 
 function demoE() {
-  return h('div', { class: 'demo-e', 'aria-hidden': 'true' }, optotype('left', 72));
+  // The E with the word a person would say for it: the whole product in one picture.
+  return h('div', { class: 'demo-e', 'aria-hidden': 'true' }, optotype('left', 72), h('span', { class: 'demo-say' }, tx('ans.left')));
+}
+
+/** The tagline as one heading: the first sentence is the promise, the rest is set smaller under it. */
+function heroTitle(text: string) {
+  const m = /^(.+?[.!?।])\s+(.+)$/su.exec(text);
+  return h('h1', { tabindex: -1, class: 'hero' }, m ? h('span', { class: 'hero-lead' }, m[1]) : text, m && ' ', m && h('span', { class: 'hero-sub' }, m[2]));
 }
 
 // ---------- Optotype ----------
@@ -755,7 +782,21 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
   );
   const pad = isPreviewChart(chart) ? symbolPad(chart, (a) => choose(a as Answer), (sym) => tx(`opt.pic.${sym}` as CopyKey), tx('ans.cantsee')) : ePad;
   const previewBar = isCappedChart(chart) && h('div', { class: 'preview-bar', 'data-testid': 'preview-chip' }, h('p', { class: 'preview-chip' }, tx('opt.preview')), h('p', { class: 'hint' }, tx('opt.hintPictures')));
-  const undo = h('button', { class: 'link undo', 'data-testid': 'undo', onclick: choose('undo') }, tx('eye.undo'));
+  const undo = h('button', { class: 'link undo', 'data-testid': 'undo', onclick: choose('undo') }, svg('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4.5 12H15a5 5 0 0 1 0 10h-3"/></svg>'), h('span', {}, tx('eye.undo')));
+  // Clinic-chart cues (ladder.ts): the chart lines with this one marked, and the answers on this line as dots.
+  // Not for the faint-letters check (one size, no lines) or the screener's single pass line.
+  const cues = !o.engine && !o.quiet;
+  const rules = cues ? st.config() : null;
+  const lv = cues ? ladderView(Array.from({ length: rules!.mode === 'fixed' ? 0 : (o.stair?.maxIdx ?? LINES.length - 1) + 1 }, (_, i) => o.name(i))) : null;
+  // Heard flash: the word, large, for half a second, readable from 3 m. Neutral: never says right or wrong.
+  const flash = h('p', { class: 'heard-flash', 'aria-hidden': 'true' });
+  let flashTimer = 0;
+  const showHeard = (text: string) => {
+    flash.textContent = text;
+    flash.classList.add('on');
+    clearTimeout(flashTimer);
+    flashTimer = window.setTimeout(() => flash.classList.remove('on'), 520);
+  };
   const onKey = (e: KeyboardEvent) => {
     const map: Record<string, Answer | 'undo'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ' ': 'cantsee', x: 'cantsee', Backspace: 'undo' };
     const a = isPreviewChart(chart) ? (symbolFromKey(chart, e.key) as Answer | 'undo' | null) : map[e.key];
@@ -782,6 +823,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
             if (!pick || speaking) return;
             status.textContent = tx(hd.correction ? 'voice.fixed' : 'voice.heard', { word: word(hd.answer) });
             status.dataset.state = 'heard';
+            showHeard(status.textContent);
             pick(hd.correction ? { fix: hd.answer } : hd.answer);
           },
           onUnclear: (misses) => {
@@ -812,9 +854,11 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
     h(
       'main',
       { class: 'test', 'data-voice': voice ? 'on' : 'off' },
-      h('header', { class: 'test-top' }, h('span', {}, o.label), progress),
+      h('header', { class: 'test-top' }, h('span', { class: 'test-label' }, o.label), progress, lv?.dots, voiceBadge(tx, voiceInputs)),
+      lv && lv.ladder.childElementCount > 0 && lv.ladder,
+      (voice || sampling) && h('div', { class: 'test-band' }, voice && status, voice && flash, sampling && caption),
       stage,
-      h('footer', {}, voiceBadge(tx, voiceInputs), previewBar, voice && status, sampling && caption, o.swipe && h('p', { class: 'hint', 'data-testid': 'swipe-hint' }, tx('scr.swipe')), pad, undo),
+      h('footer', {}, previewBar, o.swipe && h('p', { class: 'hint', 'data-testid': 'swipe-hint' }, tx('scr.swipe')), pad, undo),
     ),
   );
   document.addEventListener('keydown', onKey);
@@ -852,6 +896,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       o.paint?.(e, tr.lineIdx);
       stage.replaceChildren(e);
       if (!o.quiet) progress.textContent = o.name(tr.lineIdx);
+      if (lv && rules) lv.update(st.history(), tr.lineIdx, rules);
       // Taps count from the moment the E is drawn, even while the intro still plays: a slow or stuck clip
       // (iPhone with the mic open) must never lock the pad. A tap during the intro cuts the intro short.
       let answered = false;
@@ -890,6 +935,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
     }
   } finally {
     document.removeEventListener('keydown', onKey);
+    clearTimeout(flashTimer);
     voice?.stop();
   }
   const r = st.result();
@@ -1348,39 +1394,49 @@ function renderResult(p: Person, shared: boolean, step: string) {
     h(
       'main',
       { class: 'result' },
-      h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
-      h('h1', { tabindex: -1 }, tx('res.title', { name: p.name })),
-      shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
-      h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
-      h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
-      isCappedChart(p.chart) && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${p.chart}` as CopyKey), ' · ', tx('opt.note')),
-      h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
-      nearRow,
-      nearPointRow(p),
-      local && trendBlock(p, light, tx as FuTx, langInfo(lang()).bcp47, !borderHead && !(isCappedChart(p.chart) && verdict(p, passLine) === 'green')),
-      hasRx && !shared && !sampling && rxBox,
-      simulatePanel(p, passLine),
-      notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
-      doctor && h('p', { class: 'where' }, tx('res.where')),
-      child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
-      days > 0 && h('p', { class: 'recheck', 'data-testid': 'recheck' }, tx('res.recheck', { date: dateText })),
-      fuCard,
-      slipBtn,
-      shareBox,
-      !shared &&
-        !sampling &&
-        h(
-          'details',
-          { class: 'more-tools', 'data-testid': 'more-tools' },
-          h('summary', {}, tx('res.moreTools')),
-          !hasRx && rxBox,
-          !isUrgent && moreChecks(p),
-          local && clinicBox(p, tx as FuTx, download),
-        ),
-      shared
-        ? h('button', { class: 'primary', 'data-testid': 'save-shared', onclick: saveShared }, tx('res.save'))
-        : h('button', { class: 'primary', 'data-testid': 'another', onclick: () => ((location.hash = '#/check'), undefined) }, tx('res.another')),
-      disclaimer(),
+      // Two groups: the verdict and what to do (first column on a wide screen), then the details.
+      h(
+        'div',
+        { class: 'res-main' },
+        h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
+        h('h1', { tabindex: -1 }, tx('res.title', { name: p.name })),
+        shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
+        h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
+        h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
+        isCappedChart(p.chart) && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${p.chart}` as CopyKey), ' · ', tx('opt.note')),
+        h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
+        // What to do next comes straight after the verdict: when to check again, where to go, then slip and sharing.
+        days > 0 && h('p', { class: 'recheck', 'data-testid': 'recheck' }, tx('res.recheck', { date: dateText })),
+        doctor && h('p', { class: 'where' }, tx('res.where')),
+        child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
+        slipBtn,
+        shareBox,
+        fuCard,
+      ),
+      h(
+        'div',
+        { class: 'res-more' },
+        nearRow,
+        nearPointRow(p),
+        notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
+        local && trendBlock(p, light, tx as FuTx, langInfo(lang()).bcp47, !borderHead && !(isCappedChart(p.chart) && verdict(p, passLine) === 'green')),
+        hasRx && !shared && !sampling && rxBox,
+        simulatePanel(p, passLine),
+        !shared &&
+          !sampling &&
+          h(
+            'details',
+            { class: 'more-tools', 'data-testid': 'more-tools' },
+            h('summary', {}, tx('res.moreTools')),
+            !hasRx && rxBox,
+            !isUrgent && moreChecks(p),
+            local && clinicBox(p, tx as FuTx, download),
+          ),
+        shared
+          ? h('button', { class: 'primary', 'data-testid': 'save-shared', onclick: saveShared }, tx('res.save'))
+          : h('button', { class: 'primary', 'data-testid': 'another', onclick: () => ((location.hash = '#/check'), undefined) }, tx('res.another')),
+        disclaimer(),
+      ),
     ),
   );
   void speakStep(head[light][0], tx(head[light][0]), lang());
