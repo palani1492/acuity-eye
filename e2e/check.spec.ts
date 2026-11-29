@@ -485,3 +485,90 @@ test('screener swipe: a 40 px drag on the E answers like the arrow; short drags 
   }
   await page.waitForURL(/#\/check\/p1-cover-left$/);
 });
+
+// ---- Camera distance guide (preview). No real camera: Chromium's fake stream + window.__acuityFakeFace. ----
+async function toDistance(page: Page) {
+  await page.goto('/?fast=1&seed=7');
+  await page.getByTestId('start').click();
+  await page.getByTestId('name').fill('Amma');
+  await page.getByTestId('age').fill('54');
+  await page.getByTestId('who-next').click();
+  await page.getByTestId('card-done').click();
+  await expect(page.getByTestId('dist-title')).toHaveText('Stand 3 metres away');
+}
+async function camPrep(page: Page) {
+  await prep(page);
+  await page.context().grantPermissions(['camera']);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __tracks: MediaStreamTrack[] };
+    w.__tracks = [];
+    const md = navigator.mediaDevices;
+    const orig = md.getUserMedia.bind(md);
+    md.getUserMedia = async (c) => {
+      const s = await orig(c);
+      w.__tracks.push(...s.getTracks());
+      return s;
+    };
+  });
+}
+const setFace = (page: Page, ipdPx: number | null) => page.evaluate((v) => (window.__acuityFakeFace = v === null ? {} : { ipdPx: v }), ipdPx);
+/** Eye gap in video pixels that reads as `m` metres with the default 65 degree field of view. */
+const ipdAt = (page: Page, m: number) =>
+  page.evaluate((metres) => {
+    const v = document.querySelector('video')!;
+    const long = Math.max(v.videoWidth, v.videoHeight);
+    const focal = long / 2 / Math.tan((65 * Math.PI) / 360);
+    return (63 * focal) / (metres * 1000);
+  }, m);
+
+test('camera guide: Face the phone, Come closer, Step back, Stop, and the camera is released', async ({ page }) => {
+  await camPrep(page);
+  await toDistance(page);
+  await expect(page.getByTestId('cam-open')).toHaveText('Check my distance with the camera (preview)');
+  await page.evaluate(() => (window.__acuityFakeFace = {}));
+  await page.getByTestId('cam-open').click();
+  await expect(page.getByTestId('cam-note')).toContainText('Preview: estimate only. Use a tape or floor tiles for the test.');
+  await expect(page.getByTestId('cam-big')).toHaveText('Face the phone');
+  await page.waitForFunction(() => document.querySelector('video')!.videoWidth > 0);
+  await setFace(page, await ipdAt(page, 5));
+  await expect(page.getByTestId('cam-big')).toHaveText('Come closer');
+  await setFace(page, await ipdAt(page, 1.5));
+  await expect(page.getByTestId('cam-big')).toHaveText('Step back');
+  await setFace(page, await ipdAt(page, 3));
+  await expect(page.getByTestId('cam-big')).toHaveText("Stop, you're at about 3.0 m");
+  await expect(page.getByTestId('cam-est')).toHaveText('About 3.0 m');
+  await page.getByTestId('cam-done').click();
+  await expect(page.getByTestId('cam-panel')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __tracks: MediaStreamTrack[] }).__tracks.map((t) => t.readyState))).toEqual(['ended']);
+  // It never blocked or changed the test: the normal button still carries on.
+  await page.getByTestId('dist-ready').click();
+  await expect(page.getByTestId('eye-start')).toBeVisible();
+});
+
+test('camera guide: one-tap calibration is saved for later checks', async ({ page }) => {
+  await camPrep(page);
+  await toDistance(page);
+  await page.evaluate(() => (window.__acuityFakeFace = { ipdPx: 30 }));
+  await page.getByTestId('cam-open').click();
+  // 30 px reads as nearer than 3 m with the default focal length; calibrating says "this is 3 m".
+  await expect(page.getByTestId('cam-big')).toHaveText('Step back');
+  await page.getByTestId('cam-calibrate').click();
+  await expect(page.getByTestId('cam-note')).toContainText('Saved on this phone');
+  await expect(page.getByTestId('cam-big')).toHaveText("Stop, you're at about 3.0 m");
+  const long = await page.evaluate(() => Math.max(document.querySelector('video')!.videoWidth, document.querySelector('video')!.videoHeight));
+  const saved = await page.evaluate(() => Object.entries(localStorage).find(([k]) => k.endsWith('camFocalRel'))?.[1]);
+  expect(Number(saved)).toBeCloseTo((30 * 3000) / 63 / long, 3);
+  await page.getByTestId('cam-done').click();
+});
+
+test('camera guide: camera denied gives a calm message and the normal flow carries on', async ({ page }) => {
+  await prep(page);
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));
+  });
+  await toDistance(page);
+  await page.getByTestId('cam-open').click();
+  await expect(page.getByTestId('cam-big')).toContainText('The camera is not available');
+  await page.getByTestId('dist-ready').click();
+  await expect(page.getByTestId('eye-start')).toBeVisible();
+});

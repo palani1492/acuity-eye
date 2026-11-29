@@ -14,6 +14,7 @@ This is a screening tool, not a prescription and not a diagnosis. Every result s
 ## Privacy
 - Results are kept on the phone (localStorage). No account, no server database.
 - The family share link carries the result in the URL `#fragment`, which browsers do not send to the server.
+- Camera distance preview (optional, only when the button is pressed): camera frames are read on the phone by a face detector served from this site. They are never uploaded, recorded or saved, and the camera is released when the guide closes. Only a number is kept, the camera's focal length from the optional one-tap calibration, in localStorage. It is an estimate and never changes scoring.
 - The calendar reminder (.ics) has no health detail, only "eye re-check".
 - Voice: on the live site the browser's own recogniser is used (in Chrome it runs on Google's servers). With a Sarvam key on the server, short audio clips go to Sarvam for speech-to-text and are not stored by the app. The offline own-voice matcher runs entirely on the phone.
 

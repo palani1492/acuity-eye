@@ -15,6 +15,7 @@ A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and sa
 |---|---|
 | Screen size | Hold a bank or Aadhaar card to the screen and match the box |
 | Distance | 3 m by tape, 5 floor tiles of 60 cm, or arm spans |
+| Preview: camera distance guard | Optional. The front camera reads the eye gap and says Come closer / Step back / Stop (±15%). An estimate only: it never changes the score or blocks the test. Frames stay on the phone |
 | Distance vision, each eye | Tumbling E, logMAR steps 6/60 → 6/6, WHO rule (more than half right per line) |
 | Pinhole retest | If an eye is weak: improves → glasses likely; doesn't → see a doctor |
 | Reading vision | N-sizes at 40 cm, with a reading-glasses power to try by age |
@@ -49,6 +50,6 @@ docker compose up    # http://localhost:3000, works with no key
 Optional: `SARVAM_API_KEY` in `.env` enables server speech-to-text. `DAILY_STT_CAP` limits calls per day (default 3000).
 
 ## Stack
-Vite + TypeScript PWA (works offline after the first visit), Express server, Vercel. Dependencies that touch the network: the browser's speech recogniser, and Sarvam (optional).
+Vite + TypeScript PWA (works offline after the first visit), Express server, Vercel. Face detection for the distance preview: MediaPipe Tasks Vision (`@mediapipe/tasks-vision`, `blaze_face_short_range`), loaded only when the button is pressed, with its wasm and model served from this site (the wasm is copied from `node_modules` at build time). Dependencies that touch the network: the browser's speech recogniser, and Sarvam (optional).
 
 Screening only. Not a prescription.

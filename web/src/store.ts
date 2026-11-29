@@ -106,3 +106,15 @@ export function savePerson(p: Person) {
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
+
+/**
+ * Front-camera focal length for the distance guide (preview), as a fraction of the frame's long side.
+ * Saved by the one-tap "I'm at my measured distance" step so other family members get accurate readings.
+ */
+export function getCamFocalRel(): number | null {
+  const v = read<number | null>('camFocalRel', null);
+  return typeof v === 'number' && v > 0.2 && v < 10 ? v : null;
+}
+export function setCamFocalRel(rel: number) {
+  write('camFocalRel', rel);
+}

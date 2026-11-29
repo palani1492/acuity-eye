@@ -87,7 +87,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirstPage(request));
     return;
   }
-  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/audio/') || PRECACHE.includes(url.pathname)) {
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/audio/') || url.pathname.startsWith('/mediapipe/') || PRECACHE.includes(url.pathname)) {
     event.respondWith(cacheFirst(request));
   }
 });

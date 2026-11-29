@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -34,10 +34,30 @@ function swManifest(): Plugin {
   };
 }
 
+/**
+ * Copies the MediaPipe wasm the face detector needs (the non-module "internal" pair, about 15 MB) from
+ * node_modules into web/public/mediapipe/wasm/ so it is served from this site (no CDN). Git-ignored.
+ */
+function mediapipeWasm(): Plugin {
+  return {
+    name: 'nazar-mediapipe-wasm',
+    buildStart() {
+      const from = join(import.meta.dirname, 'node_modules/@mediapipe/tasks-vision/wasm');
+      const to = join(import.meta.dirname, 'web/public/mediapipe/wasm');
+      if (!existsSync(from)) return;
+      mkdirSync(to, { recursive: true });
+      for (const f of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) {
+        const dst = join(to, f);
+        if (!existsSync(dst) || statSync(dst).size !== statSync(join(from, f)).size) copyFileSync(join(from, f), dst);
+      }
+    },
+  };
+}
+
 export default defineConfig({
   root: 'web',
   publicDir: 'public',
-  plugins: [swManifest()],
+  plugins: [mediapipeWasm(), swManifest()],
   build: { outDir: '../dist', emptyOutDir: true },
   server: { port: 5174, proxy: { '/api': 'http://localhost:3000' } },
   test: {

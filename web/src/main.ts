@@ -17,6 +17,7 @@ import { plateSet, scoreColour } from './colour';
 import { parseDuoAlternatives, DUO_NOTE, type Duo } from './duochrome';
 import { swipeDir } from './swipe';
 import { h, svg, wait, Aborted } from './ui';
+import { openDistGuard } from './distguard';
 import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
 import { encodeResult, decodeResult, waLink, followUpDays, addDays, icsEvent } from './report';
 
@@ -284,10 +285,27 @@ async function cardScreen(ctx: Ctx): Promise<number> {
 
 async function distanceScreen(ctx: Ctx): Promise<number> {
   return new Promise((resolve, reject) => {
+    let stopGuard: (() => void) | null = null;
+    const endGuard = () => (stopGuard?.(), (stopGuard = null));
     const render = () => {
+      endGuard();
       const d = getSettings().distanceMm;
       const three = d === 3000;
-      const ready = h('button', { class: 'primary', 'data-testid': 'dist-ready', onclick: () => resolve(d) }, tx('dist.ready'));
+      const ready = h('button', { class: 'primary', 'data-testid': 'dist-ready', onclick: () => (endGuard(), resolve(d)) }, tx('dist.ready'));
+      const camHost = h('div', { 'data-testid': 'cam-host' });
+      const camBtn = h(
+        'button',
+        {
+          class: 'link',
+          'data-testid': 'cam-open',
+          onclick: () => {
+            endGuard();
+            camBtn.hidden = true;
+            stopGuard = openDistGuard(camHost, d, tx, () => ((camBtn.hidden = false), (stopGuard = null)));
+          },
+        },
+        tx('cam.btn'),
+      );
       autoPress(ready, ctx.signal);
       screen(
         'check/distance',
@@ -300,6 +318,8 @@ async function distanceScreen(ctx: Ctx): Promise<number> {
           h('ul', { class: 'how' }, ...(three ? [h('li', {}, tx('dist.tape')), h('li', {}, tx('dist.tiles')), h('li', {}, tx('dist.arms'))] : [h('li', {}, tx('dist.tape2'))])),
           h('p', { class: 'hint' }, tx('dist.prop')),
           ready,
+          camBtn,
+          camHost,
           h(
             'button',
             { class: 'link', 'data-testid': 'dist-toggle', onclick: () => (setSettings({ distanceMm: three ? 2000 : 3000 }), render()) },
@@ -308,7 +328,7 @@ async function distanceScreen(ctx: Ctx): Promise<number> {
         ),
       );
     };
-    ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
+    ctx.signal.addEventListener('abort', () => (endGuard(), reject(new Aborted())), { once: true });
     render();
   });
 }

@@ -854,3 +854,11 @@ body.sampling {
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* Camera distance guide (preview) */
+.cam-panel { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; padding: 12px 0; }
+.cam-big { font-size: clamp(1.6rem, 7vw, 2.4rem); font-weight: 700; line-height: 1.15; margin: 0; }
+.cam-big[data-state='stop'] { color: #1f7a3d; }
+.cam-big[data-state='closer'], .cam-big[data-state='back'] { color: #a85d00; }
+.cam-est { font-size: 1.1rem; margin: 0; min-height: 1.4em; }
+.cam-video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
