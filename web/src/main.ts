@@ -443,7 +443,7 @@ function whoScreen(ctx: Ctx): Promise<Person> {
   return clicked(next, ctx.signal).then(() => ({
     id: (sampling ? undefined : findByName(name.value)?.id) ?? newId(), // same name = same person: the new check joins their history
     name: name.value.trim() || `${tx('who.name')} ${n}`,
-    age: age.value ? Number(age.value) : null,
+    age: ageOf(age.value),
     at: new Date().toISOString(),
     distanceMm: getSettings().distanceMm,
     ...(rx && !rxIsEmpty(rx) ? { rx } : {}),
@@ -1641,7 +1641,7 @@ function nextPersonScreen(ctx: Ctx, s: Session): Promise<Screened | null> {
   );
   name.select();
   return Promise.race([
-    clicked(test, ctx.signal).then(() => ({ name: name.value.trim() || `${tx('who.name')} ${n}`, age: age.value ? Number(age.value) : null, right: null, left: null }) as Screened),
+    clicked(test, ctx.signal).then(() => ({ name: name.value.trim() || `${tx('who.name')} ${n}`, age: ageOf(age.value), right: null, left: null }) as Screened),
     clicked(finish, ctx.signal).then(() => null),
   ]);
 }
@@ -1745,6 +1745,12 @@ function sessionScreen(id: string) {
 }
 
 // ---------- Router ----------
+
+/** Age from the form: a whole number 1 to 110, else not given (reader power and borderline rules use it). */
+function ageOf(v: string): number | null {
+  const n = Math.round(Number(v));
+  return v.trim() && Number.isFinite(n) && n >= 1 && n <= 110 ? n : null;
+}
 
 function route() {
   unmountSlip();
