@@ -14,6 +14,7 @@ This is a screening tool, not a prescription and not a diagnosis. Every result s
 ## Privacy
 - Results are kept on the phone (localStorage). No account, no server database.
 - The family share link carries the result in the URL `#fragment`, which browsers do not send to the server.
+- Glasses prescription (preview): the photo is read by OCR (tesseract.js) on the phone. The photo is not uploaded or stored, no OCR request leaves our own origin, and the prescription is saved on the phone only. It is never put in the share link or the URL fragment.
 - The calendar reminder (.ics) has no health detail, only "eye re-check".
 - Voice: on the live site the browser's own recogniser is used (in Chrome it runs on Google's servers). With a Sarvam key on the server, short audio clips go to Sarvam for speech-to-text and are not stored by the app. The offline own-voice matcher runs entirely on the phone.
 

@@ -1,5 +1,6 @@
 import { STORE_PREFIX } from './brand';
 import type { Lang } from './langs';
+import type { Rx } from './rx';
 
 export interface Calibration {
   pxPerMm: number;
@@ -37,6 +38,8 @@ export interface Person {
   dial?: { right?: boolean; left?: boolean };
   /** Red-green check, which half looked sharper, per eye. A hint only; never part of the verdict. */
   duo?: { right?: 'red' | 'green' | 'same'; left?: 'red' | 'green' | 'same' };
+  /** Glasses prescription, typed or read from a photo (preview). Phone only: never in the share link (see KEYS in report.ts). */
+  rx?: Rx;
 }
 
 export const URGENT_FLAGS = ['sudden', 'curtain', 'pain', 'injury'] as const;
@@ -105,4 +108,10 @@ export function savePerson(p: Person) {
 }
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10);
+}
+
+/** Save or replace one person's glasses prescription on this phone. */
+export function saveRx(id: string, rx: Rx) {
+  const p = getPeople().find((x) => x.id === id);
+  if (p) savePerson({ ...p, rx });
 }

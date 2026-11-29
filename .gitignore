@@ -10,3 +10,4 @@ spike/
 .vercel
 .env*
 
+web/public/ocr/
