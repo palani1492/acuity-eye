@@ -226,6 +226,10 @@ test('reading check, diabetes note and all extra checks reach the result', async
   await tapYesNo(page, 'amsler-left', 'amsler', true);
   await tapYesNo(page, 'dial-right', 'dial', true);
   await tapYesNo(page, 'dial-left', 'dial', false);
+  // The extras before ran at reading distance; the red-green letters are drawn for the mark, so the person walks back first.
+  await page.waitForURL(/#\/check\/duo-mark$/);
+  await expect(page.getByTestId('mark-title')).toContainText('Walk back to your mark, 3 m away');
+  await page.getByTestId('mark-start').click();
   // Red-green check: the right eye sees red sharper, the left eye the same. One screen per eye, two halves of equal size.
   await page.waitForURL(/#\/check\/duo-right$/);
   const halves = await page.locator('[data-testid=duo] .duo-half svg').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));

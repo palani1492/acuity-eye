@@ -30,7 +30,7 @@ The app speaks in recorded Tamil (Sarvam Bulbul clips, committed in `web/public/
 3. **Distance:** stand 3 m away, or count 5 floor tiles of 60 cm. Prop the phone at eye height.
 4. Tap **Start** and walk back to the mark while a countdown runs (say **"start"** to skip it). Cover one eye. Say **up / down / left / right** or **"can't see"**, or tap the arrows.
    - If the app can't hear you, it asks again and never scores that as wrong. After 2 tries it says a helper can tap the arrows.
-   - **No walking back:** the second eye and the pinhole retest start when you say **"start"** from the mark (**"wait"** pauses, **"skip"** skips the pinhole), or by themselves after a countdown.
+   - **No walking back:** the second eye and the pinhole retest start when you say **"start"** from the mark (**"wait"** pauses, **"skip"** skips the pinhole), or by themselves after a countdown. The same holds for the red-green extra check, which is read from the mark.
    - Say **"no, left"** to fix your last answer.
 5. Answer the 5 yes/no safety questions. Any "yes" (sudden loss, a curtain over your sight, pain, injury) shows **"Go to an eye hospital today"**.
 

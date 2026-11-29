@@ -127,9 +127,10 @@ function clicked(el: HTMLElement, signal: AbortSignal): Promise<void> {
 // Hands-free starts. Set to 0 in browser tests (e2e/silence.ts) and with ?fast, so a tap goes straight on.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const NO_COUNTDOWN = FAST || !!(window as any).__acuityNoCountdown;
-const STEP_BACK_S = NO_COUNTDOWN ? 0 : 5;
+const STEP_BACK_S = NO_COUNTDOWN ? 0 : 8; // 3 m and turning round takes an older person 6-8 s; "start" skips it
 const AT_MARK_S = 8;
 const PINHOLE_S = 20;
+const MARK_AGAIN_S = 12; // prop the phone up again, then walk 3 m
 
 /**
  * Starts the next step for someone standing at the mark, so nobody walks back to the phone: a big countdown starts it
@@ -366,6 +367,7 @@ async function runCheck(sample = false) {
       keep(person);
       person.amsler = { right: await amslerQ(ctx, 'right', pxPerMm), left: await amslerQ(ctx, 'left', pxPerMm) };
       person.dial = { right: await dialQ(ctx, 'right'), left: await dialQ(ctx, 'left') };
+      await backToMark(ctx, distanceMm); // the red-green letters are drawn for the mark, and short sight only shows at distance
       person.duo = { right: await duoQ(ctx, 'right', pxPerMm, distanceMm), left: await duoQ(ctx, 'left', pxPerMm, distanceMm) };
       keep(person);
     }
@@ -1166,6 +1168,17 @@ async function dialQ(ctx: Ctx, eye: 'right' | 'left'): Promise<boolean> {
   }
   const art = svg(`<svg class="dial" viewBox="0 0 100 100" aria-hidden="true" data-testid="dial"><g stroke="#000" stroke-width="0.8" shape-rendering="geometricPrecision">${spokes}</g></svg>`);
   return ask(ctx, { step: `dial-${eye}`, label: tx(eye === 'right' ? 'eye.right' : 'eye.left'), art, q: tx(key), qKey: key, choices: yesNo('dial'), parse: parseYN, hint: 'voice.yesno' });
+}
+
+/** The extra checks before this run at reading distance. Prop the phone up again and walk back; "start" or the countdown begins. */
+async function backToMark(ctx: Ctx, distanceMm: number) {
+  const vars = { d: String(Math.round(distanceMm / 100) / 10) };
+  const start = h('button', { class: 'primary', 'data-testid': 'mark-start' }, tx('go.now'));
+  const slot = h('div', { class: 'go-slot', 'data-testid': 'go-slot' });
+  screen('check/duo-mark', h('main', { class: 'form cover' }, distanceArt(Math.abs(distanceMm - 3000) < 1), h('h1', { tabindex: -1, 'data-testid': 'mark-title' }, tx('go.stepBack', vars)), h('p', {}, tx('dist.prop')), slot, start));
+  const spoken = say(ctx, 'go.stepBack', vars).catch(() => {});
+  await handsFree(ctx, { seconds: MARK_AGAIN_S, slot, start, hint: 'go.voice', spoken: voiceOn() ? spoken.then(() => say(ctx, 'go.voice')).catch(() => {}) : spoken, countNow: true });
+  stopSpeaking();
 }
 
 /**

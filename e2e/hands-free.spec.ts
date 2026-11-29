@@ -103,7 +103,7 @@ test('first eye: the walk-back countdown ends on its own', async ({ page }) => {
   await setup(page, '?seed=7');
   await page.getByTestId('eye-start').click();
   await expect(page.getByTestId('countdown')).toBeVisible();
-  await expect(page.getByTestId('optotype')).toBeVisible({ timeout: 9_000 });
+  await expect(page.getByTestId('optotype')).toBeVisible({ timeout: 14_000 });
 });
 
 test('pinhole: "skip" by voice moves on to the second eye, which also starts hands-free', async ({ page }) => {
