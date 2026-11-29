@@ -769,3 +769,49 @@ body.sampling {
   text-align: center;
   font-weight: 600;
 }
+
+/* See what they see */
+.sim {
+  display: grid;
+  gap: 8px;
+}
+.sim h2,
+.sim h3 {
+  font-size: 1rem;
+  margin: 4px 0 0;
+}
+.sim-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .sim-row {
+    grid-template-columns: 1fr;
+  }
+}
+.sim-pane {
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.sim-pane figcaption {
+  padding: 8px 12px;
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+}
+.sim-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

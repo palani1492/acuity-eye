@@ -5,7 +5,8 @@ import { LANGS, langInfo, type Lang } from './langs';
 import { LINES, letterHeightMm, CARD_WIDTH_MM, CARD_HEIGHT_MM, lineByName, nearEquivalent, NEAR_MM, NEAR_SIZES, lineIndex } from './optics';
 import { Staircase, seededRng, type Answer, type Dir, type StairOptions } from './staircase';
 import { getSettings, setSettings, validCalibration, setCalibration, savePerson, getPeople, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
-import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower } from './verdict';
+import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower, pinholeHelps } from './verdict';
+import { blurPx, sceneSvg, coloursSvg } from './simulate';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
 import { beep } from './beep';
@@ -739,6 +740,37 @@ function download(name: string, body: string, type: string) {
   setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
 }
 
+/** "See what <name> sees": the bus board blurred to the worse eye, next to a sharp one. Only when an eye did not pass. */
+function simulatePanel(p: Person, passLine: string) {
+  const tested = [p.right, p.left].filter((e): e is EyeResult => !!e);
+  if (!tested.some((e) => !eyePasses(e, passLine))) return null;
+  const worse = tested.reduce((a, b) => (b.logmar > a.logmar ? b : a));
+  // The pinhole did not help (or an eye sees nothing of the chart): glasses may not fix it, so do not promise them. Same rule as the red light.
+  const noGlasses = tested.some((e) => !eyePasses(e, passLine) && (e.pinhole ? !pinholeHelps(e) : e.line === null));
+  const afterKey: CopyKey = noGlasses ? 'sim.doctor' : 'sim.glasses';
+  const pane = (label: string, blur: number, testId: string) =>
+    h('figure', { class: 'sim-pane', 'data-testid': testId }, svg(sceneSvg(blur)), h('figcaption', {}, label));
+  const rg = p.colour === 'possible-rg';
+  const colourPane = (label: string, deutan: boolean, testId: string) =>
+    h('figure', { class: 'sim-pane sim-small', 'data-testid': testId }, svg(coloursSvg(deutan, { red: tx('sim.red'), green: tx('sim.green') })), h('figcaption', {}, label));
+  return h(
+    'section',
+    { class: 'sim', 'data-testid': 'sim' },
+    h('h2', {}, tx('sim.title', { name: p.name })),
+    h('p', { class: 'sr-only', 'data-testid': 'sim-alt' }, tx('sim.alt', { name: p.name, now: tx('sim.now'), after: tx(afterKey) })),
+    h('div', { class: 'sim-row', 'aria-hidden': 'true' }, pane(tx('sim.now'), blurPx(worse.logmar), 'sim-now'), pane(tx(afterKey), 0, 'sim-after')),
+    rg &&
+      h(
+        'div',
+        { 'data-testid': 'sim-colour' },
+        h('h3', {}, tx('sim.colourTitle')),
+        h('p', { class: 'sr-only' }, tx('sim.colourAlt')),
+        h('div', { class: 'sim-row', 'aria-hidden': 'true' }, colourPane(tx('sim.colourNormal'), false, 'sim-colour-normal'), colourPane(tx('sim.colourRg'), true, 'sim-colour-rg')),
+      ),
+    h('p', { class: 'hint' }, tx('sim.foot')),
+  );
+}
+
 function renderResult(p: Person, shared: boolean, step: string) {
   flow?.abort();
   setLangAttr();
@@ -841,6 +873,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
       h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
       h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
       nearRow,
+      simulatePanel(p, passLine),
       notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
       light !== 'green' && h('p', { class: 'where' }, tx('res.where')),
       child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
