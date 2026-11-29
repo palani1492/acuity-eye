@@ -4,8 +4,8 @@ export default defineConfig({
   testDir: 'e2e',
   timeout: 30_000,
   // Headless and muted: no test run may make a sound (speech and clips are stubbed in e2e/silence.ts).
-  use: { baseURL: 'http://127.0.0.1:3100', permissions: [], headless: true, launchOptions: { args: ['--mute-audio'] } },
-  webServer: {
+  use: { baseURL: process.env.BASE_URL ?? 'http://127.0.0.1:3100', permissions: [], headless: true, launchOptions: { args: ['--mute-audio'] } },
+  webServer: process.env.BASE_URL ? undefined : {
     command: 'npm run build && PORT=3100 SARVAM_API_KEY= node server/index.js',
     url: 'http://127.0.0.1:3100/api/health',
     reuseExistingServer: false,
