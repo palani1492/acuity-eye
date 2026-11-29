@@ -51,7 +51,7 @@ export interface Settings {
 }
 
 const mem = new Map<string, string>();
-function read<T>(k: string, fallback: T): T {
+export function read<T>(k: string, fallback: T): T {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORE_PREFIX + k) : mem.get(k);
     return raw ? (JSON.parse(raw) as T) : fallback;
@@ -59,7 +59,7 @@ function read<T>(k: string, fallback: T): T {
     return fallback;
   }
 }
-function write(k: string, v: unknown) {
+export function write(k: string, v: unknown) {
   const raw = JSON.stringify(v);
   try {
     if (typeof localStorage !== 'undefined') localStorage.setItem(STORE_PREFIX + k, raw);

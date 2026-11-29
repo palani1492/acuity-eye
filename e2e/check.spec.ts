@@ -49,11 +49,11 @@ async function finishChecks(page: Page) {
   await page.getByTestId('extra-skip').click();
 }
 
-async function setup(page: Page) {
+async function setup(page: Page, name = 'Amma', age = '54') {
   await page.goto('/?fast=1&seed=7');
   await page.getByTestId('start').click();
-  await page.getByTestId('name').fill('Amma');
-  await page.getByTestId('age').fill('54');
+  await page.getByTestId('name').fill(name);
+  await page.getByTestId('age').fill(age);
   await page.getByTestId('who-next').click();
   await expect(page.getByTestId('card-box')).toBeVisible();
   await page.getByTestId('card-done').click();
@@ -302,4 +302,92 @@ test('astigmatism dial: every spoke is three parallel lines the same distance ap
   });
   expect(gaps.length).toBeGreaterThan(20);
   for (const g of gaps) expect(g).toBeCloseTo(2.2, 1);
+});
+
+test('family share: WhatsApp text carries a link that opens the result on another phone; calendar has no result', async ({ page, browser }) => {
+  await prep(page);
+  await setup(page, 'Meena', '9');
+  await page.getByTestId('eye-start').click();
+  await answerEye(page, downTo('6/24'));
+  await page.getByTestId('pin-start').click();
+  await answerEye(page, downTo('6/9'));
+  await page.getByTestId('eye-start').click();
+  await answerEye(page, downTo('6/6'));
+  await finishChecks(page);
+  await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'amber');
+  await expect(page.getByTestId('counsel')).toContainText('not a weakness');
+  await expect(page.getByTestId('recheck')).toContainText('Next check by');
+
+  const href = (await page.getByTestId('share-wa').getAttribute('href'))!;
+  expect(href.startsWith('https://wa.me/?text=')).toBe(true);
+  const text = decodeURIComponent(href.slice('https://wa.me/?text='.length));
+  expect(text).toContain("Meena's eye check");
+  expect(text).toContain('Right eye 6/24');
+  expect(text).toContain('Screening only, not a prescription.');
+  const link = text.match(/(http\S+#\/r\/[A-Za-z0-9_-]+)/)![1];
+
+  // The calendar reminder names the person and the date, never the result.
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('share-ics').click()]);
+  const ics = await (await import('node:fs/promises')).readFile((await dl.path())!, 'utf8');
+  expect(ics).toContain('SUMMARY:Eye re-check: Meena');
+  expect(ics).not.toMatch(/6\/\d+|amber|glasses for/i);
+
+  // A different phone: fresh storage, no server involved.
+  const other = await browser.newContext();
+  const p2 = await other.newPage();
+  await prep(p2);
+  await p2.goto(link);
+  await expect(p2.getByTestId('shared-note')).toBeVisible();
+  await expect(p2.getByTestId('res-right')).toContainText('with pinhole: 6/9');
+  await expect(p2.getByTestId('light')).toHaveAttribute('data-light', 'amber');
+  await p2.reload();
+  await expect(p2.getByTestId('res-right')).toContainText('6/24');
+  await p2.getByTestId('save-shared').click();
+  await p2.getByRole('link', { name: '‹ Home' }).click();
+  await expect(p2.getByTestId('person')).toContainText('Meena');
+  await p2.goto(link.replace(/#\/r\/.*/, '#/r/broken'));
+  await expect(p2.getByTestId('bad-link')).toBeVisible();
+  await other.close();
+});
+
+test('screener: a class of three, fixed 6/9 line, refer list first, CSV download', async ({ page }) => {
+  await prep(page);
+  await page.goto('/?fast=1&seed=7');
+  await page.getByTestId('screener').click();
+  await page.getByTestId('group').fill('Class 5B');
+  await page.getByTestId('line-6-9').check();
+  await page.getByTestId('scr-start').click();
+  await page.getByTestId('card-done').click();
+  await page.getByTestId('dist-ready').click();
+  const kids: [string, string, string][] = [
+    ['Ravi', '6/6', '6/6'], // pass
+    ['Meena', '6/18', '6/6'], // right eye refer
+    ['Arjun', '6/9', '6/9'], // exactly the line: pass
+  ];
+  for (const [i, [name, r, l]] of kids.entries()) {
+    await page.waitForURL(new RegExp(`#/check/screen-who-${i + 1}$`));
+    await page.getByTestId('name').fill(name);
+    await page.getByTestId('scr-test').click();
+    for (const [eye, finest] of [['right', r], ['left', l]] as const) {
+      await page.waitForURL(new RegExp(`#/check/p${i + 1}-cover-${eye}$`));
+      await page.getByTestId('eye-start').click();
+      // Fixed mode only ever shows the 6/9 line.
+      await expect(page.getByTestId('optotype')).toHaveAttribute('data-line', '6/9');
+      await answerEye(page, downTo(finest));
+    }
+  }
+  await page.waitForURL(/#\/check\/screen-who-4$/);
+  await expect(page.getByTestId('scr-last')).toContainText('Arjun, pass');
+  await page.getByTestId('scr-finish').click();
+  await expect(page.getByTestId('scr-summary')).toContainText('3 tested · 1 to refer');
+  await expect(page.getByTestId('roster-row').first()).toContainText('Meena');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('scr-csv').click()]);
+  const csv = await (await import('node:fs/promises')).readFile((await dl.path())!, 'utf8');
+  expect(csv).toContain('"Class 5B"');
+  expect(csv).toMatch(/"Meena","","refer","pass","refer"/);
+  expect(csv.trim().split('\r\n')).toHaveLength(4);
+  // Listed under past screenings.
+  await page.getByRole('link', { name: '‹ Home' }).click();
+  await page.getByTestId('screener').click();
+  await expect(page.getByTestId('session')).toContainText('Class 5B · 3');
 });

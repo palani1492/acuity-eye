@@ -1,10 +1,10 @@
 import './styles.css';
 import { BRAND } from './brand';
 import { t, type CopyKey } from './i18n';
-import { LANGS, type Lang } from './langs';
+import { LANGS, langInfo, type Lang } from './langs';
 import { LINES, letterHeightMm, CARD_WIDTH_MM, CARD_HEIGHT_MM, lineByName, nearEquivalent, NEAR_MM, NEAR_SIZES, lineIndex } from './optics';
-import { Staircase, seededRng, type Answer, type Dir } from './staircase';
-import { getSettings, setSettings, validCalibration, setCalibration, savePerson, getPeople, newId, FLAGS, type EyeScore, type Person } from './store';
+import { Staircase, seededRng, type Answer, type Dir, type StairOptions } from './staircase';
+import { getSettings, setSettings, validCalibration, setCalibration, savePerson, getPeople, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
 import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower } from './verdict';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
@@ -14,6 +14,8 @@ import { parseYesNo, parseDigit, firstClear } from './replies';
 import { parseAlternatives } from './answers';
 import { plateSet, scoreColour } from './colour';
 import { h, svg, wait, Aborted } from './ui';
+import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
+import { encodeResult, decodeResult, waLink, followUpDays, addDays, icsEvent } from './report';
 
 const root = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -91,6 +93,7 @@ function home() {
       demoE(),
       h('p', { class: 'need' }, tx('home.steps')),
       h('button', { class: 'primary', 'data-testid': 'start', onclick: () => ((location.hash = '#/check'), undefined) }, tx('home.start')),
+      h('a', { class: 'link', href: '#/screen', 'data-testid': 'screener' }, tx('home.screener')),
       people.length > 0 &&
         h(
           'section',
@@ -282,11 +285,11 @@ function distanceArt(three: boolean) {
   );
 }
 
-async function coverScreen(ctx: Ctx, eye: 'right' | 'left') {
+async function coverScreen(ctx: Ctx, eye: 'right' | 'left', tag = '') {
   const key: CopyKey = eye === 'right' ? 'eye.coverLeft' : 'eye.coverRight';
   const start = h('button', { class: 'primary', 'data-testid': 'eye-start' }, tx('eye.start'));
   screen(
-    `check/cover-${eye}`,
+    `check/${tag}cover-${eye}`,
     h(
       'main',
       { class: 'form cover' },
@@ -351,11 +354,13 @@ interface OptoSpec {
   /** E height in CSS px for staircase line index i (0 = largest). */
   sizePx: (i: number) => number;
   name: (i: number) => string;
+  /** Screener: one fixed line, stricter pass rule. */
+  stair?: StairOptions;
 }
 
 /** Tumbling-E staircase. Answers come from voice, the tap pad or the keyboard; all three always work. */
 async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; trials: number }> {
-  const st = new Staircase({ rng: SEED ? seededRng(Number(SEED) + o.seedOff) : Math.random });
+  const st = new Staircase({ ...o.stair, rng: SEED ? seededRng(Number(SEED) + o.seedOff) : Math.random });
   const stage = h('div', { class: 'stage', 'data-testid': 'stage' });
   const progress = h('p', { class: 'progress', 'data-testid': 'progress' });
   const status = h('p', { class: 'voice-status', 'data-testid': 'voice-status', 'aria-live': 'polite' });
@@ -661,10 +666,28 @@ async function dialQ(ctx: Ctx, eye: 'right' | 'left'): Promise<boolean> {
 }
 
 function resultScreen(id: string) {
-  flow?.abort();
-  setLangAttr();
   const p = getPeople().find((x) => x.id === id);
   if (!p) return home();
+  renderResult(p, false, `result/${id}`);
+}
+
+function sharedScreen(code: string) {
+  const p = decodeResult(code);
+  if (p) return renderResult(p, true, `r/${code}`);
+  flow?.abort();
+  screen('r', h('main', { class: 'result' }, h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`), h('p', { class: 'light red', 'data-testid': 'bad-link' }, tx('res.badLink'))));
+}
+
+function download(name: string, body: string, type: string) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([body], { type })), download: name });
+  document.body.append(a);
+  a.click();
+  setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+}
+
+function renderResult(p: Person, shared: boolean, step: string) {
+  flow?.abort();
+  setLangAttr();
   const passLine = getSettings().passLine;
   const light = personLight(p, passLine);
   const isUrgent = urgent(p);
@@ -701,24 +724,233 @@ function resultScreen(id: string) {
       h('strong', {}, tx('res.near', { n: near.n ? `N${near.n}` : tx('res.notseen') })),
       h('p', {}, nearPasses(near.n) ? tx('res.nearOk') : power ? tx('res.readers', { power }) : tx('res.nearYoung')),
     );
+  // Glasses advice for children when glasses are the likely fix (not for urgent symptoms).
+  const child = p.age !== null && p.age < 18 && light !== 'green' && !isUrgent;
+  const days = followUpDays(light, isUrgent);
+  const tested = p.at ? new Date(p.at) : new Date();
+  const due = addDays(tested, days);
+  const dateText = due.toLocaleDateString(langInfo(lang()).bcp47, { day: 'numeric', month: 'long', year: 'numeric' });
+  const link = `${location.origin}${location.pathname}#/r/${encodeResult(p)}`;
+  const eyeText = (e?: EyeResult) => (e ? (e.line ?? tx('res.notseen')) : '—');
+  const msg = tx('share.msg', {
+    name: p.name,
+    head: tx(head[light][0]),
+    right: eyeText(p.right),
+    left: eyeText(p.left),
+    near: near ? tx('share.nearPart', { n: near.n ? `N${near.n}` : tx('res.notseen') }) : '',
+    link,
+  });
+  const status = h('p', { class: 'share-status', 'aria-live': 'polite', 'data-testid': 'share-status' });
+  const copyLink = async () => {
+    try {
+      if (navigator.share) await navigator.share({ text: msg });
+      else await navigator.clipboard.writeText(link);
+      status.textContent = tx('share.copied');
+    } catch {
+      /* the person closed the share sheet */
+    }
+  };
+  // The calendar entry carries the name and date only, never the result.
+  const remind = () =>
+    download(
+      `eye-recheck-${due.toISOString().slice(0, 10)}.ics`,
+      icsEvent({ uid: `${p.id}-${due.toISOString().slice(0, 10)}@eye-check`, date: due, title: tx('share.icsTitle', { name: p.name }), note: tx('share.icsNote') }),
+      'text/calendar',
+    );
+  const shareBox = h(
+    'section',
+    { class: 'share', 'data-testid': 'share' },
+    h('h2', {}, tx('share.title')),
+    h(
+      'div',
+      { class: 'share-row' },
+      h('a', { class: 'button wa', href: waLink(msg), target: '_blank', rel: 'noopener', 'data-testid': 'share-wa' }, tx('share.wa')),
+      h('button', { class: 'secondary', 'data-testid': 'share-copy', onclick: () => void copyLink() }, tx('share.copy')),
+      days > 0 && h('button', { class: 'secondary', 'data-testid': 'share-ics', onclick: remind }, tx('share.remind')),
+    ),
+    status,
+  );
+  const saveShared = () => {
+    const copy: Person = { ...p, id: newId() };
+    savePerson(copy);
+    location.hash = `#/result/${copy.id}`;
+  };
   screen(
-    `result/${id}`,
+    step,
     h(
       'main',
       { class: 'result' },
       h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
       h('h1', { tabindex: -1 }, tx('res.title', { name: p.name })),
+      shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
       h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
       h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
       h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
       nearRow,
       notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),
       light !== 'green' && h('p', { class: 'where' }, tx('res.where')),
-      h('button', { class: 'primary', 'data-testid': 'another', onclick: () => ((location.hash = '#/check'), undefined) }, tx('res.another')),
+      child && h('p', { class: 'counsel', 'data-testid': 'counsel' }, tx('res.child')),
+      days > 0 && h('p', { class: 'recheck', 'data-testid': 'recheck' }, tx('res.recheck', { date: dateText })),
+      shareBox,
+      shared
+        ? h('button', { class: 'primary', 'data-testid': 'save-shared', onclick: saveShared }, tx('res.save'))
+        : h('button', { class: 'primary', 'data-testid': 'another', onclick: () => ((location.hash = '#/check'), undefined) }, tx('res.another')),
       disclaimer(),
     ),
   );
   void speakStep(head[light][0], tx(head[light][0]), lang());
+}
+
+// ---------- Screener ----------
+
+const LINE_KEY: Record<ScreenLine, CopyKey> = { '6/9': 'scr.line69', '6/12': 'scr.line612', '6/18': 'scr.line618' };
+const outcome = (p: Screened) => {
+  if (p.right === null && p.left === null) return tx('scr.notTested');
+  return refer(p) ? tx('scr.refer') : tx('scr.pass');
+};
+
+function screenerSetup(ctx: Ctx): Promise<Session> {
+  const n = getSessions().length + 1;
+  const group = h('input', { id: 'group', value: tx('scr.groupDefault', { n }), autocomplete: 'off', 'data-testid': 'group' });
+  let line: ScreenLine = '6/9';
+  const radios = SCREEN_LINES.map((l) =>
+    h(
+      'label',
+      { class: 'radio' },
+      h('input', { type: 'radio', name: 'line', value: l, checked: l === line, 'data-testid': `line-${l.replace('/', '-')}`, onchange: () => (line = l) }),
+      h('span', {}, tx(LINE_KEY[l])),
+    ),
+  );
+  const start = h('button', { class: 'primary', 'data-testid': 'scr-start' }, tx('scr.start'));
+  const past = getSessions().slice(-5).reverse();
+  screen(
+    'check/screen-setup',
+    h(
+      'main',
+      { class: 'form' },
+      back(),
+      h('h1', { tabindex: -1 }, tx('scr.title')),
+      h('p', {}, tx('scr.body')),
+      h('label', { for: 'group' }, tx('scr.group')),
+      group,
+      h('fieldset', { class: 'radios' }, h('legend', {}, tx('scr.line')), ...radios),
+      start,
+      past.length > 0 &&
+        h('section', { class: 'people' }, h('h2', {}, tx('scr.past')), ...past.map((x) => h('a', { class: 'person', href: `#/screen/${x.id}`, 'data-testid': 'session' }, h('span', {}, `${x.group} · ${x.people.length}`)))),
+    ),
+  );
+  return clicked(start, ctx.signal).then(() => ({
+    id: newId(),
+    group: group.value.trim() || tx('scr.groupDefault', { n }),
+    passLine: line,
+    distanceMm: getSettings().distanceMm,
+    at: new Date().toISOString(),
+    people: [],
+  }));
+}
+
+function nextPersonScreen(ctx: Ctx, s: Session): Promise<Screened | null> {
+  const n = s.people.length + 1;
+  const name = h('input', { id: 'name', value: `${tx('who.name')} ${n}`, autocomplete: 'off', 'data-testid': 'name' });
+  const age = h('input', { id: 'age', type: 'number', inputmode: 'numeric', min: '1', max: '110', placeholder: '—', 'data-testid': 'age' });
+  const test = h('button', { class: 'primary', 'data-testid': 'scr-test' }, tx('scr.test'));
+  const finish = h('button', { class: 'secondary', 'data-testid': 'scr-finish' }, tx('scr.finish'));
+  const last = s.people[s.people.length - 1];
+  screen(
+    `check/screen-who-${n}`,
+    h(
+      'main',
+      { class: 'form' },
+      h('p', { class: 'eyebrow' }, `${s.group} · ${s.passLine}`),
+      last && h('p', { class: `last ${refer(last) ? 'low' : 'ok'}`, 'data-testid': 'scr-last' }, tx('scr.last', { name: last.name, outcome: outcome(last) })),
+      h('h1', { tabindex: -1 }, tx('scr.who')),
+      h('label', { for: 'name' }, tx('who.name')),
+      name,
+      h('label', { for: 'age' }, tx('who.age')),
+      age,
+      test,
+      s.people.length > 0 && finish,
+    ),
+  );
+  name.select();
+  return Promise.race([
+    clicked(test, ctx.signal).then(() => ({ name: name.value.trim() || `${tx('who.name')} ${n}`, age: age.value ? Number(age.value) : null, right: null, left: null }) as Screened),
+    clicked(finish, ctx.signal).then(() => null),
+  ]);
+}
+
+async function runScreener() {
+  flow?.abort();
+  flow = new AbortController();
+  const ctx: Ctx = { lang: lang(), signal: flow.signal };
+  let release: (() => void) | null = null;
+  try {
+    const s = await screenerSetup(ctx);
+    const pxPerMm = validCalibration(window.devicePixelRatio)?.pxPerMm ?? (await cardScreen(ctx));
+    s.distanceMm = await distanceScreen(ctx);
+    release = await requestWakeLock();
+    for (;;) {
+      const p = await nextPersonScreen(ctx, s);
+      if (!p) break;
+      const n = s.people.length + 1;
+      for (const eye of ['right', 'left'] as const) {
+        await coverScreen(ctx, eye, `p${n}-`);
+        const r = await optoTest(ctx, {
+          step: `p${n}-eye-${eye}`,
+          label: `${p.name} · ${tx(eye === 'right' ? 'eye.right' : 'eye.left')}`,
+          seedOff: n * 2 + (eye === 'left' ? 1 : 0),
+          intro: null,
+          sizePx: (i) => letterHeightMm(LINES[i].logmar, s.distanceMm) * pxPerMm,
+          name: (i) => LINES[i].name,
+          stair: { mode: 'fixed', fixedLine: s.passLine, perLine: SCREEN_PER_LINE, passNeeded: SCREEN_PASS_NEEDED },
+        });
+        p[eye] = r.idx !== null;
+      }
+      s.people.push(p);
+      saveSession(s);
+    }
+    saveSession(s);
+    release?.();
+    release = null;
+    location.hash = `#/screen/${s.id}`;
+  } catch (e) {
+    if (!(e instanceof Aborted)) throw e;
+  } finally {
+    release?.();
+    stopSpeaking();
+  }
+}
+
+function sessionScreen(id: string) {
+  flow?.abort();
+  setLangAttr();
+  const s = getSessions().find((x) => x.id === id);
+  if (!s) return home();
+  const sum = summary(s);
+  const labels = { pass: tx('scr.pass'), refer: tx('scr.refer'), notTested: tx('scr.notTested') };
+  const cell = (v: boolean | null) => h('td', { class: v === false ? 'low' : '' }, v === null ? '—' : v ? labels.pass : labels.refer);
+  // Referred people first: they are the list the screener acts on.
+  const rows = [...s.people].sort((a, b) => Number(refer(b)) - Number(refer(a)));
+  screen(
+    `screen/${id}`,
+    h(
+      'main',
+      { class: 'result' },
+      h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
+      h('h1', { tabindex: -1 }, s.group),
+      h('p', { class: 'hint' }, `${s.passLine} · ${s.distanceMm / 1000} m · ${new Date(s.at).toLocaleDateString(langInfo(lang()).bcp47)}`),
+      h('section', { class: `light ${sum.referred ? 'amber' : 'green'}`, 'data-testid': 'scr-summary' }, h('p', { class: 'light-head' }, tx('scr.summary', sum))),
+      h(
+        'table',
+        { class: 'roster', 'data-testid': 'roster' },
+        h('thead', {}, h('tr', {}, h('th', {}, tx('who.name')), h('th', {}, tx('eye.right')), h('th', {}, tx('eye.left')))),
+        h('tbody', {}, ...rows.map((p) => h('tr', { class: refer(p) ? 'refer' : '', 'data-testid': 'roster-row' }, h('td', {}, p.name), cell(p.right), cell(p.left)))),
+      ),
+      sum.referred > 0 && h('p', { class: 'where' }, tx('scr.referNote')),
+      h('button', { class: 'secondary', 'data-testid': 'scr-csv', onclick: () => download(`${s.group.replace(/[^\p{L}\p{N}]+/gu, '-')}-${s.at.slice(0, 10)}.csv`, sessionCsv(s, labels), 'text/csv') }, tx('scr.csv')),
+      disclaimer(),
+    ),
+  );
 }
 
 // ---------- Router ----------
@@ -728,6 +960,12 @@ function route() {
   if (hash === '#/check') return void runCheck();
   // Flow screens rewrite the hash with replaceState; arriving here by reload or history means the flow is gone.
   if (hash.startsWith('#/check/')) return flow && !flow.signal.aborted ? undefined : home();
+  if (hash === '#/screen') return void runScreener();
+  const sc = hash.match(/^#\/screen\/(\w+)/);
+  if (sc) return sessionScreen(sc[1]);
+  const r = hash.match(/^#\/r\/([A-Za-z0-9_-]+)/);
+  if (r) return sharedScreen(r[1]);
+  if (hash.startsWith('#/r/')) return sharedScreen('');
   const m = hash.match(/^#\/result\/(\w+)/);
   if (m) return resultScreen(m[1]);
   home();
