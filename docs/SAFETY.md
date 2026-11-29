@@ -10,7 +10,7 @@ This is a screening tool, not a prescription and not a diagnosis. Every result s
 5. **Pinhole tells glasses from disease.** If a weak eye does not improve with the pinhole, the result is red: see an eye doctor within a week. It does not say "you need glasses".
 6. **Reading glasses are a suggestion to try, not a prescription.** The power by age is a common optometry rule of thumb and is shown only for ages 40 and over. Under 40, it says see an optometrist.
 7. **Extra checks are hints.** The colour plates, Amsler grid and line clock add a note for the optometrist. The faint-letters contrast check and near-point finder are hints that never change the traffic light. None of them turns a refer into a pass.
-8. **Preview charts are capped.** Letters and pictures charts never show green and carry a "not validated" mark in the result, the share link and the screener CSV (`docs/PREVIEW-CHARTS.md`).
+8. **The pictures chart is capped.** The own-design pictures chart (ages 3 to 6) never shows green and carries a "not validated" mark in the result, the share link and the screener CSV (`docs/PREVIEW-CHARTS.md`). Sloan letters are the standard clinic (ETDRS) optotype; since 30 Nov they score exactly like the E, with the same simulated-patient gate.
 9. **Children** are tested by a teacher or health worker in screener mode. The child points and the adult answers.
 
 ## Privacy

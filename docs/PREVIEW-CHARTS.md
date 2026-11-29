@@ -1,4 +1,6 @@
-# Preview charts: letters and pictures (not validated)
+# Letters and pictures charts
+
+> **30 Nov update:** Sloan letters are now a full chart, picked on the cover-eye screen. They score like the E, with no amber cap, because Sloan letters are the clinic (ETDRS) optotype and the simulated-patient gate covers them (`eval/`). Only the pictures chart is still a preview. The text below is the original preview note.
 
 Setting: home screen (and screener setup), "Chart type". Default is the tumbling E. The judges' sample run always uses the E.
 

@@ -52,6 +52,7 @@ test('voice badge: browser when the server has no speech key', async ({ page }) 
 });
 
 test('voice badge: Sarvam when the key is set, then browser after a 502', async ({ page }) => {
+  test.skip(test.info().project.name === 'iphone', 'headless WebKit has no fake camera or mic');
   test.setTimeout(60_000);
   await prep(page, true);
   let hits = 0;

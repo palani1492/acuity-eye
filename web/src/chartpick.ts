@@ -1,12 +1,12 @@
 /** Chart-type setting (tumbling E by default; letters and pictures are previews). Mounted on home and on screener setup. */
 import type { CopyKey } from './i18n';
 import { getSettings, setSettings } from './store';
-import { CHART_TYPES, isPreviewChart, validChart } from './optotypes';
+import { CHART_TYPES, isCappedChart, validChart } from './optotypes';
 import { h } from './ui';
 
 export function chartPicker(tx: (key: CopyKey) => string, onChange?: () => void): HTMLElement {
   const s = getSettings();
-  const chip = h('p', { class: 'preview-chip', 'data-testid': 'chart-preview', hidden: s.chart === 'e' }, tx('opt.preview'));
+  const chip = h('p', { class: 'preview-chip', 'data-testid': 'chart-preview', hidden: s.chart !== 'pictures' }, tx('opt.preview'));
   const sel = h(
     'select',
     {
@@ -15,7 +15,7 @@ export function chartPicker(tx: (key: CopyKey) => string, onChange?: () => void)
       onchange: (e: Event) => {
         const v = (e.target as HTMLSelectElement).value;
         setSettings({ chart: validChart(v) ? v : 'e' });
-        chip.hidden = !isPreviewChart(validChart(v) ? v : 'e');
+        chip.hidden = !isCappedChart(validChart(v) ? v : 'e');
         onChange?.();
       },
     },
@@ -23,7 +23,7 @@ export function chartPicker(tx: (key: CopyKey) => string, onChange?: () => void)
   );
   return h(
     'details',
-    { class: 'chart-pick', open: s.chart !== 'e', 'data-testid': 'chart-pick' },
+    { class: 'chart-pick', open: s.chart === 'pictures', 'data-testid': 'chart-pick' },
     h('summary', {}, tx('opt.chart')),
     sel,
     chip,

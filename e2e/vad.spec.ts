@@ -62,6 +62,7 @@ test('default: the detector is off, nothing from /vad is fetched, and the toggle
 });
 
 test('?vad=silero: loads from our own origin only and the tap run still completes', async ({ page, baseURL }) => {
+  test.skip(test.info().project.name === 'iphone', 'headless WebKit has no fake mic');
   await prep(page);
   const w = watch(page);
   await tapRun(page, '&vad=silero');
@@ -76,6 +77,7 @@ test('?vad=silero: loads from our own origin only and the tap run still complete
 });
 
 test('?vad=silero with the assets missing: falls back silently and the run still completes', async ({ page }) => {
+  test.skip(test.info().project.name === 'iphone', 'headless WebKit has no fake mic');
   await prep(page);
   await page.route('**/vad/**', (r) => r.fulfill({ status: 404, body: 'gone' }));
   const w = watch(page);

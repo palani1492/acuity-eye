@@ -1800,10 +1800,10 @@
     "kn": "ತಿರುಗುವ E (ಸಾಮಾನ್ಯ)"
   },
   "opt.chart.letters": {
-    "en": "Letters (preview)",
-    "ta": "எழுத்துகள் (முன்னோட்டம்)",
-    "hi": "अक्षर (प्रीव्यू)",
-    "kn": "ಅಕ್ಷರಗಳು (ಪೂರ್ವವೀಕ್ಷಣೆ)"
+    "en": "Letters, like the clinic chart",
+    "ta": "எழுத்துகள் (மருத்துவர் அட்டவணை போல)",
+    "hi": "अक्षर (डॉक्टर के चार्ट जैसे)",
+    "kn": "ಅಕ್ಷರಗಳು (ವೈದ್ಯರ ಚಾರ್ಟ್‌ನಂತೆ)"
   },
   "opt.chart.pictures": {
     "en": "Pictures, ages 3 to 6 (preview)",
@@ -1924,5 +1924,29 @@
     "ta": "{tested} பேர் சோதனை · {referred} பேர் பரிந்துரை · {retest} பேர் மீண்டும் சோதிக்க",
     "hi": "{tested} की जाँच · {referred} रेफ़र · {retest} दोबारा जाँचें",
     "kn": "{tested} ಪರೀಕ್ಷೆ · {referred} ಶಿಫಾರಸು · {retest} ಮತ್ತೆ ಪರೀಕ್ಷೆ"
+  },
+  "opt.seg.letters": {
+    "en": "Letters",
+    "ta": "எழுத்துகள்",
+    "hi": "अक्षर",
+    "kn": "ಅಕ್ಷರಗಳು"
+  },
+  "opt.seg.lettersSub": {
+    "en": "like the clinic chart",
+    "ta": "மருத்துவர் அட்டவணை போல",
+    "hi": "डॉक्टर के चार्ट जैसे",
+    "kn": "ವೈದ್ಯರ ಚಾರ್ಟ್‌ನಂತೆ"
+  },
+  "opt.seg.e": {
+    "en": "E chart",
+    "ta": "E அட்டவணை",
+    "hi": "E चार्ट",
+    "kn": "E ಚಾರ್ಟ್"
+  },
+  "opt.seg.eSub": {
+    "en": "no reading needed",
+    "ta": "படிக்கத் தேவையில்லை",
+    "hi": "पढ़ना ज़रूरी नहीं",
+    "kn": "ಓದುವ ಅಗತ್ಯವಿಲ್ಲ"
   }
 }

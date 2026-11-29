@@ -35,7 +35,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       # playwright.config.ts builds the app and starts server/index.js with SARVAM_API_KEY empty.
       - run: npx playwright test
         env:

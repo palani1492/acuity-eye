@@ -106,7 +106,11 @@ export class Listener {
 
   private startEngine() {
     if (this.mode === 'browser') this.startBrowser();
-    else if (this.mode === 'server') void this.startServer();
+    else if (this.mode === 'server')
+      this.startServer().catch(() => {
+        // A dead mic track (after a call or backgrounding) can throw in MediaRecorder: say so, never die silently.
+        this.opts.onState?.('error', 'mic');
+      });
   }
 
   private stopEngine() {
@@ -153,7 +157,8 @@ export class Listener {
     };
     r.onend = () => {
       this.rec = null;
-      if (this.listening) this.startBrowser(); // keep the hands-free loop going
+      // Keep the hands-free loop going, with a short pause so a fast no-speech end (iPhone) cannot spin.
+      if (this.listening) setTimeout(() => this.listening && this.startBrowser(), 150);
     };
     this.rec = r;
     try {
@@ -203,7 +208,8 @@ export class Listener {
       const rms = micRms();
       const now = performance.now();
       this.opts.onLevel?.(Math.min(1, rms * 7));
-      const threshold = Math.max(0.012, floor * 3);
+      // Far-field: a voice from 3 m is often only 2-3x the room noise, so the gate sits lower than for a held phone.
+      const threshold = Math.max(0.007, floor * 2.4);
       if (rms > threshold) {
         voicedMs += 50;
         lastVoice = now;

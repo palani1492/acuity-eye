@@ -129,6 +129,7 @@ const ipdAtCm = (page: Page, cm: number) =>
   }, cm);
 
 test('near point: camera estimate at "Blurry now" becomes accommodation and a reading add to try; the camera is released', async ({ page }) => {
+  test.skip(test.info().project.name === 'iphone', 'headless WebKit has no fake camera or mic');
   await prep(page);
   await page.context().grantPermissions(['camera']);
   await toResult(page);
@@ -147,7 +148,7 @@ test('near point: camera estimate at "Blurry now" becomes accommodation and a re
   await expect(page.getByTestId('np-advice')).toContainText('+1.25');
   await expect(page.getByTestId('np-advice')).toContainText('then confirm at an eye test');
   await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'green');
-  expect(await page.evaluate(() => (window as unknown as { __tracks: MediaStreamTrack[] }).__tracks.map((t) => t.readyState))).toEqual(['ended']);
+  expect(await page.evaluate(() => (window as unknown as { __tracks: MediaStreamTrack[] }).__tracks.filter((t) => t.kind === 'video').map((t) => t.readyState))).toEqual(['ended']); // the camera; the session mic stays open by design
 });
 
 test('near point: no face found falls back to a ruler; under 40 gets the distance but no glasses advice', async ({ page }) => {

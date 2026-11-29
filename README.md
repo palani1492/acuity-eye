@@ -23,7 +23,7 @@ A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and sa
 | Safety questions | Sudden loss, curtain, pain, injury → "Go to an eye hospital today" |
 | Extra checks | Colour plates, Amsler grid, line clock (astigmatism), red-green check (a short-sight hint) |
 | Faint letters and near point | Preview, on the result screen under "More checks and tools". A contrast check (Pelli-Robson-like) and a near-point finder. Hints only: they never change the traffic light |
-| Chart type | Preview: Sloan letters or pictures instead of the E (`docs/PREVIEW-CHARTS.md`). Results are capped at amber and not validated |
+| Chart type | Picked on the cover-eye screen: Sloan letters (the clinic chart's letters, C D H K N O R S V Z) or the tumbling E (no reading needed). Both use the same sizes, frame and pass rules. Pictures for ages 3 to 6 stay a preview, capped at amber (`docs/PREVIEW-CHARTS.md`) |
 | See what they see | The result shows a bus board blurred to the person's sight next to a sharp one, and a colour-blind preview if the plates suggest it |
 | Preview: prescription from a photo | Take or pick a photo of a printed glasses slip; it is read on the phone (no upload), you check every number in a form, and it is saved on the phone only. Typing it in works too. Shown on the result, with a hint if the slip is over a year old and an eye is below the pass line. Handwritten slips may not read |
 | Family result | Traffic light, what it means, where to go free, WhatsApp share, calendar re-check |
@@ -46,7 +46,7 @@ The prompts are recorded Sarvam Bulbul clips in 4 languages (`web/public/audio/`
 - 10,000 virtual eyes per scenario through the real staircase, typical answers: 99.5% within 1 line. A 6/18-or-worse eye passes 0.11% of the time with no borderline rule, 0.09% with the borderline rule and one retest (CI gate: under 0.5%). With the retest: sensitivity 97.8%, specificity 96.0%; 8.9% of truly passing eyes are asked to check again. `eval/results/patients.md`
 - Letters and pictures charts have simulated rows too, labelled preview, with no gates.
 - Own-voice matcher, held-out takes at 10 dB noise: 75–93% correct, 0–2.5% wrong-confident. `eval/voicekey/RESULTS.md`
-- 370 unit tests, 118 browser tests (phone and laptop sizes), CI on every push.
+- 375 unit tests, 192 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push.
 - Agreement analysis for the real-people study: `npm run agreement -- results.csv` prints bias and Bland-Altman limits (example file `eval/agreement-example.csv`, synthetic numbers).
 - Language text status: `docs/LANGUAGE-REVIEW.md`. No native speaker has reviewed Tamil, Hindi or Kannada yet.
 - The real-people check is planned for Round 3: [docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md). Safety rules: [docs/SAFETY.md](docs/SAFETY.md).

@@ -55,13 +55,13 @@ async function setup(page: Page, name = 'Amma', age = '54') {
   await page.getByTestId('dist-ready').click();
 }
 
-test('letters: pick the chart on the home screen, tap a 10-letter keypad, finish a run; result is amber at best with the preview note', async ({ page }) => {
+test('letters: pick the chart on the home screen, tap a 10-letter keypad, finish a run; no preview label, the result can be green', async ({ page }) => {
   await prep(page);
   await page.goto('/?fast=1&seed=7');
   await expect(page.getByTestId('chart-preview')).toBeHidden();
   await page.getByTestId('chart-pick').locator('summary').click();
   await page.getByTestId('chart-select').selectOption('letters');
-  await expect(page.getByTestId('chart-preview')).toHaveText('Preview — not yet validated');
+  await expect(page.getByTestId('chart-preview')).toBeHidden(); // letters are a full chart now
 
   await setup(page);
   for (const _ of [0, 1]) {
@@ -71,36 +71,35 @@ test('letters: pick the chart on the home screen, tap a 10-letter keypad, finish
     await expect(pad.locator('.sym')).toHaveCount(10);
     await expect(pad.locator('.sym')).toHaveText(['C', 'D', 'H', 'K', 'N', 'O', 'R', 'S', 'V', 'Z']);
     await expect(pad.locator('.arrow')).toHaveCount(0);
-    await expect(page.getByTestId('preview-chip')).toContainText('Preview — not yet validated');
+    await expect(page.getByTestId('preview-chip')).toHaveCount(0);
     await expect(page.getByTestId('optotype')).toHaveAttribute('data-symbol', /^[CDHKNORSVZ]$/);
     await answerEye(page, downTo('6/6'));
   }
   await finishChecks(page);
   await expect(page.getByTestId('res-right')).toContainText('6/6'); // the line is shown
-  await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'amber'); // never green on a preview chart
-  await expect(page.getByTestId('light')).toContainText('for information only');
-  await expect(page.getByTestId('preview-note')).toContainText('Preview chart: confirm with an eye check.');
-  await expect(page.getByTestId('counsel')).toHaveCount(0);
-  // The person on the home list is amber too.
-  await page.getByRole('link', { name: '‹ Home' }).click();
-  await expect(page.getByTestId('person').first()).toHaveClass(/amber/);
+  await expect(page.getByTestId('light')).toHaveAttribute('data-light', 'green'); // Sloan letters score like the E
+  await expect(page.getByTestId('preview-note')).toHaveCount(0);
 });
 
 test('letters: the symbol is drawn at the same physical size as the E, and spoken letter names answer', async ({ page }) => {
   await prep(page, 'letters');
-  await page.addInitScript(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 10, dpr: window.devicePixelRatio, at: '' })));
+  await page.addInitScript(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 7, dpr: window.devicePixelRatio, at: '' })));
   await page.goto('/?fast=1&seed=7');
   await page.getByTestId('start').click();
   await page.getByTestId('who-next').click();
   await page.getByTestId('dist-ready').click();
   await page.getByTestId('eye-start').click();
   const e = page.getByTestId('optotype');
-  // The symbol's own 5x5 box (inside the crowding frame when one fits). 6/60 at 3 m = 436.3 px; the stroke snaps to whole
-  // device pixels (screenfit.ts), so the size is 435 px on the 1x laptop and 436.67 px on the 3x phone, same as the E.
+  // The symbol's own 5x5 box (inside the crowding frame when one fits). 6/60 at 3 m at 7 px/mm = 305.4 px; the stroke snaps
+  // to whole device pixels (screenfit.ts), same as the E.
   const dpr = await page.evaluate(() => window.devicePixelRatio);
-  const inner = e.locator('svg');
-  const box = (await (await inner.count() ? inner : e).boundingBox())!;
-  const want = (Math.round((436.3 / 5) * dpr) * 5) / dpr;
+  // The 5x5 symbol box from the outer SVG's size and viewBox (browsers measure a nested <svg> by its ink, not its box).
+  const box = await e.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const vb = (el as unknown as SVGSVGElement).viewBox.baseVal;
+    return { width: (r.width * 5) / vb.width, height: (r.height * 5) / vb.height };
+  });
+  const want = (Math.round((305.41 / 5) * dpr) * 5) / dpr;
   expect(box.height).toBeCloseTo(want, 0);
   expect(box.width).toBeCloseTo(want, 0);
   await expect(page.locator('main.test')).toHaveAttribute('data-voice', 'on');
@@ -200,3 +199,18 @@ for (const vp of [{ width: 1067, height: 540 }, { width: 440, height: 956 }]) {
     await page.screenshot({ path: test.info().outputPath(`letters-${vp.width}.png`) });
   });
 }
+
+test('cover screen: pick Letters or E right before the first eye; the pick is saved and used', async ({ page }) => {
+  await prep(page);
+  await setup(page);
+  const seg = page.getByTestId('chart-seg');
+  await expect(seg).toBeVisible();
+  await expect(page.getByTestId('chart-e')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('chart-letters').click();
+  await expect(page.getByTestId('chart-letters')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('eye-how')).toContainText('Read each letter');
+  await page.getByTestId('eye-start').click();
+  await expect(page.getByTestId('pad')).toHaveAttribute('data-chart', 'letters');
+  await expect(page.getByTestId('optotype')).toHaveAttribute('data-symbol', /^[CDHKNORSVZ]$/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('eyecheck.settings')!).chart)).toBe('letters');
+});

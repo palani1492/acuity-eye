@@ -112,8 +112,8 @@ describe('glyphs and rules', () => {
       }
     }
   });
-  it('a preview chart can never be green: green is capped to amber, other lights stay', () => {
-    expect(capLight({ chart: 'letters' }, 'green')).toBe('amber');
+  it('the pictures preview can never be green; Sloan letters score like the E', () => {
+    expect(capLight({ chart: 'letters' }, 'green')).toBe('green');
     expect(capLight({ chart: 'pictures' }, 'green')).toBe('amber');
     expect(capLight({ chart: 'letters' }, 'red')).toBe('red');
     expect(capLight({}, 'green')).toBe('green');

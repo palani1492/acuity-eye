@@ -126,17 +126,17 @@ test('Tamil: the whole flow speaks the chosen language', async ({ page }) => {
 
 test('the E is drawn at the true physical size for 3 m', async ({ page }) => {
   await prep(page);
-  await page.addInitScript(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 10, dpr: window.devicePixelRatio, at: '' })));
+  await page.addInitScript(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 7, dpr: window.devicePixelRatio, at: '' })));
   await page.goto('/?fast=1');
   await page.getByTestId('start').click();
   await page.getByTestId('who-next').click();
   await page.getByTestId('dist-ready').click();
   await page.getByTestId('eye-start').click();
-  // The E itself (not its crowding frame). 6/60 at 3 m = 43.63 mm × 10 px/mm = 436.3 px. The stroke snaps to whole
-  // device pixels (screenfit.ts): 87 px on the 1x laptop (E = 435 px), 262 device px on the 3x phone (E = 436.67 px).
+  // The E itself (not its crowding frame). 6/60 at 3 m = 43.63 mm × 7 px/mm = 305.4 px (7 px/mm: a real phone; 10 would make a 430 px screen under 50 mm,
+  // which the app rejects). The stroke snaps to whole device pixels (screenfit.ts).
   const dpr = await page.evaluate(() => window.devicePixelRatio);
   const box = await page.getByTestId('optotype').locator('path.e').boundingBox();
-  expect(box!.height).toBeCloseTo((Math.round((436.3 / 5) * dpr) * 5) / dpr, 0);
+  expect(box!.height).toBeCloseTo((Math.round((305.41 / 5) * dpr) * 5) / dpr, 0);
 });
 
 /** Say something to the fake recogniser once it is listening. */
@@ -529,6 +529,7 @@ const ipdAt = (page: Page, m: number) =>
   }, m);
 
 test('camera guide: Face the phone, Come closer, Step back, Stop, and the camera is released', async ({ page }) => {
+  test.skip(test.info().project.name === 'iphone', 'headless WebKit has no fake camera or mic');
   await camPrep(page);
   await toDistance(page);
   await expect(page.getByTestId('cam-open')).toHaveText('Check my distance with the camera (preview)');

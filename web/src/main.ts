@@ -24,7 +24,7 @@ import { openDistGuard } from './distguard';
 import { prepChecklist } from './prep';
 import { voiceBadge } from './voice-status';
 import { buzz } from './haptics';
-import { canUseMic } from './mic';
+import { canUseMic, openMic, primeAudioContext } from './mic';
 import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, refer, retest, isRetest, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
 import { rxPanel, rxLine } from './rx-ui';
 import { rxOlderThanYear, rxIsEmpty, type Rx } from './rx';
@@ -35,7 +35,7 @@ import { recordCheck, findByName } from './history';
 import { trendBlock, trendText, simExtras, clinicBox } from './extras';
 import { followUpCard, followUpDue, setFollowUp, followCounts } from './followup';
 import { slipElement, mountSlip, unmountSlip } from './slip';
-import { isPreviewChart, validChart, SymbolStair, symbolSvg, symbolPad, symbolFromKey, capLight, type ChartType, type StairLike } from './optotypes';
+import { isPreviewChart, isCappedChart, validChart, SymbolStair, symbolSvg, symbolPad, symbolFromKey, capLight, type ChartType, type StairLike } from './optotypes';
 import { parseLetterVoice } from './letters';
 import { chartPicker } from './chartpick';
 
@@ -326,16 +326,22 @@ function back() {
 
 async function cardScreen(ctx: Ctx): Promise<number> {
   const coarse = matchMedia('(pointer: coarse)').matches;
-  let pxPerMm = coarse ? 6.3 : 4.5;
-  const box = h('div', { class: 'card-box', 'data-testid': 'card-box' }, h('span', {}, 'ID-1 · 85.6 × 54 mm'));
-  const slider = h('input', { type: 'range', min: '2', max: '12', step: '0.01', value: String(pxPerMm), 'aria-label': tx('card.title'), 'data-testid': 'card-slider' });
+  // A card (85.6 mm) is wider than most phone screens (about 65-77 mm), so on a narrow screen it stands upright:
+  // 54 mm across. The box must never be squeezed by the screen edge, or no card can match it.
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const upright = vw < CARD_WIDTH_MM * 8;
+  const across = upright ? CARD_HEIGHT_MM : CARD_WIDTH_MM;
+  const maxPx = Math.max(3, Math.min(12, Math.floor(((vw - 16) / across) * 100) / 100));
+  let pxPerMm = Math.min(coarse ? 6.3 : 4.5, maxPx);
+  const box = h('div', { class: 'card-box', 'data-testid': 'card-box', 'data-upright': upright ? 'yes' : 'no' }, h('span', {}, upright ? 'ID-1 · 54 × 85.6 mm' : 'ID-1 · 85.6 × 54 mm'));
+  const slider = h('input', { type: 'range', min: '2', max: String(maxPx), step: '0.01', value: String(pxPerMm), 'aria-label': tx('card.title'), 'data-testid': 'card-slider' });
   const apply = () => {
-    box.style.width = `${CARD_WIDTH_MM * pxPerMm}px`;
-    box.style.height = `${CARD_HEIGHT_MM * pxPerMm}px`;
+    box.style.width = `${(upright ? CARD_HEIGHT_MM : CARD_WIDTH_MM) * pxPerMm}px`;
+    box.style.height = `${(upright ? CARD_WIDTH_MM : CARD_HEIGHT_MM) * pxPerMm}px`;
     slider.value = String(pxPerMm);
   };
   slider.addEventListener('input', () => ((pxPerMm = Number(slider.value)), apply()));
-  const nudge = (d: number) => () => ((pxPerMm = Math.max(2, Math.min(12, pxPerMm + d))), apply());
+  const nudge = (d: number) => () => ((pxPerMm = Math.max(2, Math.min(maxPx, pxPerMm + d))), apply());
   const done = h('button', { class: 'primary', 'data-testid': 'card-done' }, tx('card.done'));
   screen(
     'check/card',
@@ -422,6 +428,22 @@ function distanceArt(three: boolean) {
 async function coverScreen(ctx: Ctx, eye: 'right' | 'left', tag = '') {
   const key: CopyKey = eye === 'right' ? 'eye.coverLeft' : 'eye.coverRight';
   const start = h('button', { class: 'primary', 'data-testid': 'eye-start' }, tx('eye.start'));
+  const howKey = (): CopyKey => (activeChart() === 'letters' ? 'opt.hintLetters' : 'eye.how');
+  const how = h('p', { 'data-testid': 'eye-how' }, tx(howKey()));
+  // Family check: pick the chart right here, before the first eye. Letters look like the clinic chart; the E needs no
+  // reading. The pick is saved, so the second eye and later checks use it. Pictures (small children) stay on Home.
+  let chartSeg: HTMLElement | null = null;
+  if (!tag && !sampling && activeChart() !== 'pictures') {
+    const opt = (c: 'letters' | 'e', label: CopyKey, sub: CopyKey) =>
+      h('button', { type: 'button', class: 'seg-opt', 'data-chart': c, 'data-testid': `chart-${c}`, 'aria-pressed': String(activeChart() === c), onclick: () => pickChart(c) }, h('b', {}, c === 'letters' ? 'H K Z' : 'E'), h('span', {}, tx(label)), h('small', {}, tx(sub)));
+    const opts = [opt('letters', 'opt.seg.letters', 'opt.seg.lettersSub'), opt('e', 'opt.seg.e', 'opt.seg.eSub')];
+    const pickChart = (c: 'letters' | 'e') => {
+      setSettings({ chart: c });
+      for (const b of opts) b.setAttribute('aria-pressed', String(b.dataset.chart === c));
+      how.textContent = tx(howKey());
+    };
+    chartSeg = h('div', { class: 'chart-seg', role: 'group', 'aria-label': tx('opt.chart'), 'data-testid': 'chart-seg' }, ...opts);
+  }
   screen(
     `check/${tag}cover-${eye}`,
     h(
@@ -430,7 +452,8 @@ async function coverScreen(ctx: Ctx, eye: 'right' | 'left', tag = '') {
       h('p', { class: 'eyebrow' }, tx(eye === 'right' ? 'eye.right' : 'eye.left')),
       coverArt(eye),
       h('h1', { tabindex: -1 }, tx(key)),
-      h('p', {}, tx('eye.how')),
+      chartSeg ?? null,
+      how,
       h('p', { class: 'hint' }, tx('eye.helper')),
       voiceToggle(),
       vadToggle(),
@@ -457,6 +480,18 @@ const voiceInputs = () => {
 };
 
 const voiceOn = () => !sampling && getSettings().voice && voiceSupported();
+// iPhone only lets a page start audio and the mic inside a real tap, and a promise continuation after `await clicked()`
+// may already be outside it. So every tap wakes the audio engine here, synchronously, and the taps that start a voice
+// test also open the mic (one prompt, one stream for the session).
+const MIC_TAPS = '[data-testid="eye-start"],[data-testid="scr-test"],[data-testid="voice-toggle"],[data-testid="near-start"],[data-testid="pin-start"]';
+document.addEventListener(
+  'click',
+  (e) => {
+    primeAudioContext();
+    if (voiceOn() && canUseMic() && (e.target as Element | null)?.closest?.(MIC_TAPS)) void openMic();
+  },
+  { capture: true },
+);
 /** Chart in use: the stored setting, but the sample run and anything unknown always use the tumbling E. */
 const activeChart = (): ChartType => {
   const c = getSettings().chart;
@@ -594,7 +629,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
     h('button', { class: 'cantsee', 'data-answer': 'cantsee', onclick: choose('cantsee') }, tx('ans.cantsee')),
   );
   const pad = isPreviewChart(chart) ? symbolPad(chart, (a) => choose(a as Answer), (sym) => tx(`opt.pic.${sym}` as CopyKey), tx('ans.cantsee')) : ePad;
-  const previewBar = isPreviewChart(chart) && h('div', { class: 'preview-bar', 'data-testid': 'preview-chip' }, h('p', { class: 'preview-chip' }, tx('opt.preview')), h('p', { class: 'hint' }, tx(chart === 'letters' ? 'opt.hintLetters' : 'opt.hintPictures')));
+  const previewBar = isCappedChart(chart) && h('div', { class: 'preview-bar', 'data-testid': 'preview-chip' }, h('p', { class: 'preview-chip' }, tx('opt.preview')), h('p', { class: 'hint' }, tx('opt.hintPictures')));
   const undo = h('button', { class: 'link undo', 'data-testid': 'undo', onclick: choose('undo') }, tx('eye.undo'));
   const onKey = (e: KeyboardEvent) => {
     const map: Record<string, Answer | 'undo'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ' ': 'cantsee', x: 'cantsee', Backspace: 'undo' };
@@ -680,7 +715,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       // The stage is empty here (cleared after each answer), so its size is the room the framed symbol has.
       // No frame for the faint-letters check (engine/paint): it measures contrast, not crowding.
       const size = o.sizePx(tr.lineIdx);
-      const room = o.engine || o.paint ? size : Math.min(stage.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight);
+      const room = o.engine || o.paint ? size : Math.min(stage.clientWidth || window.innerWidth, document.documentElement.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight);
       const e = isPreviewChart(chart) ? framedSymbol(tr.dir, size, room) : optotype(tr.dir as Dir, size, room);
       e.setAttribute('data-testid', 'optotype');
       e.setAttribute('data-dir', tr.dir);
@@ -689,18 +724,28 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       o.paint?.(e, tr.lineIdx);
       stage.replaceChildren(e);
       if (!o.quiet) progress.textContent = o.name(tr.lineIdx);
+      // Taps count from the moment the E is drawn, even while the intro still plays: a slow or stuck clip
+      // (iPhone with the mic open) must never lock the pad. A tap during the intro cuts the intro short.
+      let answered = false;
+      const answer = new Promise<Pick>((resolve, reject) => {
+        pick = (v) => ((answered = true), resolve(v));
+        ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
+        if (sampling && !(first && o.intro)) void scriptedAnswer(tr as { lineIdx: number; dir: Dir }, o.step, caption, ctx.signal).then(pick, () => {});
+      });
       if (first) {
-        if (o.intro) await say(ctx, o.intro).catch((err) => { if (err instanceof Aborted) throw err; });
+        if (o.intro) {
+          const intro = say(ctx, o.intro).catch((err) => {
+            if (err instanceof Aborted) throw err;
+          });
+          await Promise.race([intro, answer.then(() => stopSpeaking())]);
+          if (sampling && !answered) void scriptedAnswer(tr as { lineIdx: number; dir: Dir }, o.step, caption, ctx.signal).then(pick ?? (() => {}), () => {});
+        }
         voice?.start();
         if (voice && !status.textContent) status.textContent = tx(chart === 'letters' ? 'opt.sayLetters' : 'voice.say');
       }
       first = false;
-      beep();
-      const a = await new Promise<Pick>((resolve, reject) => {
-        pick = resolve;
-        ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
-        if (sampling) void scriptedAnswer(tr as { lineIdx: number; dir: Dir }, o.step, caption, ctx.signal).then(resolve, () => {});
-      });
+      if (!answered) beep();
+      const a = await answer;
       pick = null;
       if (a !== 'undo') buzz('accept'); // any input path: voice, tap, key or swipe
       if (a === 'undo') st.undo();
@@ -835,18 +880,27 @@ async function ask<T>(
     h('main', { class: 'form ask', 'data-voice': voice ? 'on' : 'off' }, h('p', { class: 'eyebrow' }, o.label), o.art ?? null, h('h1', { tabindex: -1, 'data-testid': 'question' }, o.q), voice && status, sampling && caption, h('div', { class: `choices ${o.gridClass ?? ''}` }, ...buttons)),
   );
   try {
-    await talk(o.qKey, o.qVars).catch((err) => {
-      if (err instanceof Aborted) throw err;
-    });
-    voice?.start();
-    return await new Promise<T>((resolve, reject) => {
-      done = resolve;
-      if (sampling) {
+    // Buttons work while the question is still being read out; a tap cuts the reading short.
+    let answered = false;
+    let startSample = () => {};
+    const answer = new Promise<T>((resolve, reject) => {
+      done = (v) => ((answered = true), resolve(v));
+      startSample = () => {
+        if (!sampling || answered) return;
         const no = o.choices.find((c) => c.value === false);
         if (no) void wait(samplePause(500), ctx.signal).then(() => (caption.textContent = sampleSays(no.text)), () => {}).then(() => wait(samplePause(500), ctx.signal)).then(() => resolve(no.value), () => {});
-      }
+      };
       ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
     });
+    const reading = talk(o.qKey, o.qVars).catch((err) => {
+      if (err instanceof Aborted) throw err;
+    });
+    await Promise.race([reading, answer.then(() => stopSpeaking())]);
+    if (!answered) {
+      voice?.start();
+      startSample();
+    }
+    return await answer;
   } finally {
     done = null;
     voice?.stop();
@@ -1034,7 +1088,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
   const borderHead = onlyBorderline(p, passLine) && !gridWorry && !isUrgent;
   const head: Record<typeof light, [CopyKey, CopyKey]> = {
     green: ['res.green', 'res.greenNext'],
-    amber: borderHead || onlyBorderline(p, passLine) || verdict(p, passLine) === 'green' ? (borderHead ? ['acc.head', 'acc.next'] : isPreviewChart(p.chart) ? ['opt.head', 'opt.headNext'] : ['res.grid', 'res.gridNext']) : ['res.amber', 'res.amberNext'],
+    amber: borderHead || onlyBorderline(p, passLine) || verdict(p, passLine) === 'green' ? (borderHead ? ['acc.head', 'acc.next'] : isCappedChart(p.chart) ? ['opt.head', 'opt.headNext'] : ['res.grid', 'res.gridNext']) : ['res.amber', 'res.amberNext'],
     red: isUrgent ? ['res.urgent', 'res.urgentNext'] : ['res.red', 'res.redNext'],
   };
   const eyeName = (e: 'right' | 'left') => tx(e === 'right' ? 'eye.right' : 'eye.left').toLowerCase();
@@ -1063,7 +1117,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
       h('p', {}, nearPasses(near.n) ? tx('res.nearOk') : power ? tx('res.readers', { power }) : tx('res.nearYoung')),
     );
   // Glasses advice for children when glasses are the likely fix (not for urgent symptoms).
-  const child = p.age !== null && p.age < 18 && light !== 'green' && !isUrgent && !borderHead && !(isPreviewChart(p.chart) && verdict(p, passLine) === 'green');
+  const child = p.age !== null && p.age < 18 && light !== 'green' && !isUrgent && !borderHead && !(isCappedChart(p.chart) && verdict(p, passLine) === 'green');
   const days = followUpDays(light, isUrgent);
   const tested = p.at ? new Date(p.at) : new Date();
   const due = addDays(tested, days);
@@ -1166,11 +1220,11 @@ function renderResult(p: Person, shared: boolean, step: string) {
       shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
       h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
       h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
-      isPreviewChart(p.chart) && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${p.chart}` as CopyKey), ' · ', tx('opt.note')),
+      isCappedChart(p.chart) && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${p.chart}` as CopyKey), ' · ', tx('opt.note')),
       h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
       nearRow,
       nearPointRow(p),
-      local && trendBlock(p, light, tx as FuTx, langInfo(lang()).bcp47, !borderHead && !(isPreviewChart(p.chart) && verdict(p, passLine) === 'green')),
+      local && trendBlock(p, light, tx as FuTx, langInfo(lang()).bcp47, !borderHead && !(isCappedChart(p.chart) && verdict(p, passLine) === 'green')),
       hasRx && !shared && !sampling && rxBox,
       simulatePanel(p, passLine),
       notes.length > 0 && h('section', { class: 'notes', 'data-testid': 'notes' }, h('h2', {}, tx('res.extras')), h('ul', {}, ...notes.map(([id, text]) => h('li', { 'data-note': id }, text)))),

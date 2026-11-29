@@ -59,7 +59,14 @@ export function stopSpeaking(): void {
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }
 
-/** Resolves true when the file played to the end, false if it could not load or play. */
+/** No clip is longer than this; a guard for players that never report the end. */
+const MAX_CLIP_MS = 15000;
+
+/**
+ * Resolves true when the file played to the end, false if it could not load or play.
+ * Never hangs: iPhone Safari can pause a clip without "ended" (for example while the mic is open) or leave play() pending,
+ * so a watchdog ends the wait. A clip that has not started in 4 s counts as failed; a started clip gets its length plus 1.5 s.
+ */
 function playAudio(url: string): Promise<boolean> {
   if (typeof Audio === 'undefined') return Promise.resolve(false);
   return new Promise((resolve) => {
@@ -68,19 +75,53 @@ function playAudio(url: string): Promise<boolean> {
     a.src = url;
     currentAudio = a;
     let started = false;
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = (ms: number, ok: boolean) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        try {
+          a.pause();
+        } catch {
+          /* ignore */
+        }
+        finish(ok);
+      }, ms);
+    };
     const finish = (ok: boolean) => {
-      a.onended = a.onerror = null;
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      a.onended = a.onerror = a.onpause = null;
       if (currentAudio === a) currentAudio = null;
+      if (cancelCurrent === cancel) cancelCurrent = null;
       resolve(ok);
     };
-    cancelCurrent = () => finish(true);
+    const cancel = () => finish(true);
+    cancelCurrent = cancel;
     a.onended = () => finish(true);
     a.onerror = () => finish(started);
-    const p = a.play();
-    if (p && typeof p.then === 'function') {
-      p.then(() => (started = true)).catch(() => finish(false));
-    } else {
+    // Paused by the system (an interruption), not by us: stop waiting. Our own stops go through cancelCurrent first.
+    a.onpause = () => {
+      if (started && !a.ended) finish(true);
+    };
+    const onStart = () => {
       started = true;
+      const d = Number.isFinite(a.duration) && a.duration > 0 ? a.duration * 1000 : MAX_CLIP_MS;
+      arm(Math.min(d, MAX_CLIP_MS) + 1500, true);
+    };
+    arm(4000, false);
+    let p: Promise<void> | undefined;
+    try {
+      p = a.play();
+    } catch {
+      finish(false);
+      return;
+    }
+    if (p && typeof p.then === 'function') {
+      p.then(onStart).catch(() => finish(false));
+    } else {
+      onStart();
     }
   });
 }

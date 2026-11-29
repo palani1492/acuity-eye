@@ -37,7 +37,8 @@ export async function requestWakeLock(): Promise<() => void> {
   };
 
   document.addEventListener('visibilitychange', onVisible);
-  await acquire();
+  // Never let a stalled wake-lock request (seen in home-screen apps) hold up the test.
+  await Promise.race([acquire(), new Promise<void>((r) => setTimeout(r, 1500))]);
 
   return () => {
     released = true;

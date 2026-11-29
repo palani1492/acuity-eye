@@ -20,6 +20,9 @@ export const CHART_TYPES: readonly ChartType[] = ['e', 'letters', 'pictures'];
 export type PreviewChart = Exclude<ChartType, 'e'>;
 
 export const isPreviewChart = (c: ChartType | undefined): c is PreviewChart => c === 'letters' || c === 'pictures';
+/** Charts whose result is capped at amber with a "confirm with an eye check" note. Sloan letters are the clinic
+ * (ETDRS) optotype and score exactly like the E, so only the own-design pictures chart stays a preview. */
+export const isCappedChart = (c: ChartType | undefined): c is 'pictures' => c === 'pictures';
 export const validChart = (c: unknown): c is ChartType => typeof c === 'string' && (CHART_TYPES as readonly string[]).includes(c);
 
 /** Sloan's ten letters. */
@@ -178,7 +181,7 @@ export class SymbolStair implements StairLike {
 
 /** A preview chart can never give a green on its own: green becomes amber ("for information"). */
 export function capLight(p: Pick<Person, 'chart'>, light: Light): Light {
-  return isPreviewChart(p.chart) && light === 'green' ? 'amber' : light;
+  return isCappedChart(p.chart) && light === 'green' ? 'amber' : light;
 }
 
 // ---------- Keypad ----------

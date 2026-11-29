@@ -240,7 +240,8 @@ button {
   padding: 8px;
   color: var(--muted);
   font-size: 0.75rem;
-  max-width: 100%;
+  max-width: none; /* never squeezed: a squeezed box cannot match a real card */
+  flex-shrink: 0;
 }
 .nudge {
   display: flex;
@@ -1424,4 +1425,48 @@ body.sampling {
 }
 .roster tr.retest td:first-child {
   font-weight: 700;
+}
+
+/* Chart choice on the cover-eye screen: two big options, the picked one filled. */
+.chart-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.seg-opt {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  min-height: 56px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.seg-opt b {
+  font-family: 'Instrument Sans', system-ui, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+}
+.seg-opt span {
+  font-weight: 650;
+}
+.seg-opt small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.seg-opt[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--green-bg);
+}
+.seg-opt:focus-visible {
+  outline: 3px solid #c98a1b;
+  outline-offset: 3px;
 }

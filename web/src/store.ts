@@ -128,10 +128,18 @@ export function setCalibration(c: Calibration) {
   write('calibration', c);
 }
 /** Saved calibration that still matches the current zoom, else null. */
-export function validCalibration(dpr: number): Calibration | null {
+/**
+ * The saved card size, if it was made at this zoom and is physically possible. `shortSidePx` is the screen's shorter
+ * side in CSS px: no phone screen is under 50 mm across, so a size that would make it smaller was a bad match
+ * (for example the card dragged too wide) and the card step is asked again.
+ */
+export function validCalibration(dpr: number, shortSidePx = typeof screen === 'undefined' ? 0 : Math.min(screen.width, screen.height)): Calibration | null {
   const c = getCalibration();
-  return c && Math.abs(c.dpr - dpr) < 0.01 ? c : null;
+  if (!c || Math.abs(c.dpr - dpr) >= 0.01 || !(c.pxPerMm > 0)) return null;
+  if (shortSidePx > 0 && shortSidePx / c.pxPerMm < MIN_SCREEN_MM) return null;
+  return c;
 }
+export const MIN_SCREEN_MM = 50;
 
 /** People checked on this phone. Stays on the phone: nothing is sent to a server. */
 export function getPeople(): Person[] {

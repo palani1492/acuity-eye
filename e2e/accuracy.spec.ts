@@ -61,7 +61,8 @@ test('every E on the test screen has its crowding frame, and the E itself is not
   const e = page.getByTestId('optotype');
   await expect(e).toBeVisible();
   await expect(e.getByTestId('crowd-frame')).toHaveCount(1);
-  const frame = (await e.getByTestId('crowd-frame').boundingBox())!;
+  // DOM rect, not locator.boundingBox(): Playwright's WebKit box for an SVG <rect> is too big (518 vs 407 px).
+  const frame = await e.getByTestId('crowd-frame').evaluate((el) => el.getBoundingClientRect().toJSON() as { x: number; width: number });
   const letter = (await e.locator('path.e').boundingBox())!;
   expect(frame.width).toBeGreaterThan(letter.width * 1.35); // gap + line round the E (2.4x when it fits, at least 1.4x)
   // 6/60 at 3 m is 43.63 mm; the default card size is 4.5 px/mm (laptop) or 6.3 (phone), snapped to whole pixels.
