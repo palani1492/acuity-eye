@@ -348,10 +348,10 @@
     "kn": "6/60 ಕ್ಕಿಂತ ಕಡಿಮೆ"
   },
   "res.green": {
-    "en": "Both eyes see well at a distance.",
-    "ta": "இரண்டு கண்களும் தூரத்தில் நன்றாகப் பார்க்கின்றன.",
-    "hi": "दोनों आँखें दूर तक अच्छा देखती हैं।",
-    "kn": "ಎರಡೂ ಕಣ್ಣುಗಳು ದೂರ ಚೆನ್ನಾಗಿ ನೋಡುತ್ತವೆ."
+    "en": "Both eyes passed today’s distance screen. This is not a full eye exam.",
+    "ta": "இரண்டு கண்களும் இன்றைய தூரப் பார்வை சோதனையில் தேர்ச்சி பெற்றன. இது முழுமையான கண் பரிசோதனை அல்ல.",
+    "hi": "दोनों आँखें आज की दूर की नज़र की जाँच में पास हुईं। यह पूरी आँखों की जाँच नहीं है।",
+    "kn": "ಎರಡೂ ಕಣ್ಣುಗಳು ಇಂದಿನ ದೂರದ ದೃಷ್ಟಿ ತಪಾಸಣೆಯಲ್ಲಿ ಪಾಸಾದವು. ಇದು ಪೂರ್ಣ ಕಣ್ಣಿನ ಪರೀಕ್ಷೆ ಅಲ್ಲ."
   },
   "res.greenNext": {
     "en": "Check again in a year, or sooner if anything changes.",
@@ -618,10 +618,10 @@
     "kn": "ಓದು: {n}"
   },
   "res.nearOk": {
-    "en": "Small print is fine.",
-    "ta": "சிறிய எழுத்து நன்றாகத் தெரிகிறது.",
-    "hi": "छोटे अक्षर ठीक दिखते हैं।",
-    "kn": "ಸಣ್ಣ ಅಕ್ಷರ ಚೆನ್ನಾಗಿ ಕಾಣುತ್ತದೆ."
+    "en": "Passed the small-print screen today.",
+    "ta": "இன்றைய சிறிய எழுத்து சோதனையில் தேர்ச்சி பெற்றது.",
+    "hi": "आज की छोटे अक्षर की जाँच में पास हुई।",
+    "kn": "ಇಂದಿನ ಸಣ್ಣ ಅಕ್ಷರ ತಪಾಸಣೆಯಲ್ಲಿ ಪಾಸಾಗಿದೆ."
   },
   "res.readers": {
     "en": "Small print is hard. Reading glasses of about {power} usually help at this age. Try them at a chemist or optician by reading this screen at 40 cm, then confirm at an eye test.",
@@ -678,10 +678,10 @@
     "kn": "ಇನ್ನಷ್ಟು ಟಿಪ್ಪಣಿಗಳು"
   },
   "res.grid": {
-    "en": "Distance vision is fine, but the grid needs a check.",
-    "ta": "தூரப் பார்வை நன்றாக உள்ளது, ஆனால் கட்டம் சோதனை தேவை.",
-    "hi": "दूर की नज़र ठीक है, पर ग्रिड की जाँच ज़रूरी है।",
-    "kn": "ದೂರದ ದೃಷ್ಟಿ ಚೆನ್ನಾಗಿದೆ, ಆದರೆ ಜಾಲರಿ ಪರೀಕ್ಷೆ ಬೇಕು."
+    "en": "Passed today’s distance screen, but the grid needs a check.",
+    "ta": "இன்றைய தூரப் பார்வை சோதனையில் தேர்ச்சி பெற்றது, ஆனால் கட்டம் சோதனை தேவை.",
+    "hi": "आज की दूर की नज़र की जाँच में पास हुई, पर ग्रिड की जाँच ज़रूरी है।",
+    "kn": "ಇಂದಿನ ದೂರದ ದೃಷ್ಟಿ ತಪಾಸಣೆಯಲ್ಲಿ ಪಾಸಾಗಿದೆ, ಆದರೆ ಜಾಲರಿ ಪರೀಕ್ಷೆ ಬೇಕು."
   },
   "res.gridNext": {
     "en": "See an eye doctor within a week or two and say the grid lines looked wavy.",
@@ -1566,10 +1566,10 @@
     "kn": "ಕ್ಲಿನಿಕ್‌ಗಾಗಿ ಕಣ್ಣು ಪರೀಕ್ಷೆ ಚೀಟಿ"
   },
   "slip.eyeOk": {
-    "en": "Reads the {line} line or better. Fine.",
-    "ta": "{line} வரி அல்லது அதைவிடச் சிறியதைப் படிக்கிறார். நன்று.",
-    "hi": "{line} लाइन या उससे छोटी पढ़ लेते हैं। ठीक है।",
-    "kn": "{line} ಸಾಲು ಅಥವಾ ಅದಕ್ಕಿಂತ ಚಿಕ್ಕದನ್ನು ಓದುತ್ತಾರೆ. ಸರಿ."
+    "en": "Reads the {line} line or better. Passed this screen.",
+    "ta": "{line} வரி அல்லது அதைவிடச் சிறியதைப் படிக்கிறார். இந்தச் சோதனையில் தேர்ச்சி.",
+    "hi": "{line} लाइन या उससे छोटी पढ़ लेते हैं। इस जाँच में पास।",
+    "kn": "{line} ಸಾಲು ಅಥವಾ ಅದಕ್ಕಿಂತ ಚಿಕ್ಕದನ್ನು ಓದುತ್ತಾರೆ. ಈ ತಪಾಸಣೆಯಲ್ಲಿ ಪಾಸ್."
   },
   "slip.eyeLow": {
     "en": "Reads less than the {line} line. Needs an eye check.",
@@ -1602,10 +1602,10 @@
     "kn": "ಪಿನ್‌ಹೋಲ್ ಪರೀಕ್ಷೆ ಮಾಡಿಲ್ಲ."
   },
   "slip.readOk": {
-    "en": "Reads {n} at 40 cm. Fine.",
-    "ta": "40 செ.மீ தூரத்தில் {n} படிக்கிறார். நன்று.",
-    "hi": "40 सेमी पर {n} पढ़ लेते हैं। ठीक है।",
-    "kn": "40 ಸೆಂ.ಮೀ ದೂರದಲ್ಲಿ {n} ಓದುತ್ತಾರೆ. ಸರಿ."
+    "en": "Reads {n} at 40 cm. Passed this screen.",
+    "ta": "40 செ.மீ தூரத்தில் {n} படிக்கிறார். இந்தச் சோதனையில் தேர்ச்சி.",
+    "hi": "40 सेमी पर {n} पढ़ लेते हैं। इस जाँच में पास।",
+    "kn": "40 ಸೆಂ.ಮೀ ದೂರದಲ್ಲಿ {n} ಓದುತ್ತಾರೆ. ಈ ತಪಾಸಣೆಯಲ್ಲಿ ಪಾಸ್."
   },
   "slip.readLow": {
     "en": "Reads only {n} at 40 cm. Small print is hard.",

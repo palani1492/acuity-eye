@@ -56,8 +56,8 @@ On the home page, tap **Teacher or health worker? Screen a group**. Name the gro
 
 ```bash
 npm ci
-npm run check        # TypeScript + 422 unit tests + the simulated-patient gate
-npx playwright test  # 252 browser tests (232 run; 20 skips: WebKit has no fake camera, mic or speech voices, layout checks run on laptop only): iPhone (Safari engine), Android phone, laptop; all speech stubbed
+npm run check        # TypeScript + 439 unit tests + the simulated-patient gate
+npx playwright test  # 261 browser tests (some skip on WebKit: WebKit has no fake camera, mic or speech voices, layout checks run on laptop only): iPhone (Safari engine), Android phone, laptop; all speech stubbed
 docker compose up    # http://localhost:3000, works with no API key
 ```
 

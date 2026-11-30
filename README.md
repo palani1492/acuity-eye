@@ -1,16 +1,33 @@
 # Acuity: a family eye test you talk to
 
-A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and say which way the **E** points, in Tamil, Hindi, Kannada or English, or tap. It measures each eye, retests a weak eye with a pinhole, asks you to check a borderline eye again, checks reading vision, asks five safety questions and tells the family what to do next, in their language.
+A phone eye test for Indian homes, built for **India Runs on Voice** (Scaler × Wispr Flow, Round 2, "Build for Bharat"). Prop the phone up, stand 3 metres back and say which way the **E** points, in Tamil, Hindi, Kannada or English, or tap. It measures each eye, retests a weak eye with a pinhole, asks you to check a borderline eye again, checks reading vision, asks five safety questions and tells the family what to do next, and when, in their language.
 
-**Live:** https://acuity-eye.vercel.app · **No mic?** https://acuity-eye.vercel.app/?sample=1 · **Judges:** [JUDGES.md](JUDGES.md)
+**Live:** https://acuity-eye.vercel.app · **No mic? Watch a scripted run:** https://acuity-eye.vercel.app/?sample=1 · **Judges, 5 minutes:** [JUDGES.md](JUDGES.md) ([PDF](docs/JUDGES.pdf)) · **Deck:** [docs/Acuity-deck.pdf](docs/Acuity-deck.pdf) · **Run locally:** `docker compose up`, no keys
 
-## Why
-- 74 million Indians have vision impairment; 97% of it is avoidable, mostly through glasses or cataract surgery (RAAB 2015–19, Vashist 2022).
-- In the same survey, 74% of people aged 50 and over had uncorrected near vision: small print was hard and they had no reading glasses.
-- Detection is not the only gap. 20–67% of children don't wear the glasses they were given. Families need a reason and a next step, in their own language.
-- Existing phone tests (Peek Acuity, WHOeyes) are tap or swipe tests run by a health worker. Nobody does this by voice in Indian languages.
+## At a glance
+| | |
+|---|---|
+| Problem | 74 million Indians have vision impairment and 97% of it is avoidable, mostly with glasses or cataract surgery. 74% of people aged 50+ had uncorrected near vision (RAAB 2015–19, [Vashist 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9302795)). Of 971 Indian school children who had been given glasses, only 29.8% were wearing them ([Gajiwala 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8302287)) |
+| Why voice | You stand 3 m from the phone, so you cannot tap it. Today someone else has to stand at the chart and check you: a health worker swipes for you in Peek Acuity, and Lenskart's home test needs a second person. With voice you test yourself, in your own language, even if you cannot read: the E needs no letters |
+| Languages | Tamil, Hindi, Kannada, English: recorded prompts (Sarvam Bulbul) and answer words in each, loanwords like "லெஃப்ட்" included |
+| Works on | Any phone browser, no install, no sign-in. Offline after the first visit. Taps always work if voice fails. No key needed (`docker compose up`). Results stay on the phone unless you share them; only optional voice answers reach the server, and it does not save them |
+| Safety | 6/12 pass line in **each** eye (WHO 2023). Urgent symptoms → "eye hospital today". A borderline eye is never a plain pass. A weak eye that the pinhole does not help → doctor, never "glasses". No result text says "normal" or "fine" (test: `tests/no-reassurance.test.ts`) |
+| Follow-through | Every result says **when**: today, within 2 days, or within a month, with a calendar reminder, a printable referral slip and "Did you go?" afterwards. In a Hyderabad school trial, messages to parents alone did not raise glasses wear (53.6% vs 52.9%, [PMC7700898](https://pmc.ncbi.nlm.nih.gov/articles/PMC7700898)) |
+| Measured (simulated) | 10,000 virtual eyes per scenario through the real test: 99.5% within 1 line; a truly 6/18-or-worse eye passes 0.09% of the time (CI gate: under 0.5%); sensitivity 97.8%, specificity 96.0% ([eval/results/patients.md](eval/results/patients.md)) |
+| Not done yet | No study on real people yet: planned for Round 3 against an optometrist's chart, with targets ([docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md)). Voice was tested with computer voices, not native speakers. No clinician or native-speaker review of the text yet ([docs/LANGUAGE-REVIEW.md](docs/LANGUAGE-REVIEW.md)). Regulation: CDSCO's 2026 Medical Device Software guidance puts screening software in scope, so selling it would need a licence and a clinical evidence file (our reading, not legal advice; [docs/REGULATION.md](docs/REGULATION.md)) |
+| Engineering | 439 unit tests, 261 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push (types, unit, simulated-patient gate, browser tests, Docker) |
 
-## What it does
+## How others check eyes today
+| | Who answers | Distance | Tests | Runs on |
+|---|---|---|---|---|
+| Peek Acuity, standalone app | The patient points, a tester swipes ([JAMA 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC5321502)) | 2 m | Distance only ([Peek India brochure, Jul 2026](https://peekvision.org/wp-content/uploads/2026/07/Peek_India_brochure_July2026.pdf)) | Android app |
+| WHOeyes | Examiner-assisted in its study, answers by pointing ([Wu 2024](https://ira.lib.polyu.edu.hk/bitstream/10397/107489/1/Wu_Real-world_Application_Smartphone-based.pdf)) | 2 m | Distance, near | iOS, Android app |
+| Lenskart home check | Print a chart, read aloud to a second person ([page](https://www.lenskart.com/eye-checkup-procedure.html)) | 3 m | Distance | Paper |
+| **Acuity** | **You, by voice, in 4 Indian languages** | **3 m, as WHO recommends** | **Distance, pinhole, near, safety questions** | **Any browser** |
+
+The only voice-answered acuity tests we found are research systems in Greek ([PMC9691125](https://pmc.ncbi.nlm.nih.gov/articles/PMC9691125/)) and Singapore English ([MDPI 2026](https://www.mdpi.com/2075-1729/16/2/357)). We found none in an Indian language. A 2025 review found clear clinical validation for only 5 of 44 acuity apps ([PMC12700333](https://pmc.ncbi.nlm.nih.gov/articles/PMC12700333/)), which is why we publish our simulation gates and the Round 3 plan.
+
+## What it does (full list)
 | Step | How |
 |---|---|
 | Screen size | Hold a bank or Aadhaar card to the screen and match the box |
@@ -33,6 +50,20 @@ A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and sa
 | Referral slip and clinic file | A printable A5 slip with a QR code of the share link. A FHIR R4 file the family can hand to a clinic: an export, not an integration, nothing is sent anywhere |
 | Screener mode | A teacher or ASHA tests a class: the child points, the adult swipes or taps; fixed line, refer list, CSV |
 
+## Each step follows a published method
+| Step | Method | Source |
+|---|---|---|
+| Pass line | 6/12 or better in each eye; refer if worse in either eye | WHO Vision and Eye Screening Implementation Handbook, 2023 ([WHO](https://www.who.int/publications/i/item/9789240082458)) |
+| Distance | 3 m ("WHO recommends a distance of 3 metres") | WHO handbook, 2023 |
+| Passing a line | More than half of the optotypes right (E: 4 of 5; letters: 3 of 5) | WHO handbook, 2023 |
+| Optotype and sizes | Tumbling E or Sloan letters, limb = 1/5 of the height, logMAR steps 6/60 → 6/6, single optotype with crowding bars | ETDRS construction, [ISO 8596](https://www.iso.org/standard/69042.html); crowding bars as in Peek ([JAMA 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC5321502)) |
+| One eye at a time | Cover with the palm, no pressure, no gap; orientations change between eyes | WHO handbook; [Community Eye Health 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5646579) |
+| Screen size | Match a bank or Aadhaar card (85.6 mm, ISO/IEC 7810) | Card match as in [FrACT10](https://michaelbach.de/2022/03/02/fract10-update.html); Peek uses a ruler |
+| Pinhole retest | Better with the pinhole → refractive error (glasses); not better → see a doctor | [Community Eye Health](https://pmc.ncbi.nlm.nih.gov/articles/PMC5646579) practice |
+| Reading vision | N-sizes at 40 cm, pass N6 (N8 allowed) | WHO handbook, 2023 |
+| Referral path | Vision centre / PHC / CHC with free glasses for school children and presbyopia | MoHFW primary eye care guidelines ([PDF](https://aam.mohfw.gov.in/download/document/Operational_Guidelines_for_Primary_Eye_Care_at_HWCs.pdf)) |
+| Analysis for Round 3 | Bland-Altman bias and 95% limits against the clinic chart; sensitivity and specificity for refer | Peek and WHOeyes validation papers; `npm run agreement` |
+
 ## How the voice works
 1. **Browser speech** (keyless): answers are matched against per-language word tables, including English loanwords ("லெஃப்ட்") and sound-alike keys (`web/src/answers.ts`).
 2. **Sarvam speech-to-text**, when the server has `SARVAM_API_KEY` (`server/`).
@@ -48,7 +79,7 @@ The prompts are recorded Sarvam Bulbul clips in 4 languages (`web/public/audio/`
 - 10,000 virtual eyes per scenario through the real staircase, typical answers: 99.5% within 1 line. A 6/18-or-worse eye passes 0.11% of the time with no borderline rule, 0.09% with the borderline rule and one retest (CI gate: under 0.5%). With the retest: sensitivity 97.8%, specificity 96.0%; 8.9% of truly passing eyes are asked to check again. `eval/results/patients.md`
 - Letters and pictures charts have simulated rows too, labelled preview, with no gates.
 - Own-voice matcher, held-out takes at 10 dB noise: 75–93% correct, 0–2.5% wrong-confident. `eval/voicekey/RESULTS.md`
-- 422 unit tests, 252 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push.
+- 439 unit tests, 261 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push.
 - Agreement analysis for the real-people study: `npm run agreement -- results.csv` prints bias and Bland-Altman limits (example file `eval/agreement-example.csv`, synthetic numbers).
 - Language text status: `docs/LANGUAGE-REVIEW.md`. No native speaker has reviewed Tamil, Hindi or Kannada yet.
 - The real-people check is planned for Round 3: [docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md). Safety rules: [docs/SAFETY.md](docs/SAFETY.md).
