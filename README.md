@@ -17,7 +17,7 @@ A phone eye test for Indian homes, built for **India Runs on Voice** (Scaler × 
 | | |
 |---|---|
 | Problem | 74 million Indians have vision impairment, and 97% of it is avoidable, mostly with glasses or cataract surgery. 74% of adults aged 50+ had uncorrected near vision (RAAB 2015 to 2019, [Vashist 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9302795)). Of 971 Indian school children who had been given glasses, only 29.8% were wearing them ([Gajiwala 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8302287)) |
-| Why voice | A distance test puts you 3 m from the phone, so you cannot tap it. Today a second person has to stand at the phone: in Peek Acuity a tester swipes for you. With voice you can test yourself, in your own language, even if you cannot read: the E needs no letters |
+| Why voice | A distance test puts you 3 m from the phone, so you cannot tap it. Today a second person has to stand at the phone, or a second screen shows the chart while the phone works as a remote. With voice you can test yourself, in your own language, even if you cannot read: the E needs no letters |
 | Languages | Tamil, Hindi, Kannada, English: full screens, 30 recorded voice prompts each (Sarvam Bulbul) and answer words, with loanwords like "லெஃப்ட்". The Tamil, Hindi and Kannada text is machine translation, not yet reviewed by a native speaker. 7 more languages are in the picker as beta (Telugu, Bengali, Marathi, Gujarati, Odia, Malayalam, Punjabi): their screens are in English and they use the phone's own voice. Only Telugu has answer words, and they are not measured |
 | Works on | Any phone browser, no install, no sign-in. Offline after the first visit. Taps always work if voice fails. No key needed (`docker compose up`). Results stay on the phone unless you share them. Only voice answers reach the server, and it does not save them |
 | Safety | 6/12 pass line in **each** eye (WHO 2023). Five safety questions: a yes to any of the four warning signs means "Go to an eye hospital today". A borderline eye is never a plain pass. A weak eye that the pinhole does not help goes to a doctor, never "glasses". No result text says "normal" or "fine" (test: `tests/no-reassurance.test.ts`) |
@@ -29,7 +29,7 @@ A phone eye test for Indian homes, built for **India Runs on Voice** (Scaler × 
 ## How others check eyes today
 | | Who answers | Distance | Tests | Runs on |
 |---|---|---|---|---|
-| Peek Acuity, standalone app | The patient points, a tester swipes ([JAMA 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC5321502)) | 2 m | Distance only ([Peek India brochure, Jul 2026](https://peekvision.org/wp-content/uploads/2026/07/Peek_India_brochure_July2026.pdf)) | Android app |
+| Easee (Netherlands) | You, on the phone as a remote for a computer screen ([Wisse 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6874802/)) | 3 m or 1.5 m | Distance, refraction | Computer and phone, web; Dutch, English, German |
 | WHOeyes | Examiner-assisted in its study, answers by pointing ([Wu 2024](https://ira.lib.polyu.edu.hk/bitstream/10397/107489/1/Wu_Real-world_Application_Smartphone-based.pdf)) | 2 m | Distance, near | iOS, Android app |
 | Lenskart home check | You print a chart and read it ([page](https://www.lenskart.com/eye-checkup-procedure.html)) | 3 m | Distance | Paper |
 | **Acuity** | **You, by voice in 4 Indian languages, or by tap** | **3 m, as WHO recommends** | **Distance, pinhole, near, safety questions** | **Any browser** |
