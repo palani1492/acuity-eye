@@ -1,65 +1,62 @@
 // Pre-renders the spoken prompts with Sarvam Bulbul v3, so the app speaks Tamil, Hindi and Kannada even on
-// phones that have no voice for them. Output: web/public/audio/<lang>/<copyKey>.mp3, plus scripts/audio-manifest.json
-// (text hash per clip: a clip whose copy text changed is rendered again).
+// phones that have no voice for them. Output: web/public/audio/<lang>/<copyKey>.mp3, scripts/audio-manifest.json
+// (text hash per clip) and web/src/data/clip-index.json (the app plays only clips listed there with the current text).
 //
-//   npm run render-audio            dry run: prints characters and cost, calls nothing
-//   npm run render-audio -- --yes   renders, within --budget rupees (default 60)
-//   --langs ta,en                   only these languages (default: en, ta, hi, kn)
+//   node scripts/render-audio.mjs --dry-run     lists missing + stale clips and the character count; no key, no API call
+//   SARVAM_API_KEY=... node scripts/render-audio.mjs --missing    renders only missing + stale clips (same as --yes)
+//   --langs ta,en    only these languages (default: en, ta, hi, kn)
+//   --budget 60      stop if the cost would pass this many rupees (default 60)
+//   (no flag = dry run)
 //
 // Needs SARVAM_API_KEY in the environment and ffmpeg on PATH. The running app never needs the key.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
+import { LANGS, MANIFEST, SPOKEN, clipFile, plan as makePlan, sha, writeIndex } from './audio-lib.mjs';
 
 const args = process.argv.slice(2);
-const yes = args.includes('--yes');
+const dry = args.includes('--dry-run');
+const yes = !dry && (args.includes('--yes') || args.includes('--missing'));
 const budget = Number(args[args.indexOf('--budget') + 1]) || 60;
-const RUPEES_PER_CHAR = 30 / 10_000; // Bulbul v3: ₹30 per 10k characters
+const RUPEES_PER_CHAR = 30 / 10_000; // Bulbul v3: Rs 30 per 10k characters
 const langsArg = args.includes('--langs') ? args[args.indexOf('--langs') + 1] : '';
-const ORDER = langsArg ? langsArg.split(',').map((l) => l.trim()) : ['en', 'ta', 'hi', 'kn'];
-const SPEAKER = 'priya';
-
-// Copy keys the app speaks (main.ts: say(), talk(), intro, result headline): scripts/spoken-keys.json.
-// Keep in step with main.ts; tests/audio.test.ts checks each exists, has no {placeholders} and has a current clip.
-const SPOKEN = JSON.parse(readFileSync('scripts/spoken-keys.json', 'utf8'));
-
-const ROOT = 'web/public/audio';
-const out = (lang, id) => path.join(ROOT, lang, `${id}.mp3`);
-const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 10);
-const COPY = JSON.parse(readFileSync('web/src/data/copy.json', 'utf8'));
-const manifestPath = 'scripts/audio-manifest.json';
+const ORDER = langsArg ? langsArg.split(',').map((l) => l.trim()) : LANGS;
+const SPEAKER = 'priya'; // the voice of every existing clip: keep it, or the app changes voice mid-session
+const out = clipFile;
+const hash = sha;
+const manifestPath = MANIFEST;
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
 
 const plan = [];
 let spent = 0;
 for (const lang of ORDER) {
-  const jobs = [];
-  for (const id of SPOKEN) {
-    const text = COPY[id]?.[lang];
-    if (!text) continue;
-    if (existsSync(out(lang, id)) && manifest[`${lang}/${id}`] === hash(text)) continue;
-    jobs.push({ lang, id, text });
-  }
+  const jobs = makePlan(manifest, [lang]);
   if (!jobs.length) continue;
   const chars = jobs.reduce((n, j) => n + j.text.length, 0);
+  console.log(`${lang}: ${jobs.length} clips (${jobs.filter((j) => j.state === 'missing').length} missing, ${jobs.filter((j) => j.state === 'stale').length} stale), ${chars} chars, Rs ${(chars * RUPEES_PER_CHAR).toFixed(2)}`);
+  if (dry) for (const j of jobs) console.log(`   ${j.state.padEnd(7)} ${j.id} (${j.text.length})`);
   if (spent + chars * RUPEES_PER_CHAR > budget) {
     console.log(`Over budget, not rendered: ${lang} (${chars} chars)`);
     continue;
   }
   spent += chars * RUPEES_PER_CHAR;
   plan.push(...jobs);
-  console.log(`${lang}: ${jobs.length} clips, ${chars} chars, ₹${(chars * RUPEES_PER_CHAR).toFixed(2)}`);
 }
-console.log(`Total: ${plan.length} clips, ₹${spent.toFixed(2)} of ₹${budget} budget`);
+const totalChars = plan.reduce((n, j) => n + j.text.length, 0);
+console.log(`Total: ${plan.length} clips, ${totalChars} characters, Rs ${spent.toFixed(2)} of Rs ${budget} budget (${SPOKEN.length} spoken keys)`);
 if (!yes) {
-  console.log('Dry run. Add --yes to render.');
+  console.log(dry ? 'Dry run: nothing rendered.' : 'Dry run. Add --missing to render.');
+  process.exit(0);
+}
+if (!plan.length) {
+  writeIndex(manifest);
+  console.log('Nothing to render.');
   process.exit(0);
 }
 const key = process.env.SARVAM_API_KEY;
 if (!key) {
-  console.error('key not set: SARVAM_API_KEY=... npm run render-audio -- --yes');
+  console.error('key not set: SARVAM_API_KEY=... node scripts/render-audio.mjs --missing');
   process.exit(1);
 }
 
@@ -101,7 +98,8 @@ await Promise.all(
         failed++;
         console.error('FAIL', e.message);
         if (/40[13]/.test(e.message)) {
-          writeFileSync(manifestPath, JSON.stringify(manifest, null, 1) + '\n');
+          writeFileSync(manifestPath, JSON.stringify(Object.fromEntries(Object.entries(manifest).sort()), null, 1) + '\n');
+          writeIndex(manifest);
           process.exit(1); // bad key or out of credit: stop at once
         }
       }
@@ -109,4 +107,5 @@ await Promise.all(
   }),
 );
 writeFileSync(manifestPath, JSON.stringify(Object.fromEntries(Object.entries(manifest).sort()), null, 1) + '\n');
+writeIndex(manifest);
 console.log(failed ? `${failed} clips failed` : 'All clips rendered');

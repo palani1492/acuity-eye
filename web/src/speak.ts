@@ -1,4 +1,5 @@
 import { langInfo, type Lang } from './langs';
+import { clipIsCurrent } from './clip-hash';
 
 export type SpeakResult = 'audio' | 'tts' | 'none';
 
@@ -38,14 +39,32 @@ export const AUDIO_BASE = '/audio';
 export async function speakStep(clipId: string, text: string, lang: Lang): Promise<SpeakResult> {
   stopSpeaking();
   const my = gen;
-  if (await playAudio(`${AUDIO_BASE}/${lang}/${clipId}.mp3`)) return 'audio';
-  if (my !== gen) return 'none'; // stopped while the clip was loading
-  if (await speakTts(text, lang, my)) return 'tts';
-  return 'none';
+  setSpeaking(true);
+  try {
+    // A clip recorded from other words than the screen shows (copy edited since) is skipped: the text is spoken instead.
+    if (clipIsCurrent(lang, clipId, text) && (await playAudio(`${AUDIO_BASE}/${lang}/${clipId}.mp3`))) return 'audio';
+    if (my !== gen) return 'none'; // stopped while the clip was loading
+    if (await speakTts(text, lang, my)) return 'tts';
+    return 'none';
+  } finally {
+    if (my === gen) setSpeaking(false); // a newer prompt owns the flag once gen has moved on
+  }
+}
+
+/** <html data-speaking> is on while a prompt plays (the doctor-talking cue); every stop and every exit path clears it. */
+function setSpeaking(on: boolean): void {
+  try {
+    if (typeof document === 'undefined') return;
+    if (on) document.documentElement.setAttribute('data-speaking', '');
+    else document.documentElement.removeAttribute('data-speaking');
+  } catch {
+    /* best effort */
+  }
 }
 
 export function stopSpeaking(): void {
   gen++;
+  setSpeaking(false);
   // Pause before cancelling: cancelling clears currentAudio, which used to leave the clip playing.
   const playing = currentAudio;
   currentAudio = null;
@@ -131,11 +150,15 @@ function playAudio(url: string): Promise<boolean> {
 }
 
 /** Wait briefly for voices: Chrome loads them asynchronously. */
+let waitedForVoices = false;
 function getVoices(): Promise<SpeechSynthesisVoice[]> {
   const now = speechSynthesis.getVoices();
-  if (now.length) return Promise.resolve(now);
+  if (now.length || waitedForVoices) return Promise.resolve(now); // waited once already: do not add 0.8 s to every prompt
   return new Promise((resolve) => {
-    const done = () => resolve(speechSynthesis.getVoices());
+    const done = () => {
+      waitedForVoices = true;
+      resolve(speechSynthesis.getVoices());
+    };
     speechSynthesis.addEventListener?.('voiceschanged', done, { once: true });
     setTimeout(done, 800);
   });
@@ -161,9 +184,16 @@ export function pickVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSyn
 /** Clips and the fallback voice play a little faster than they were recorded: fewer seconds per prompt, pitch kept. */
 export const SPEECH_RATE = 1.15;
 
+const pickedVoice = new Map<Lang, SpeechSynthesisVoice>();
+
 async function speakTts(text: string, lang: Lang, my: number): Promise<boolean> {
   if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return false;
-  const voice = pickVoice(await getVoices(), lang);
+  // One fallback voice per language for the whole session, so lines do not switch voice halfway through.
+  let voice = pickedVoice.get(lang);
+  if (voice === undefined) {
+    voice = pickVoice(await getVoices(), lang);
+    if (voice) pickedVoice.set(lang, voice);
+  }
   if (my !== gen) return true; // stopped while voices were loading: say nothing
   if (!voice) return false; // never read Tamil text with an English voice
   return new Promise((resolve) => {
@@ -184,3 +214,6 @@ async function speakTts(text: string, lang: Lang, my: number): Promise<boolean> 
     speechSynthesis.speak(u);
   });
 }
+
+// Leaving the page or hiding the tab stops speech and clears the flag.
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => stopSpeaking());
