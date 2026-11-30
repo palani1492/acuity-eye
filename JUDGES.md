@@ -14,6 +14,7 @@ You should see:
   - Reading: **N8**, so small print is hard. It suggests reading glasses of about **+2.00** for age 54, to try and then confirm at an eye test.
   - **See what Amma sees:** a bus board and shop sign blurred to her measured sight, next to a sharp version "With glasses". This is Peek Vision's sight-simulator idea. Families buy and wear glasses when they see the difference.
   - Each eye also shows 20/x and logMAR for doctors, e.g. *20/60 · logMAR 0.48*.
+  - **Estimated glasses card**, laid out like a printed slip (R/L × SPH, CYL, AXIS, ADD): an SPH range per eye, *possible* astigmatism from the line clock (no axis: not measured) and the reading add. If a glasses slip is saved, it asks whether those glasses were worn and shows the change from the old slip. Labelled *Estimate from a screening, not a prescription*.
   - Where to go for a free check, a WhatsApp share button and a calendar reminder.
   - *"Screening only. Not a prescription."*
 
@@ -32,7 +33,7 @@ The app speaks in recorded Tamil (Sarvam Bulbul clips, committed in `web/public/
    - If the app can't hear you, it asks again and never scores that as wrong. After 2 tries it says a helper can tap the arrows.
    - **No walking back:** the second eye and the pinhole retest start when you say **"start"** from the mark (**"wait"** pauses, **"skip"** skips the pinhole), or by themselves after a countdown. The same holds for the red-green extra check, which is read from the mark.
    - Say **"no, left"** to fix your last answer.
-5. Answer the 5 yes/no safety questions. Any "yes" (sudden loss, a curtain over your sight, pain, injury) shows **"Go to an eye hospital today"**.
+5. Answer the 5 yes/no safety questions. You can answer as soon as you have read one: the mic is open while it is read out, and the app ignores its own voice. Any "yes" (sudden loss, a curtain over your sight, pain, injury) shows **"Go to an eye hospital today"**.
 
 Voice on the live site uses Sarvam speech-to-text (Saaras): each short answer clip is sent to Sarvam and not stored by the app. If Sarvam is busy, out of credit or over the daily cap, the app switches to the browser's speech recogniser (in Chrome that runs on Google's servers). Taps always work.
 
@@ -55,8 +56,8 @@ On the home page, tap **Teacher or health worker? Screen a group**. Name the gro
 
 ```bash
 npm ci
-npm run check        # TypeScript + 388 unit tests + the simulated-patient gate
-npx playwright test  # 240 browser tests (223 run; 17 skips: WebKit has no fake camera, mic or speech voices, layout checks run on laptop only): iPhone (Safari engine), Android phone, laptop; all speech stubbed
+npm run check        # TypeScript + 422 unit tests + the simulated-patient gate
+npx playwright test  # 252 browser tests (232 run; 20 skips: WebKit has no fake camera, mic or speech voices, layout checks run on laptop only): iPhone (Safari engine), Android phone, laptop; all speech stubbed
 docker compose up    # http://localhost:3000, works with no API key
 ```
 

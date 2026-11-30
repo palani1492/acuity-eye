@@ -27,6 +27,7 @@ A phone eye test for Indian homes. Prop the phone up, stand 3 metres back and sa
 | Chart type | Picked on the cover-eye screen: Sloan letters (the clinic chart's letters, C D H K N O R S V Z) or the tumbling E (no reading needed). Both use the same sizes and frame. A letters line passes on 3 of 5 (10 letters, so luck passes a line 0.86% of the time, below the E's 1.56% at 4 of 5); the E keeps its borderline retest. Letters are gated in the simulated-patient eval (`eval/results/patients.md`). Pictures for ages 3 to 6 stay a preview, capped at amber (`docs/PREVIEW-CHARTS.md`) |
 | See what they see | The result shows a bus board blurred to the person's sight next to a sharp one, and a colour-blind preview if the plates suggest it |
 | Preview: prescription from a photo | Take or pick a photo of a printed glasses slip; it is read on the phone (no upload), you check every number in a form, and it is saved on the phone only. Typing it in works too. Shown on the result, with a hint if the slip is over a year old and an eye is below the pass line. Handwritten slips may not read |
+| Estimated glasses card | A slip-style card (R/L × SPH, CYL, AXIS, ADD): SPH as a range from the line read, its sign from the red-green and near checks, astigmatism only as "possible", reading add by age. With a saved slip it asks if those glasses were worn, then shows the change. Never for a weak eye the pinhole did not help ("see a doctor"). Rough rule, unverified table: a screening estimate, not a prescription |
 | Family result | Traffic light, what it means, where to go free, WhatsApp share, calendar re-check |
 | History and follow-up | Each person's last 20 checks and a trend, on this phone only. After a referral the result screen asks "Did you go?", and the home screen asks again a day or more later. |
 | Referral slip and clinic file | A printable A5 slip with a QR code of the share link. A FHIR R4 file the family can hand to a clinic: an export, not an integration, nothing is sent anywhere |
@@ -47,7 +48,7 @@ The prompts are recorded Sarvam Bulbul clips in 4 languages (`web/public/audio/`
 - 10,000 virtual eyes per scenario through the real staircase, typical answers: 99.5% within 1 line. A 6/18-or-worse eye passes 0.11% of the time with no borderline rule, 0.09% with the borderline rule and one retest (CI gate: under 0.5%). With the retest: sensitivity 97.8%, specificity 96.0%; 8.9% of truly passing eyes are asked to check again. `eval/results/patients.md`
 - Letters and pictures charts have simulated rows too, labelled preview, with no gates.
 - Own-voice matcher, held-out takes at 10 dB noise: 75–93% correct, 0–2.5% wrong-confident. `eval/voicekey/RESULTS.md`
-- 388 unit tests, 240 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push.
+- 422 unit tests, 252 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push.
 - Agreement analysis for the real-people study: `npm run agreement -- results.csv` prints bias and Bland-Altman limits (example file `eval/agreement-example.csv`, synthetic numbers).
 - Language text status: `docs/LANGUAGE-REVIEW.md`. No native speaker has reviewed Tamil, Hindi or Kannada yet.
 - The real-people check is planned for Round 3: [docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md). Safety rules: [docs/SAFETY.md](docs/SAFETY.md).
