@@ -1,7 +1,7 @@
 import { h } from './ui';
 import type { CopyKey } from './i18n';
 import { fmtRxEye, rxIsEmpty, type Rx } from './rx';
-import { compareRx, estimateRx, fmtSphRange, type EyeEstimate, type RxEstimate } from './rx-estimate';
+import { compareRx, compareWorn, estimateRx, fmtSphRange, type EyeEstimate, type RxEstimate } from './rx-estimate';
 import type { Person } from './store';
 
 type Tx = (key: CopyKey, vars?: Record<string, string | number>) => string;
@@ -18,7 +18,7 @@ function sphText(e: EyeEstimate, tx: Tx): string | null {
  * The result screen's "Estimated glasses card": R/L rows, SPH CYL AXIS ADD columns, like a printed slip.
  * `rx` (the saved old slip, phone only) adds the change line per eye. Not for urgent results (the caller checks).
  */
-export function rxCard(p: Person, o: { tx: Tx; passLine: string; rx?: Rx; date: string }): HTMLElement {
+export function rxCard(p: Person, o: { tx: Tx; passLine: string; rx?: Rx; date: string; onWorn?: (worn: boolean) => void }): HTMLElement {
   const { tx } = o;
   const est: RxEstimate = estimateRx(p, o.passLine);
   const dash = '—';
@@ -42,16 +42,29 @@ export function rxCard(p: Person, o: { tx: Tx; passLine: string; rx?: Rx; date: 
   const signs = new Set([est.right.sph, est.left.sph].map((s) => (s.kind === 'range' ? s.sign : null)));
   const old = o.rx && !rxIsEmpty(o.rx) ? o.rx : null;
   const cmp = old ? compareRx(est, old) : null;
-  const changeLines = old && cmp
-    ? (['right', 'left'] as const).flatMap((eye) => {
-        const c = cmp[eye];
-        const now = sphText(est[eye], tx);
-        if (!c || !now) return [];
-        const what = tx(c.change === 'same' ? 'rxc.same' : c.change === 'stronger' ? 'rxc.stronger' : 'rxc.weaker');
-        const text = tx('rxc.change', { eye: tx(eye === 'right' ? 'eye.right' : 'eye.left'), old: fmtRxEye(old[eye]), est: now, what });
-        return [h('li', { 'data-testid': `rxc-change-${eye}`, 'data-change': c.change }, text)];
-      })
-    : [];
+  const eyeName = (eye: 'right' | 'left') => tx(eye === 'right' ? 'eye.right' : 'eye.left');
+  // With the old glasses on, the result is the blur left over on top of them; without, it is the whole power.
+  const changeLines = !old || !cmp || p.rxWorn === undefined
+    ? []
+    : p.rxWorn
+      ? (['right', 'left'] as const).flatMap((eye) => {
+          const c = compareWorn(est[eye]);
+          if (!c || old[eye].sph === null) return [];
+          const text = c.change === 'works'
+            ? tx('rxc.works', { eye: eyeName(eye), old: fmtRxEye(old[eye]) })
+            : tx('rxc.wornWeak', { eye: eyeName(eye), old: fmtRxEye(old[eye]), by: fmtSphRange({ ...c.by, sign: 'unknown' }, (v) => tx('rxc.more', { v })).replace(/±/g, '') });
+          return [h('li', { 'data-testid': `rxc-change-${eye}`, 'data-change': c.change }, text)];
+        })
+      : (['right', 'left'] as const).flatMap((eye) => {
+          const c = cmp[eye];
+          const now = sphText(est[eye], tx);
+          if (!c || !now) return [];
+          const what = tx(c.change === 'same' ? 'rxc.same' : c.change === 'stronger' ? 'rxc.stronger' : 'rxc.weaker');
+          const text = tx('rxc.change', { eye: eyeName(eye), old: fmtRxEye(old[eye]), est: now, what });
+          return [h('li', { 'data-testid': `rxc-change-${eye}`, 'data-change': c.change }, text)];
+        });
+  const wornBtn = (worn: boolean) =>
+    h('button', { type: 'button', class: 'rx-card-worn-btn', 'aria-pressed': String(p.rxWorn === worn), 'data-testid': `rxc-worn-${worn ? 'yes' : 'no'}`, onclick: () => o.onWorn?.(worn) }, tx(worn ? 'rxc.wornYes' : 'rxc.wornNo'));
   return h(
     'section',
     { class: 'rx-card', 'data-testid': 'rx-card', 'aria-labelledby': 'rx-card-title' },
@@ -70,13 +83,15 @@ export function rxCard(p: Person, o: { tx: Tx; passLine: string; rx?: Rx; date: 
     signs.has('unknown') && h('p', { class: 'rx-card-foot' }, tx('rxc.unknown')),
     signs.has('plus') && h('p', { class: 'rx-card-foot' }, tx('rxc.plus')),
     h('p', { class: 'rx-card-foot' }, tx('rxc.how')),
-    changeLines.length > 0 &&
+    old &&
+      cmp &&
       h(
         'div',
         { class: 'rx-card-change', 'data-testid': 'rx-change' },
         h('h3', {}, tx('rxc.changeTitle')),
-        h('p', { class: 'rx-card-assume', 'data-testid': 'rxc-no-glasses' }, tx('rxc.noGlasses')),
-        h('ul', {}, ...changeLines),
+        h('p', { class: 'rx-card-assume' }, tx('rxc.wornQ')),
+        h('div', { class: 'rx-card-worn', role: 'group', 'aria-label': tx('rxc.wornQ') }, wornBtn(true), wornBtn(false)),
+        changeLines.length > 0 && h('ul', {}, ...changeLines),
         cmp?.slipOld && h('p', { class: 'rx-card-foot', 'data-testid': 'rxc-slip-old' }, tx('rxc.slipOld')),
       ),
     h('p', { class: 'rx-card-disclaimer', 'data-testid': 'rx-card-disclaimer' }, tx('rxc.disclaimer')),

@@ -7,7 +7,7 @@ import { Staircase, seededRng, type Answer, type Dir, type StairOptions } from '
 import { framedEsvg, framedSvg, crowdingFrame } from './crowding';
 import { isBorderline } from './borderline';
 import { planLines } from './screenfit';
-import { getSettings, setSettings, validCalibration, setCalibration, savePerson, saveRx, getPeople, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
+import { getSettings, setSettings, validCalibration, setCalibration, savePerson, saveRx, setRxWorn, getPeople, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
 import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower, pinholeHelps, onlyBorderline, needsDoctor } from './verdict';
 import { blurPx, sceneSvg, coloursSvg } from './simulate';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
@@ -1287,6 +1287,22 @@ function remindDownload(p: Person, due: Date) {
   );
 }
 
+/** The estimated glasses card; answering "were the glasses on?" saves it and redraws the card in place. */
+function glassesCard(p: Person, passLine: string, shared: boolean, tested: Date): HTMLElement {
+  const card: HTMLElement = rxCard(p, {
+    tx,
+    passLine,
+    rx: shared ? undefined : p.rx,
+    date: tested.toLocaleDateString(langInfo(lang()).bcp47, { day: 'numeric', month: 'short', year: 'numeric' }),
+    onWorn: (worn) => {
+      setRxWorn(p.id, worn);
+      const fresh = getPeople().find((x) => x.id === p.id);
+      if (fresh) card.replaceWith(glassesCard(fresh, passLine, shared, tested));
+    },
+  });
+  return card;
+}
+
 function renderResult(p: Person, shared: boolean, step: string) {
   flow?.abort();
   setLangAttr();
@@ -1453,12 +1469,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
         h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
         // Estimated glasses card (rx-card.ts): after the eyes, never for urgent symptoms. The old slip is phone only.
         !isUrgent &&
-          rxCard(p, {
-            tx,
-            passLine,
-            rx: shared ? undefined : p.rx,
-            date: tested.toLocaleDateString(langInfo(lang()).bcp47, { day: 'numeric', month: 'short', year: 'numeric' }),
-          }),
+          glassesCard(p, passLine, shared, tested),
         isCappedChart(p.chart) && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${p.chart}` as CopyKey), ' · ', tx('opt.note')),
         h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
         // What to do next comes straight after the verdict: when to check again, where to go, then slip and sharing.

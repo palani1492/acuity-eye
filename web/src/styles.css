@@ -2379,6 +2379,27 @@ h1, h2, h3, .person, .person span, td, th, .card, .panel { overflow-wrap: anywhe
   margin: 0;
   font-size: 0.85rem;
 }
+.rx-card-worn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rx-card-worn-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rx-card-worn-btn[aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
 .rx-card-change ul {
   margin: 0;
   padding-inline-start: 18px;
@@ -2395,3 +2416,6 @@ h1, h2, h3, .person, .person span, td, th, .card, .panel { overflow-wrap: anywhe
   padding-top: 8px;
 }
 /* ==== end estimated glasses card ==== */
+/* "possible" must not break mid-word in the narrow CYL column; the SPH range may wrap instead. */
+.rx-card-table td:not(.rx-card-num):not(.rx-card-doctor) { white-space: nowrap; }
+.rx-card-table td.rx-card-num { white-space: normal; }

@@ -65,9 +65,19 @@ test.describe('estimated glasses card', () => {
     await expect(page.getByTestId('rxc-right-cyl')).toHaveText('possible');
     await expect(page.getByTestId('rxc-right-add')).toHaveText('+2.50');
     await expect(page.getByTestId('rx-change')).toBeVisible();
+    // Until the family says whether the glasses were on, no comparison is drawn: the two cases mean opposite things.
+    await expect(page.getByTestId('rxc-change-right')).toHaveCount(0);
+    await page.getByTestId('rxc-worn-no').click();
+    await expect(page.getByTestId('rxc-worn-no')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('rxc-change-right')).toHaveText('Right eye: -0.75 add +2.00 → -1.25 – -1.75. May need stronger glasses.');
     await expect(page.getByTestId('rxc-change-left')).toHaveText('Left eye: -0.50 add +2.00 → ±0.25 – ±0.75. About the same.');
     await expect(page.getByTestId('rxc-slip-old')).toHaveText('Your slip is over a year old.');
+    // Glasses on: the result is what is left over on top of them. 6/9 left eye → still clear; 6/18 right → stronger.
+    await page.getByTestId('rxc-worn-yes').click();
+    await expect(page.getByTestId('rxc-change-right')).toHaveText('Right eye: with -0.75 add +2.00, sight is still blurred. The glasses may need to be about 1.25 – 1.75 stronger.');
+    await expect(page.getByTestId('rxc-change-left')).toHaveAttribute('data-change', 'stronger');
+    await page.reload();
+    await expect(page.getByTestId('rxc-worn-yes')).toHaveAttribute('aria-pressed', 'true');
     // The existing "Glasses on file" line still shows.
     await expect(page.getByTestId('rx-line')).toContainText('Glasses on file');
     expect(await noSideScroll(page)).toBe(true);

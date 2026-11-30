@@ -49,6 +49,8 @@ export interface Person {
   nearPoint?: { cm: number; how: 'camera' | 'ruler' };
   /** Glasses prescription, typed or read from a photo (preview). Phone only: never in the share link (see KEYS in report.ts). */
   rx?: Rx;
+  /** Answer on the glasses card: were the saved glasses worn for this check? Unset = not asked yet. */
+  rxWorn?: boolean;
   /** Preview chart used (letters or pictures). Absent = the tumbling E. */
   chart?: PreviewChart;
   /** Past checks of this person on this phone, oldest first, capped (see history.ts). Never in the share link. */
@@ -170,6 +172,11 @@ export function getCamFocalRel(): number | null {
 }
 export function setCamFocalRel(rel: number) {
   write('camFocalRel', rel);
+}
+/** Were the saved glasses worn for the check? Decides how the glasses card compares old and new. */
+export function setRxWorn(id: string, worn: boolean) {
+  const p = getPeople().find((x) => x.id === id);
+  if (p) savePerson({ ...p, rxWorn: worn });
 }
 /** Save or replace one person's glasses prescription on this phone. */
 export function saveRx(id: string, rx: Rx) {

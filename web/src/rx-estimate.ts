@@ -109,7 +109,7 @@ export interface RxComparison {
  * blurs the chart and does not change between plus- and minus-cylinder writing. Within the range: about the same;
  * today's range above it: stronger; below it: weaker. No line when the eye has no estimate (untested, or "see a
  * doctor"), the slip has no SPH for that eye, or the known signs disagree (a minus estimate against a plus slip).
- * Assumes the check was done without glasses: the app cannot tell, and the card says so.
+ * For a check done WITHOUT glasses. With the glasses on, use compareWorn.
  */
 export function compareEye(est: EyeEstimate, old: Rx['right']): EyeChange | null {
   if (old.sph === null) return null;
@@ -134,4 +134,17 @@ export function fmtSphRange(s: Extract<SphEstimate, { kind: 'range' }>, more: (v
   const n = (v: number) => `${pre}${v.toFixed(2)}`;
   if (s.hi === null) return more(n(s.lo));
   return `${s.lo === 0 ? '0.00' : n(s.lo)} – ${n(s.hi)}`;
+}
+
+/**
+ * The check was done WITH the saved glasses on: the result is what is left over on top of them. A passing eye means
+ * the glasses still do their job; a weak eye the pinhole helped means they may need to be stronger by about the
+ * estimate's range. No line for an untested eye or a "see a doctor" eye (the card already says that).
+ */
+export type WornChange = { change: 'works' } | { change: 'stronger'; by: Extract<SphEstimate, { kind: 'range' }> };
+export function compareWorn(est: EyeEstimate): WornChange | null {
+  const s = est.sph;
+  if (s.kind === 'plano') return { change: 'works' };
+  if (s.kind === 'range') return { change: 'stronger', by: s };
+  return null;
 }

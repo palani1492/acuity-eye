@@ -148,3 +148,18 @@ describe('format', () => {
     expect(fmtSphRange({ kind: 'range', lo: 2.75, hi: null, sign: 'minus' }, (v) => `${v} or more`)).toBe('-2.75 or more');
   });
 });
+
+describe('compareWorn: check done with the saved glasses on', async () => {
+  const { compareWorn } = await import('../web/src/rx-estimate');
+  it('clear sight through the glasses: they still work', () => {
+    expect(compareWorn({ sph: { kind: 'plano' }, cylPossible: false })).toEqual({ change: 'works' });
+  });
+  it('blur left over: stronger by about the estimate', () => {
+    const by = { kind: 'range', lo: 0.75, hi: 1.25, sign: 'minus' } as const;
+    expect(compareWorn({ sph: by, cylPossible: false })).toEqual({ change: 'stronger', by });
+  });
+  it('no line for a see-a-doctor or untested eye', () => {
+    expect(compareWorn({ sph: { kind: 'doctor' }, cylPossible: false })).toBeNull();
+    expect(compareWorn({ sph: { kind: 'none' }, cylPossible: false })).toBeNull();
+  });
+});
