@@ -68,7 +68,9 @@ test('on a phone the card stands upright and fits the screen', async ({ page, is
 
 test('an impossible saved card size (screen under 50 mm across) asks for the card again', async ({ page }) => {
   await stuckClips(page);
-  await page.addInitScript(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 40, dpr: window.devicePixelRatio, at: '' })));
+  // Set after load: Linux WebKit can report another pixel ratio inside an init script (the app then asks for the card).
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 40, dpr: window.devicePixelRatio, at: '' })));
   await page.goto('/');
   await page.getByTestId('start').click();
   await page.getByTestId('who-next').click();

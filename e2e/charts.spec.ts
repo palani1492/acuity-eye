@@ -83,7 +83,9 @@ test('letters: pick the chart on the home screen, tap a 10-letter keypad, finish
 
 test('letters: the symbol is drawn at the same physical size as the E, and spoken letter names answer', async ({ page }) => {
   await prep(page, 'letters');
-  await page.addInitScript(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 7, dpr: window.devicePixelRatio, at: '' })));
+  // Set after load: Linux WebKit can report another pixel ratio inside an init script (the app then asks for the card).
+  await page.goto('/?fast=1&seed=7');
+  await page.evaluate(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 7, dpr: window.devicePixelRatio, at: '' })));
   await page.goto('/?fast=1&seed=7');
   await page.getByTestId('start').click();
   await page.getByTestId('who-next').click();

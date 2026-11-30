@@ -126,7 +126,9 @@ test('Tamil: the whole flow speaks the chosen language', async ({ page }) => {
 
 test('the E is drawn at the true physical size for 3 m', async ({ page }) => {
   await prep(page);
-  await page.addInitScript(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 7, dpr: window.devicePixelRatio, at: '' })));
+  // Set after load: Linux WebKit can report another pixel ratio inside an init script (the app then asks for the card).
+  await page.goto('/?fast=1');
+  await page.evaluate(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 7, dpr: window.devicePixelRatio, at: '' })));
   await page.goto('/?fast=1');
   await page.getByTestId('start').click();
   await page.getByTestId('who-next').click();
