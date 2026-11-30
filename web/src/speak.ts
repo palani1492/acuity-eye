@@ -1,5 +1,15 @@
 import { langInfo, type Lang } from './langs';
 import { clipIsCurrent } from './clip-hash';
+import { micStream } from './mic';
+
+/**
+ * iPhone Safari mutes a live mic stream whenever speechSynthesis speaks (WebKit bug 218815): the page loses the mic and
+ * Safari shows "Start Using Microphone" / asks again. So while the mic is open the app never uses speechSynthesis;
+ * the pre-rendered clips (an <audio> element, which does not mute it) carry the voice, and the screen shows the text.
+ */
+const iosWebKit = () =>
+  typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+const micLive = () => iosWebKit() && !!micStream();
 
 export type SpeakResult = 'audio' | 'tts' | 'none';
 
@@ -16,7 +26,7 @@ export function unlockAudio(): void {
       player.src = SILENCE;
       void player.play()?.catch?.(() => {});
     }
-    if (typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined') {
+    if (!micLive() && typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined') {
       const u = new SpeechSynthesisUtterance(' ');
       u.volume = 0;
       speechSynthesis.speak(u);
@@ -75,7 +85,8 @@ export function stopSpeaking(): void {
   }
   cancelCurrent?.();
   cancelCurrent = null;
-  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  // cancel() with nothing queued is skipped: on iPhone any synthesis call can touch the audio session while the mic is open.
+  if (typeof speechSynthesis !== 'undefined' && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
 }
 
 /** No clip is longer than this; a guard for players that never report the end. */
@@ -187,6 +198,7 @@ export const SPEECH_RATE = 1.15;
 const pickedVoice = new Map<Lang, SpeechSynthesisVoice>();
 
 async function speakTts(text: string, lang: Lang, my: number): Promise<boolean> {
+  if (micLive()) return false; // would mute the open mic on iPhone (see micLive)
   if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return false;
   // One fallback voice per language for the whole session, so lines do not switch voice halfway through.
   let voice = pickedVoice.get(lang);

@@ -161,6 +161,7 @@ test('second eye: no repeated intro, so the mic is open when the first E shows; 
 // A fast reader answers a safety question before it has been read out; the app's own voice heard back is not an answer.
 test('safety questions: answer while the question is still being read; its own words heard back are ignored', async ({ page }, info) => {
   test.skip(info.project.name === 'iphone', 'test WebKit has no speech voices, so a slow question cannot be faked');
+  test.skip(info.project.name === 'phone', 'iPhone user agent: browser voice is off while the mic is open (it mutes the mic, WebKit 218815)');
   test.setTimeout(90_000);
   await silence(page);
   await fakeRecognition(page);
