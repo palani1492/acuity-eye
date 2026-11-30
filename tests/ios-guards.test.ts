@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import copyJson from '../web/src/data/copy.json';
 import { setCalibration, validCalibration, MIN_SCREEN_MM } from '../web/src/store';
+
+const copy = copyJson as Record<string, Record<string, string>>;
 
 describe('saved card size', () => {
   it('keeps a size made at this zoom that gives a real phone width', () => {
@@ -44,7 +47,7 @@ describe('clip player never hangs', () => {
     vi.resetModules();
     const { speakStep } = await import('../web/src/speak');
     let done = false;
-    const p = speakStep('eye.how', 'text', 'en').then((r) => ((done = true), r));
+    const p = speakStep('eye.how', copy['eye.how'].en, 'en').then((r) => ((done = true), r));
     await vi.advanceTimersByTimeAsync(2000);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1000);
@@ -62,7 +65,7 @@ describe('clip player never hangs', () => {
     vi.resetModules(); // a fresh module: the player element is made once per page
     const { speakStep } = await import('../web/src/speak');
     let r: string | null = null;
-    void speakStep('eye.how', 'text', 'en').then((x) => (r = x));
+    void speakStep('eye.how', copy['eye.how'].en, 'en').then((x) => (r = x));
     await vi.advanceTimersByTimeAsync(4100);
     expect(r).toBe('none'); // no speech voice in the test env either
   });

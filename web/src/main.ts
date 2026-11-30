@@ -949,7 +949,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
         st.answer(a.fix);
       } else st.answer(a);
       stage.replaceChildren();
-      await wait(FAST ? 20 : 250, ctx.signal);
+      await wait(FAST ? 20 : 180, ctx.signal);
       if (status.dataset.state === 'heard' || status.dataset.state === 'unclear') {
         status.dataset.state = 'listening';
         status.textContent = `● ${tx('voice.listening')}`;
@@ -1138,7 +1138,7 @@ async function flagsScreen(ctx: Ctx): Promise<NonNullable<Person['flags']>> {
   for (const k of FLAGS) {
     const key = `flags.${k}` as CopyKey;
     out[k] = await ask(ctx, { step: `flags-${k}`, label: tx('flags.title'), q: tx(key), qKey: key, choices: yesNo('flag'), parse: parseYN, hint: 'voice.yesno' });
-    await wait(FAST ? 20 : 150, ctx.signal);
+    await wait(FAST ? 20 : 60, ctx.signal);
   }
   return out;
 }
