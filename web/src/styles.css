@@ -2093,6 +2093,10 @@ h1, h2, h3, .person, .person span, td, th, .card, .panel { overflow-wrap: anywhe
   margin: 0;
   font-size: 0.95rem;
 }
+.rx-card-assume {
+  margin: 0;
+  font-size: 0.85rem;
+}
 .rx-card-change ul {
   margin: 0;
   padding-inline-start: 18px;

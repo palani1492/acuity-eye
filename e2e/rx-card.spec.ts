@@ -75,6 +75,7 @@ test.describe('estimated glasses card', () => {
     await page.goto('/#/result/rc2');
     await expect(page.getByTestId('rxc-right')).toHaveAttribute('data-sph', 'doctor');
     await expect(page.getByTestId('rxc-right-sph')).toHaveText('Glasses may not fix this: see a doctor');
+    await expect(page.getByTestId('rxc-right-add')).toHaveText('—');
     await expect(page.getByTestId('rx-change')).toHaveCount(0);
   });
 });

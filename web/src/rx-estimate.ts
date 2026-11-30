@@ -38,7 +38,7 @@ export interface RxEstimate {
  * 6/18 1.25-1.75; 6/24 1.50-2.00; 6/36 2.00-2.75; 6/60 or worse 2.75 or more.
  * Source: [U] the conservative table given in the build brief (30 Nov 2026). I searched for a published
  * acuity-to-dioptre table and found none I could open and quote, so treat these numbers as unverified.
- * Rows are matched by logMAR (upper bound of each row), so a line between rows takes the weaker row.
+ * Rows are matched by the line's logMAR (upper bound of each row), so a line between rows takes the weaker row.
  */
 export const SPH_TABLE: readonly { maxLogmar: number; lo: number; hi: number | null }[] = [
   { maxLogmar: 0.1, lo: 0, hi: 0 }, // 6/6 to 6/7.5
@@ -52,7 +52,10 @@ const EPS = 1e-6;
 
 function sphRange(e: EyeResult): { lo: number; hi: number | null } {
   if (e.line === null) return { lo: 2.75, hi: null };
-  const row = SPH_TABLE.find((r) => e.logmar <= r.maxLogmar + EPS);
+  // Key on the Snellen line the eye row shows (stored logMAR can be rounded: 6/9 saved as 0.18); logMAR is the fallback.
+  const denom = Number(/^6\/(\d+(?:\.\d+)?)$/.exec(e.line)?.[1]);
+  const logmar = denom > 0 ? Math.log10(denom / 6) : e.logmar;
+  const row = SPH_TABLE.find((r) => logmar <= r.maxLogmar + 0.01);
   const r = row ?? { lo: 2.75, hi: null };
   // "6/9 or better" (the screen could not draw a finer line): the lower end is plano.
   return e.limited ? { lo: 0, hi: r.hi } : { lo: r.lo, hi: r.hi };

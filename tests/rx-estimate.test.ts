@@ -35,6 +35,11 @@ describe('SPH range from uncorrected acuity (rough myopia rule)', () => {
     const e = eye(line, line === '6/6' || line === '6/9' || line === '6/12' ? {} : { pinhole: eye('6/9') });
     expect(sph({ right: e, left: eye('6/6'), age: 30 })).toEqual(want);
   });
+  it('keys on the line, not a rounded stored logMAR', () => {
+    expect(sph({ right: eye('6/9', { logmar: 0.18 }), age: 30 })).toEqual(range(0.25, 0.75));
+    expect(sph({ right: eye('6/18', { logmar: 0.48, pinhole: eye('6/9') }), age: 30 })).toEqual(range(1.25, 1.75));
+    expect(sph({ right: eye('6/36', { logmar: 0.78, pinhole: eye('6/9') }), age: 30 })).toEqual(range(2, 2.75));
+  });
   it('a line the screen could not go below ("6/9 or better") starts at plano', () => {
     expect(sph({ right: eye('6/9', { limited: true }), age: 30 })).toEqual(range(0, 0.75));
   });

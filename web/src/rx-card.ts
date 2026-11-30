@@ -25,7 +25,8 @@ export function rxCard(p: Person, o: { tx: Tx; passLine: string; rx?: Rx; date: 
   const row = (eye: 'right' | 'left') => {
     const e = est[eye];
     const label = h('th', { scope: 'row', class: 'rx-card-eye' }, tx(eye === 'right' ? 'rxc.r' : 'rxc.l'));
-    const add = h('td', { 'data-testid': `rxc-${eye}-add` }, e.sph.kind === 'none' ? dash : (est.add ?? dash));
+    // No reading add beside "see a doctor": nothing on that row may suggest glasses fix the eye.
+    const add = h('td', { 'data-testid': `rxc-${eye}-add` }, e.sph.kind === 'none' || e.sph.kind === 'doctor' ? dash : (est.add ?? dash));
     if (e.sph.kind === 'doctor')
       return h('tr', { 'data-testid': `rxc-${eye}`, 'data-sph': 'doctor' }, label, h('td', { colspan: 3, class: 'rx-card-doctor', 'data-testid': `rxc-${eye}-sph` }, tx('rxc.doctor')), add);
     return h(
@@ -74,9 +75,9 @@ export function rxCard(p: Person, o: { tx: Tx; passLine: string; rx?: Rx; date: 
         'div',
         { class: 'rx-card-change', 'data-testid': 'rx-change' },
         h('h3', {}, tx('rxc.changeTitle')),
+        h('p', { class: 'rx-card-assume', 'data-testid': 'rxc-no-glasses' }, tx('rxc.noGlasses')),
         h('ul', {}, ...changeLines),
         cmp?.slipOld && h('p', { class: 'rx-card-foot', 'data-testid': 'rxc-slip-old' }, tx('rxc.slipOld')),
-        h('p', { class: 'rx-card-foot' }, tx('rxc.noGlasses')),
       ),
     h('p', { class: 'rx-card-disclaimer', 'data-testid': 'rx-card-disclaimer' }, tx('rxc.disclaimer')),
   );
