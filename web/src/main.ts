@@ -250,6 +250,7 @@ function home() {
       h(
         'div',
         { class: 'home-right' },
+        guide(),
         demoE(),
         h(
           'section',
@@ -301,6 +302,21 @@ function peopleExtras(people: Person[], passLine: string) {
 
 function eyeMark() {
   return svg(`<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M2 20C8 10 14 6 20 6s12 4 18 14c-6 10-12 14-18 14S8 30 2 20z" fill="none" stroke="currentColor" stroke-width="2.5"/><g transform="translate(14 14)"><path d="M0 0h12v2.4H2.4v2.4H12v2.4H2.4v2.4H12V12H0z" fill="currentColor"/></g></svg>`);
+}
+
+/** The eye doctor who "speaks" the prompts (the clips are a woman's voice): a face for the voice, on home only. */
+function guide() {
+  return h(
+    'figure',
+    { class: 'guide', 'data-testid': 'guide' },
+    h(
+      'picture',
+      { class: 'guide-pic' },
+      h('source', { media: '(prefers-reduced-motion: reduce)', srcset: '/img/doctor-still.webp' }),
+      h('img', { src: '/img/doctor-anim.webp', alt: '', width: 309, height: 553, decoding: 'async' }),
+    ),
+    h('figcaption', { class: 'guide-say' }, tx('home.guide')),
+  );
 }
 
 function demoE() {
