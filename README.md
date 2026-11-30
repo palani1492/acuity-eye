@@ -2,11 +2,12 @@
 
 **What:** a phone eye test you answer by voice, from 3 m away, in Tamil, Hindi, Kannada or English (or by tap).  
 **For whom:** Indian families, school teachers and ASHA workers. 74 million Indians have vision impairment, and 97.4% of it is avoidable.  
-**Try it now:** open https://acuity-eye.vercel.app/?sample=1 for a 60 to 90 second scripted run. No mic, no sign-in, nothing saved.
+**Try it now:** open https://acuity-eye.vercel.app/?sample=1 for a 60 to 90 second scripted run. No mic, no sign-in, nothing saved.  
+**Demo video (2.5 min):** https://youtu.be/3kXXFuSmMLs
 
 A phone eye test for Indian homes, built for **India Runs on Voice** (Scaler × Wispr Flow, Round 2, "Build for Bharat"). Prop the phone up, stand 3 metres back and say which way the **E** points, in Tamil, Hindi, Kannada or English, or tap. It measures each eye, retests a weak eye through a pinhole, checks reading vision and asks five safety questions. Then it tells the family what to do next, and by when, in their language.
 
-**Live:** https://acuity-eye.vercel.app · **No mic? Watch a scripted run:** https://acuity-eye.vercel.app/?sample=1 · **Judges, 5 minutes:** [JUDGES.md](JUDGES.md) · **Deck:** [docs/Acuity-deck.pdf](docs/Acuity-deck.pdf) · **Run locally:** `docker compose up`, no keys
+**Live:** https://acuity-eye.vercel.app · **Video:** https://youtu.be/3kXXFuSmMLs · **No mic? Watch a scripted run:** https://acuity-eye.vercel.app/?sample=1 · **Judges, 5 minutes:** [JUDGES.md](JUDGES.md) · **Deck:** [docs/Acuity-deck.pdf](docs/Acuity-deck.pdf) · **Run locally:** `docker compose up`, no keys
 
 <p>
 <img src="docs/img/home.webp" width="23%" alt="Home screen: Check your family's eyes at home in 4 minutes">

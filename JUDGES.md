@@ -4,7 +4,7 @@
 - **Who it is for:** Indian families, school teachers and ASHA workers, in Tamil, Hindi, Kannada or English, on a cheap phone browser.
 - **Why voice:** at 3 m you cannot tap the phone, and the E needs no reading, so people who cannot read can take it. Today a second person stands at the phone, or a second screen shows the chart.
 
-Live app: **https://acuity-eye.vercel.app** (phone or laptop, Chrome or Safari). No sign-in. Results stay on the phone. No server stores them. Screening only, not a diagnosis.
+Live app: **https://acuity-eye.vercel.app** (phone or laptop, Chrome or Safari). Demo video (2.5 min): **https://youtu.be/3kXXFuSmMLs**. No sign-in. Results stay on the phone. No server stores them. Screening only, not a diagnosis.
 
 ## What you are scoring → where to see it
 
