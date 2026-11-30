@@ -7,7 +7,7 @@ import { Staircase, seededRng, type Answer, type Dir, type StairOptions } from '
 import { framedEsvg, framedSvg, crowdingFrame } from './crowding';
 import { isBorderline } from './borderline';
 import { planLines } from './screenfit';
-import { getSettings, setSettings, validCalibration, setCalibration, savePerson, saveRx, setRxWorn, getPeople, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
+import { getSettings, setSettings, validCalibration, setCalibration, savePerson, saveRx, setRxWorn, getPeople, updatePerson, deletePerson, newId, FLAGS, type EyeScore, type EyeResult, type Person } from './store';
 import { verdict, personLight, eyePasses, urgent, nearPasses, readerPower, pinholeHelps, onlyBorderline, needsDoctor } from './verdict';
 import { blurPx, sceneSvg, coloursSvg } from './simulate';
 import { speakStep, stopSpeaking, unlockAudio } from './speak';
@@ -270,6 +270,7 @@ function home() {
             return h('a', { class: `person ${light}`, href: `#/result/${p.id}`, 'data-testid': 'person' }, h('span', { class: 'dot' }), h('span', {}, p.name));
           }),
         ),
+      people.length > 0 && h('a', { class: 'link people-manage', href: '#/people', 'data-testid': 'people-manage' }, tx('ppl.manage')),
       peopleExtras(people, s.passLine),
       disclaimer(),
     ),
@@ -1479,6 +1480,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
         h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
         h('h1', { tabindex: -1 }, tx('res.title', { name: p.name })),
         shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
+        local && h('a', { class: 'link person-edit-link', href: `#/people/${p.id}`, 'data-testid': 'person-edit' }, tx('ppl.edit')),
         h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, guideAvatar(), h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
         h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
         // Estimated glasses card (rx-card.ts): after the eyes, never for urgent symptoms. The old slip is phone only.
@@ -1833,6 +1835,67 @@ function ageOf(v: string): number | null {
   return v.trim() && Number.isFinite(n) && n >= 1 && n <= 110 ? n : null;
 }
 
+/**
+ * People on this phone: change a name or age, or delete a person with everything kept for them. The delete asks once,
+ * in the page (no browser dialog). Opened from a result page, Back returns to that result.
+ */
+function peopleScreen(fromId?: string, note?: string) {
+  flow?.abort();
+  setLangAttr();
+  const people = getPeople();
+  const from = fromId ? people.find((x) => x.id === fromId) : undefined;
+  const status = h('p', { class: 'share-status', 'aria-live': 'polite', 'data-testid': 'people-status' }, note ?? '');
+  const date = (p: Person) => (p.at ? new Date(p.at).toLocaleDateString(langInfo(lang()).bcp47, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const row = (p: Person) => {
+    const name = h('input', { id: `name-${p.id}`, value: p.name, autocomplete: 'off', maxlength: '40', 'data-testid': 'edit-name' });
+    const age = h('input', { id: `age-${p.id}`, type: 'number', inputmode: 'numeric', min: '1', max: '110', placeholder: '—', value: p.age === null ? '' : String(p.age), 'data-testid': 'edit-age' });
+    const confirmBox = h('div', { class: 'person-confirm', hidden: true, 'data-testid': 'delete-confirm' });
+    const del = h('button', { class: 'secondary danger', 'data-testid': 'edit-delete', onclick: () => {
+      confirmBox.hidden = false;
+      del.hidden = true;
+    } }, tx('ppl.delete'));
+    confirmBox.append(
+      h('p', {}, tx('ppl.confirm', { name: p.name })),
+      h('div', { class: 'share-row' },
+        h('button', { class: 'danger', 'data-testid': 'delete-yes', onclick: () => {
+          deletePerson(p.id);
+          peopleScreen(undefined, tx('ppl.deleted', { name: p.name }));
+        } }, tx('ppl.yesDelete')),
+        h('button', { class: 'secondary', 'data-testid': 'delete-no', onclick: () => {
+          confirmBox.hidden = true;
+          del.hidden = false;
+        } }, tx('common.no')),
+      ),
+    );
+    const save = h('button', { class: 'primary', 'data-testid': 'edit-save', onclick: () => {
+      const next = updatePerson(p.id, { name: (name as HTMLInputElement).value, age: ageOf((age as HTMLInputElement).value) });
+      if (!next) return;
+      (name as HTMLInputElement).value = next.name;
+      status.textContent = tx('ppl.saved');
+    } }, tx('ppl.save'));
+    return h('section', { class: 'person-card', 'data-testid': 'person-card', 'data-id': p.id },
+      h('div', { class: 'person-fields' },
+        h('label', { for: `name-${p.id}` }, tx('who.name'), name),
+        h('label', { for: `age-${p.id}`, class: 'age' }, tx('who.age'), age),
+      ),
+      p.at && h('p', { class: 'hint' }, tx('ppl.checks', { date: date(p) })),
+      h('div', { class: 'share-row' }, save, del),
+      confirmBox,
+    );
+  };
+  screen(
+    from ? `people/${from.id}` : 'people',
+    h('main', { class: 'result people-page' },
+      from ? h('a', { class: 'back', href: `#/result/${from.id}`, 'data-testid': 'back' }, `‹ ${from.name}`) : h('a', { class: 'back', href: '#/', 'data-testid': 'back' }, `‹ ${tx('common.home')}`),
+      h('h1', { tabindex: -1 }, tx('ppl.title')),
+      status,
+      people.length ? null : h('p', { class: 'hint', 'data-testid': 'people-none' }, tx('ppl.none')),
+      // Newest first, like the home pills. Opened from one person's result: that person first.
+      ...[...people].reverse().sort((a, b) => (b.id === fromId ? 1 : 0) - (a.id === fromId ? 1 : 0)).map(row),
+    ),
+  );
+}
+
 function route() {
   unmountSlip();
   sampling = false;
@@ -1850,6 +1913,8 @@ function route() {
   const r = hash.match(/^#\/r\/([A-Za-z0-9_-]+)/);
   if (r) return sharedScreen(r[1]);
   if (hash.startsWith('#/r/')) return sharedScreen('');
+  const pp = hash.match(/^#\/people(?:\/(\w+))?$/);
+  if (pp) return peopleScreen(pp[1]);
   const m = hash.match(/^#\/result\/(\w+)/);
   if (m) return resultScreen(m[1]);
   home();

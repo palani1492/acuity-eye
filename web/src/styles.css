@@ -2579,3 +2579,85 @@ h1, h2, h3, .person, .person span, td, th, .card, .panel { overflow-wrap: anywhe
   html.print-rx .rx-card-actions, html.print-rx .rx-card-worn, html.print-rx .rx-card-assume, html.print-rx .rx-card-status { display: none !important; }
 }
 /* ==== end estimated glasses card ==== */
+
+/* People on this phone: edit a name or age, or delete (people-page in main.ts). */
+.people-manage {
+  align-self: flex-start;
+  font-size: 0.95rem;
+  padding: 4px 0;
+}
+.person-edit-link {
+  align-self: flex-start;
+  padding: 0 0 4px;
+  font-size: 0.95rem;
+}
+.person-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.person-fields {
+  display: grid;
+  grid-template-columns: 1fr 6.5rem;
+  gap: 10px;
+}
+.person-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.person-fields input {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 1.05rem;
+  min-width: 0;
+}
+.person-card .hint {
+  margin: 0;
+}
+.person-card .primary {
+  margin-top: 0;
+  min-height: 48px;
+  padding: 10px 20px;
+  font-size: 1rem;
+}
+.person-card .secondary.danger {
+  color: var(--red);
+  border-color: var(--red);
+}
+.person-confirm {
+  background: var(--red-bg);
+  border-radius: 12px;
+  padding: 12px;
+}
+.person-confirm p {
+  margin: 0 0 10px;
+}
+.person-confirm[hidden],
+.person-card [hidden] {
+  display: none;
+}
+button.danger:not(.secondary) {
+  background: var(--red);
+  color: #fff;
+  border: 0;
+  border-radius: var(--radius);
+  min-height: 48px;
+  padding: 10px 16px;
+  font-weight: 600;
+}
+.person-fields input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.person-card .share-row > button {
+  flex: 0 0 auto;
+}

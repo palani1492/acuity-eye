@@ -15,7 +15,7 @@ A phone eye test for Indian homes, built for **India Runs on Voice** (Scaler × 
 | Follow-through | Every result says **when**: today, within 2 days, or within a month, with a calendar reminder, a printable referral slip and "Did you go?" afterwards. In a Hyderabad school trial, messages to parents alone did not raise glasses wear (53.6% vs 52.9%, [PMC7700898](https://pmc.ncbi.nlm.nih.gov/articles/PMC7700898)) |
 | Measured (simulated) | 10,000 virtual eyes per scenario through the real test: 99.5% within 1 line; a truly 6/18-or-worse eye passes 0.09% of the time (CI gate: under 0.5%); sensitivity 97.8%, specificity 96.0% ([eval/results/patients.md](eval/results/patients.md)) |
 | Not done yet | No study on real people yet: planned for Round 3 against an optometrist's chart, with targets ([docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md)). Voice was tested with computer voices, not native speakers. No clinician or native-speaker review of the text yet ([docs/LANGUAGE-REVIEW.md](docs/LANGUAGE-REVIEW.md)). Regulation: CDSCO's 2026 Medical Device Software guidance puts screening software in scope, so selling it would need a licence and a clinical evidence file (our reading, not legal advice; [docs/REGULATION.md](docs/REGULATION.md)) |
-| Engineering | 442 unit tests, 261 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push (types, unit, simulated-patient gate, browser tests, Docker) |
+| Engineering | 445 unit tests, 267 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push (types, unit, simulated-patient gate, browser tests, Docker) |
 
 ## How others check eyes today
 | | Who answers | Distance | Tests | Runs on |
@@ -47,6 +47,7 @@ The only voice-answered acuity tests we found are research systems in Greek ([PM
 | Estimated glasses card | A slip-style card (R/L × SPH, CYL, AXIS, ADD): SPH as a range from the line read, its sign from the red-green and near checks, astigmatism only as "possible", reading add by age. With a saved slip it asks if those glasses were worn, then shows the change. Never for a weak eye the pinhole did not help ("see a doctor"). Rough rule, unverified table: a screening estimate, not a prescription |
 | Family result | Traffic light, what it means, where to go free, WhatsApp share, calendar re-check |
 | History and follow-up | Each person's last 20 checks and a trend, on this phone only. After a referral the result screen asks "Did you go?", and the home screen asks again a day or more later. |
+| People on this phone | Edit a name or age, or delete a person and all their checks (asks once, in the page). Linked under the name pills and from each result |
 | Send to eye doctor | One tap sends the clinic a WhatsApp summary in their notation: Snellen and logMAR per eye, pinhole change, near N-size at 40 cm, warning signs, extra checks marked as hints. English, sent only when the family taps |
 | Referral slip and clinic file | A printable A5 slip with a QR code of the share link. A FHIR R4 file the family can hand to a clinic: an export, not an integration, nothing is sent anywhere |
 | Screener mode | A teacher or ASHA tests a class: the child points, the adult swipes or taps; fixed line, refer list, CSV |
@@ -80,7 +81,7 @@ The prompts are recorded Sarvam Bulbul clips in 4 languages (`web/public/audio/`
 - 10,000 virtual eyes per scenario through the real staircase, typical answers: 99.5% within 1 line. A 6/18-or-worse eye passes 0.11% of the time with no borderline rule, 0.09% with the borderline rule and one retest (CI gate: under 0.5%). With the retest: sensitivity 97.8%, specificity 96.0%; 8.9% of truly passing eyes are asked to check again. `eval/results/patients.md`
 - Letters and pictures charts have simulated rows too, labelled preview, with no gates.
 - Own-voice matcher, held-out takes at 10 dB noise: 75–93% correct, 0–2.5% wrong-confident. `eval/voicekey/RESULTS.md`
-- 442 unit tests, 261 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push.
+- 445 unit tests, 267 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push.
 - Agreement analysis for the real-people study: `npm run agreement -- results.csv` prints bias and Bland-Altman limits (example file `eval/agreement-example.csv`, synthetic numbers).
 - Language text status: `docs/LANGUAGE-REVIEW.md`. No native speaker has reviewed Tamil, Hindi or Kannada yet.
 - The real-people check is planned for Round 3: [docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md). Safety rules: [docs/SAFETY.md](docs/SAFETY.md).

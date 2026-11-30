@@ -158,6 +158,19 @@ export function savePerson(p: Person) {
   all.push(p);
   write('people', all);
 }
+/** Change a saved person's name or age. Their checks, history and glasses stay. A blank name keeps the old one. */
+export function updatePerson(id: string, patch: { name: string; age: number | null }): Person | null {
+  const p = getPeople().find((x) => x.id === id);
+  if (!p) return null;
+  const name = patch.name.trim().slice(0, 40) || p.name;
+  const next = { ...p, name, age: patch.age };
+  write('people', getPeople().map((x) => (x.id === id ? next : x)));
+  return next;
+}
+/** Remove a person and everything kept with them (checks, history, glasses, follow-up) from this phone. */
+export function deletePerson(id: string): void {
+  write('people', getPeople().filter((x) => x.id !== id));
+}
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
