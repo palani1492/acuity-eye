@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test';
 import { silence } from './silence';
 
 // Two saved people, seeded once (later reloads keep what the test changed).

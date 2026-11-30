@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test';
 import { silence } from './silence';
 
 // Edge cases from the 30 Nov bug hunt.

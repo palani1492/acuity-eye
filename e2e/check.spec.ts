@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, hush, type Page } from './test';
 import { silence } from './silence';
 import { fakeRecognition } from './fake-rec';
 
@@ -366,6 +366,7 @@ test('family share: WhatsApp text carries a link that opens the result on anothe
 
   // A different phone: fresh storage, no server involved.
   const other = await browser.newContext();
+  await other.addInitScript(hush);
   const p2 = await other.newPage();
   await prep(p2);
   await p2.goto(link);

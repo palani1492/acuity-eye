@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './test';
 import { silence } from './silence';
 
 // Hands-free screens are read from 3 m: the countdown and Start must be on screen without scrolling, on dad's 13" laptop

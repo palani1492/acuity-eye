@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './test';
 import { silence } from './silence';
 import { fakeRecognition } from './fake-rec';
 
