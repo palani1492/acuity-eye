@@ -21,12 +21,14 @@ test.describe('estimated glasses card', () => {
     const card = page.getByTestId('rx-card');
     await expect(card).toBeVisible();
     await expect(card).toContainText('Estimated glasses card');
-    await expect(page.getByTestId('rxc-right-sph')).toHaveText('±0.25 – ±0.75');
-    await expect(page.getByTestId('rxc-left-sph')).toHaveText('±1.25 – ±1.75');
+    await expect(page.getByTestId('rxc-right-sph')).toHaveText('0.25 to 0.75');
+    await expect(page.getByTestId('rxc-left-sph')).toHaveText('1.25 to 1.75');
     await expect(page.getByTestId('rxc-right-cyl')).toHaveText('—');
     await expect(page.getByTestId('rxc-left-axis')).toHaveText('—');
     await expect(page.getByTestId('rxc-right-add')).toHaveText('+2.00');
-    await expect(card).toContainText('short or long sight not known');
+    await expect(card).toContainText('cannot tell short sight (−) from long sight (+)');
+    await expect(card).toContainText('− or + not known');
+    await expect(card.locator('dl.rx-card-who')).toContainText('Age');
     await expect(page.getByTestId('rx-card-disclaimer')).toHaveText('Estimate from a screening, not a prescription. An optometrist confirms the exact power.');
     // Verdict first, then the eyes, then the card.
     const order = await page.evaluate(() => {
@@ -61,7 +63,7 @@ test.describe('estimated glasses card', () => {
     });
     await page.goto('/#/result/rc1');
     await expect(page.getByTestId('rx-card')).toBeVisible();
-    await expect(page.getByTestId('rxc-right-sph')).toHaveText('-1.25 – -1.75');
+    await expect(page.getByTestId('rxc-right-sph')).toHaveText('−1.25 to −1.75');
     await expect(page.getByTestId('rxc-right-cyl')).toHaveText('possible');
     await expect(page.getByTestId('rxc-right-add')).toHaveText('+2.50');
     await expect(page.getByTestId('rx-change')).toBeVisible();
@@ -69,13 +71,16 @@ test.describe('estimated glasses card', () => {
     await expect(page.getByTestId('rxc-change-right')).toHaveCount(0);
     await page.getByTestId('rxc-worn-no').click();
     await expect(page.getByTestId('rxc-worn-no')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('rxc-change-right')).toHaveText('Right eye: -0.75 add +2.00 → -1.25 – -1.75. May need stronger glasses.');
-    await expect(page.getByTestId('rxc-change-left')).toHaveText('Left eye: -0.50 add +2.00 → ±0.25 – ±0.75. About the same.');
+    // Old vs today as a table: eye, old, today, one-word change. No arrows, no sentences.
+    await expect(page.getByTestId('rxc-change-right')).toHaveText(['Right eye', '−0.75', '−1.25 to −1.75', 'Stronger'].join(''));
+    await expect(page.getByTestId('rxc-change-left')).toHaveText(['Left eye', '−0.50', '0.25 to 0.75', 'About the same'].join(''));
+    await expect(page.getByTestId('rxc-change-add')).toHaveText(['Reading', '+2.00', '+2.50', 'Stronger'].join(''));
     await expect(page.getByTestId('rxc-slip-old')).toHaveText('Your slip is over a year old.');
     // Glasses on: the result is what is left over on top of them. 6/9 left eye → still clear; 6/18 right → stronger.
     await page.getByTestId('rxc-worn-yes').click();
-    await expect(page.getByTestId('rxc-change-right')).toHaveText('Right eye: with -0.75 add +2.00, sight is still blurred. The glasses may need to be about 1.25 – 1.75 stronger.');
+    await expect(page.getByTestId('rxc-change-right')).toHaveText(['Right eye', '−0.75', 'About 1.25 to 1.75 stronger'].join(''));
     await expect(page.getByTestId('rxc-change-left')).toHaveAttribute('data-change', 'stronger');
+    await expect(page.getByTestId('rxc-change-add')).toHaveCount(0);
     await page.reload();
     await expect(page.getByTestId('rxc-worn-yes')).toHaveAttribute('aria-pressed', 'true');
     // The existing "Glasses on file" line still shows.
@@ -87,5 +92,28 @@ test.describe('estimated glasses card', () => {
     await expect(page.getByTestId('rxc-right-sph')).toHaveText('Glasses may not fix this: see a doctor');
     await expect(page.getByTestId('rxc-right-add')).toHaveText('—');
     await expect(page.getByTestId('rx-change')).toHaveCount(0);
+  });
+
+  test('export: the card saves as a PNG and prints on its own', async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop', 'download and print checks run once, on the laptop project');
+    await prep(page);
+    await page.goto('/?sample=1&fast=1');
+    await expect(page.getByTestId('rx-card')).toBeVisible({ timeout: 20_000 });
+    const dl = page.waitForEvent('download');
+    await page.getByTestId('rxc-save').click();
+    const file = await dl;
+    expect(file.suggestedFilename()).toMatch(/^glasses-card-.+\.png$/);
+    const buf = await (await import('node:fs/promises')).readFile((await file.path())!);
+    expect(buf.subarray(1, 4).toString()).toBe('PNG');
+    expect(buf.length).toBeGreaterThan(20_000);
+    await expect(page.locator('.rx-card-status')).toHaveText('Card image ready.');
+    // Print: only the card is on the page while the dialog is open.
+    await page.evaluate(() => {
+      (window as unknown as { printed: string[] }).printed = [];
+      window.print = () => (window as unknown as { printed: string[] }).printed.push(document.documentElement.className + '|' + !!document.querySelector('#rx-print-root .rx-card'));
+    });
+    await page.getByTestId('rxc-print').click();
+    expect(await page.evaluate(() => (window as unknown as { printed: string[] }).printed)).toEqual([expect.stringMatching(/print-rx.*\|true$/)]);
+    await expect(page.locator('#rx-print-root')).toHaveCount(0, { timeout: 3000 });
   });
 });
