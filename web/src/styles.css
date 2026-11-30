@@ -6,13 +6,13 @@
 }
 
 :root {
-  --paper: #f6f3ec;
-  --card: #fffdf8;
-  --ink: #17201d;
-  --muted: #5b625e;
-  --line: #ddd6c8;
-  --brand: #1d3b33;
-  --brand-ink: #f6f3ec;
+  --paper: #eef3f2;
+  --card: #fbfdfd;
+  --ink: #142321;
+  --muted: #53625f;
+  --line: #d2dcda;
+  --brand: #1b4743;
+  --brand-ink: #f3f8f7;
   --green: #2f7d4f;
   --green-bg: #e3f1e7;
   --amber: #9a5b00;
@@ -368,7 +368,7 @@ button {
   align-self: center;
   border: 2px dashed var(--brand);
   border-radius: 3.2mm;
-  background: repeating-linear-gradient(45deg, #fff, #fff 8px, #f2efe6 8px, #f2efe6 16px);
+  background: repeating-linear-gradient(45deg, #fff, #fff 8px, #e9f0ef 8px, #e9f0ef 16px);
   display: grid;
   place-items: end start;
   padding: 8px;
@@ -400,8 +400,8 @@ button {
   max-height: 120px;
 }
 .dist-art .tile {
-  fill: #e8e1d2;
-  stroke: #cfc5b1;
+  fill: #dfe8e6;
+  stroke: #bccbc8;
 }
 .dist-art .phone {
   fill: var(--brand);
@@ -1051,6 +1051,238 @@ body.sampling .test {
 .near-art .dist-label {
   font: 700 9px var(--font);
   fill: var(--brand);
+}
+
+/* ===== Clinic look: the wall chart, the trial lens and the occluder ======================================
+   A calm eye-clinic room: cool wall colour (tokens at the top), charts on a framed lightbox, trial-lens rings on the
+   result. Motion is transform/opacity only, at most 300 ms per screen including delays, and never on the test screen
+   (main.test), the stimulus screens' plates or the countdown. Base states are always visible: every keyframe is
+   `from`-only, so reduced motion (animation: none) leaves the final, readable state. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --lightbox-frame: #c6d3d0;
+  --lens-rim: #8fa9a4;
+}
+::selection {
+  background: #cfe3df;
+  color: var(--ink);
+}
+
+/* Step transitions: the new page settles in. Headings and art rise a few pixels; buttons, the countdown and the
+   go-slot only fade (they must not move: fold.spec.ts measures them straight away, and clicks wait on moving targets). */
+@keyframes clinic-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes clinic-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+main.home,
+main.form:not(.np),
+main.result {
+  animation: clinic-fade 200ms var(--ease-out);
+}
+.hero,
+main.form > h1,
+main.form > .eyebrow,
+main.result h1 {
+  animation: clinic-rise 260ms var(--ease-out);
+}
+.cover-art,
+.pin-art,
+.dist-art,
+.near-art {
+  animation: clinic-rise 280ms var(--ease-out);
+}
+
+/* Lightbox: the demo E hangs on the wall like a backlit clinic chart: a white panel in a thin frame, an inner mat,
+   and the chart line it shows (6/60) in the corner. */
+.demo-e {
+  position: relative;
+  border-color: var(--lightbox-frame);
+  box-shadow:
+    inset 0 0 0 6px #fff,
+    inset 0 0 0 7px #e4ecea,
+    0 1px 2px rgba(20, 35, 33, 0.06),
+    0 8px 24px -12px rgba(20, 35, 33, 0.18);
+}
+.demo-e::before {
+  content: '6/60';
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  color: #6f807c;
+  font-size: 0.72rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+/* Focus pull: the E starts out of focus and sharpens, like a lens dropping into the trial frame. A blur veil over the
+   panel fades out (opacity only); without backdrop-filter support the panel is simply shown. */
+.demo-e::after,
+.result .light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  animation: clinic-focus 300ms var(--ease-out);
+}
+@keyframes clinic-focus {
+  from {
+    opacity: 1;
+  }
+}
+
+/* Art on the intro screens sits on the same lit chart panel (ring, not border: no layout change). */
+.cover-art,
+.pin-art,
+.dist-art,
+.near-art {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px var(--lightbox-frame),
+    0 1px 2px rgba(20, 35, 33, 0.05);
+}
+/* Walking out the 3 m: the floor tiles are laid one after another and the person steps onto the mark. */
+.dist-art .tile,
+.dist-art .person,
+.dist-art .person-line,
+.cover-art .palm {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes clinic-tile {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+@keyframes clinic-step {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+.dist-art .tile {
+  animation: clinic-tile 180ms var(--ease-out) backwards;
+}
+/* rect 1 is the phone; the tiles are rects 2 to 6. */
+.dist-art .tile:nth-of-type(3) {
+  animation-delay: 30ms;
+}
+.dist-art .tile:nth-of-type(4) {
+  animation-delay: 60ms;
+}
+.dist-art .tile:nth-of-type(5) {
+  animation-delay: 90ms;
+}
+.dist-art .tile:nth-of-type(6) {
+  animation-delay: 120ms;
+}
+.dist-art .person,
+.dist-art .person-line {
+  animation: clinic-step 240ms var(--ease-out) 60ms backwards;
+}
+/* Cover one eye: the palm comes up over the eye like the clinic's occluder. */
+@keyframes clinic-occlude {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+}
+.cover-art .palm {
+  animation: clinic-occlude 280ms var(--ease-out);
+}
+
+/* Test screen chrome (no motion here): the current chart line gets the clinician's pointer. Absolutely placed, so
+   the ladder and the stage keep their size (the stage is measured for the crowding frame). */
+.rung {
+  position: relative;
+}
+.rung[data-state='now']::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-bottom: 0;
+  border-top: 6px solid #111;
+}
+@media (orientation: landscape) and (min-width: 760px) {
+  .rung[data-state='now']::before {
+    top: 50%;
+    left: -13px;
+    margin: -5px 0 0;
+    border: 5px solid transparent;
+    border-right: 0;
+    border-left: 6px solid #111;
+  }
+}
+
+/* Result: the verdict comes into focus (veil above), then each eye's card settles in with its trial lens. */
+.result .light {
+  position: relative;
+}
+@keyframes clinic-card {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.result .eye-row {
+  position: relative;
+  animation: clinic-card 220ms var(--ease-out) 40ms backwards;
+}
+.result .eye-row + .eye-row {
+  animation-delay: 80ms;
+}
+.result .eye-name {
+  padding-right: 34px;
+}
+/* A trial lens: a rim, the clear glass inside it, and the two axis marks on the rim (no line across: that reads as
+   "minus"). The axis marks turn into place as the card settles. */
+.result .eye-row::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2.5px solid var(--lens-rim);
+  background:
+    linear-gradient(90deg, var(--lens-rim) 0 22%, transparent 22% 78%, var(--lens-rim) 78%) center / 100% 2px no-repeat,
+    radial-gradient(circle, #fff 0 52%, #e8f0ee 53% 58%, #fff 59%);
+  animation: clinic-axis 300ms var(--ease-out);
+}
+.result .eye-row.low::after {
+  --lens-rim: #c58a83;
+}
+.result .eye-row.edge::after {
+  --lens-rim: #c9a066;
+}
+@keyframes clinic-axis {
+  from {
+    transform: rotate(-40deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Result extras */
