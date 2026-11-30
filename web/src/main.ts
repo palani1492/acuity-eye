@@ -305,17 +305,21 @@ function eyeMark() {
   return svg(`<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M2 20C8 10 14 6 20 6s12 4 18 14c-6 10-12 14-18 14S8 30 2 20z" fill="none" stroke="currentColor" stroke-width="2.5"/><g transform="translate(14 14)"><path d="M0 0h12v2.4H2.4v2.4H12v2.4H2.4v2.4H12V12H0z" fill="currentColor"/></g></svg>`);
 }
 
-/** The eye doctor who "speaks" the prompts (the clips are a woman's voice): a face for the voice, on home only. */
+/** The eye doctor who "speaks" the prompts (the clips are a woman's voice): a face for the voice. */
+function doctorImg(size: number) {
+  return h('img', { src: '/img/doctor-256.webp', srcset: '/img/doctor-256.webp 256w, /img/doctor-512.webp 512w', sizes: `${size}px`, alt: '', width: size, height: size, decoding: 'async' });
+}
+
+/** Small round portrait beside the voice line and the verdict; gets a soft ring while the voice plays (CSS, html[data-speaking]). */
+function guideAvatar() {
+  return h('span', { class: 'guide-avatar', 'aria-hidden': 'true' }, doctorImg(52));
+}
+
 function guide() {
   return h(
     'figure',
     { class: 'guide', 'data-testid': 'guide' },
-    h(
-      'picture',
-      { class: 'guide-pic' },
-      h('source', { media: '(prefers-reduced-motion: reduce)', srcset: '/img/doctor-still.webp' }),
-      h('img', { src: '/img/doctor-anim.webp', alt: '', width: 309, height: 553, decoding: 'async' }),
-    ),
+    h('span', { class: 'guide-pic' }, doctorImg(112)),
     h('figcaption', { class: 'guide-say' }, tx('home.guide')),
   );
 }
@@ -878,7 +882,7 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
       { class: 'test', 'data-voice': voice ? 'on' : 'off' },
       h('header', { class: 'test-top' }, h('span', { class: 'test-label' }, o.label), progress, lv?.dots, voiceBadge(tx, voiceInputs)),
       lv && lv.ladder.childElementCount > 0 && lv.ladder,
-      (voice || sampling) && h('div', { class: 'test-band' }, voice && status, voice && flash, sampling && caption),
+      (voice || sampling) && h('div', { class: 'test-band' }, voice && guideAvatar(), voice && status, voice && flash, sampling && caption),
       stage,
       h('footer', {}, previewBar, o.swipe && h('p', { class: 'hint', 'data-testid': 'swipe-hint' }, tx('scr.swipe')), pad, undo),
     ),
@@ -1465,7 +1469,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
         h('a', { class: 'back', href: '#/' }, `‹ ${tx('common.home')}`),
         h('h1', { tabindex: -1 }, tx('res.title', { name: p.name })),
         shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
-        h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
+        h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, guideAvatar(), h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
         h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
         // Estimated glasses card (rx-card.ts): after the eyes, never for urgent symptoms. The old slip is phone only.
         !isUrgent &&
