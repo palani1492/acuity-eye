@@ -2661,3 +2661,8 @@ button.danger:not(.secondary) {
 .person-card .share-row > button {
   flex: 0 0 auto;
 }
+
+/* Voice accuracy test (#/speech-test) */
+.sp .sp-word { font-size: clamp(2.4rem, 12vw, 4rem); font-weight: 700; text-align: center; margin: 1rem 0 0; }
+.sp .sp-summary { white-space: pre-wrap; font-size: 0.85rem; background: var(--card, #f6f3ec); padding: 0.75rem; border-radius: 0.75rem; }
+.sp input[type='text'] { width: 100%; box-sizing: border-box; }

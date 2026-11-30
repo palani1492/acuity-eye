@@ -21,6 +21,7 @@ import { parseDuoAlternatives, DUO_NOTE, type Duo } from './duochrome';
 import { swipeDir } from './swipe';
 import { h, svg, wait, Aborted } from './ui';
 import { openDistGuard } from './distguard';
+import { speechTestScreen } from './speechtest';
 import { prepChecklist } from './prep';
 import { voiceBadge } from './voice-status';
 import { buzz } from './haptics';
@@ -1921,6 +1922,12 @@ function route() {
   const r = hash.match(/^#\/r\/([A-Za-z0-9_-]+)/);
   if (r) return sharedScreen(r[1]);
   if (hash.startsWith('#/r/')) return sharedScreen('');
+  if (hash === '#/speech-test') {
+    flow?.abort();
+    flow = new AbortController();
+    stopSpeaking();
+    return speechTestScreen((...n) => screen('speech-test', ...n), flow.signal);
+  }
   const pp = hash.match(/^#\/people(?:\/(\w+))?$/);
   if (pp) return peopleScreen(pp[1]);
   const m = hash.match(/^#\/result\/(\w+)/);
