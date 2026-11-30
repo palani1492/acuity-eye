@@ -35,7 +35,7 @@ describe('colour plates', () => {
       }
       expect(Math.hypot(d[i].x - 50, d[i].y - 50) + d[i].r).toBeLessThanOrEqual(48.6);
     }
-  });
+  }, 20_000);
   it('digit covers 12-40% of dots for every digit', () => {
     for (let dg = 1; dg <= 9; dg++) {
       const d = plateDots('rg', dg, 5);

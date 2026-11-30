@@ -1789,7 +1789,7 @@ body.sampling {
   border-style: dashed !important;
 }
 
-/* ---- Overnight prep: brightness/glare checklist, voice status badge ---- */
+/* ---- Brightness/glare checklist, voice status badge ---- */
 .prep {
   border: 1px solid #d8d8d8;
   border-radius: 12px;
@@ -1860,7 +1860,7 @@ body.sampling {
 .np-line { text-align: center; margin: 24px 0; line-height: 1.5; color: var(--ink); }
 .np-cm { grid-template-columns: repeat(2, 1fr); }
 
-/* ===== Overnight family block: history trend, follow-up, other-eye examples, clinic export, print slip ===== */
+/* ===== Family block: history trend, follow-up, other-eye examples, clinic export, print slip ===== */
 .trend {
   display: grid;
   gap: 8px;
@@ -2237,7 +2237,7 @@ body.sampling {
   }
 }
 
-/* Accuracy: borderline eyes, screen limit and the crowding frame (overnight-accuracy) */
+/* Accuracy: borderline eyes, screen limit and the crowding frame */
 .eye-row.edge {
   border-color: var(--amber);
   background: var(--amber-bg);
