@@ -8,7 +8,7 @@
  */
 import { getSettings } from './store';
 
-/** Where the build copies the model, worklet and onnxruntime wasm (vite.config.ts, plugin "nazar-vad-assets"). */
+/** Where the build copies the model, worklet and onnxruntime wasm (vite.config.ts, plugin "acuity-vad-assets"). */
 export const VAD_BASE = '/vad/';
 export const VAD_RATE = 16000;
 

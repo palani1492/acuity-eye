@@ -52,10 +52,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t nazar .
+      - run: docker build -t acuity .
       - name: Run the image with no key and check it answers
         run: |
-          docker run -d --name nz -p 3000:3000 nazar
+          docker run -d --name nz -p 3000:3000 acuity
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/api/health && break; sleep 1; done
           curl -fsS http://127.0.0.1:3000/api/health | grep '"ok":true'
           curl -fsS http://127.0.0.1:3000/api/config | grep '"stt":false'

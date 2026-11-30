@@ -10,7 +10,7 @@ import { join } from 'node:path';
  */
 function swManifest(): Plugin {
   return {
-    name: 'nazar-sw-manifest',
+    name: 'acuity-sw-manifest',
     apply: 'build',
     closeBundle() {
       const dist = join(import.meta.dirname, 'dist');
@@ -40,7 +40,7 @@ function swManifest(): Plugin {
  */
 function mediapipeWasm(): Plugin {
   return {
-    name: 'nazar-mediapipe-wasm',
+    name: 'acuity-mediapipe-wasm',
     buildStart() {
       const from = join(import.meta.dirname, 'node_modules/@mediapipe/tasks-vision/wasm');
       const to = join(import.meta.dirname, 'web/public/mediapipe/wasm');
@@ -60,7 +60,7 @@ function mediapipeWasm(): Plugin {
  */
 function ocrAssets(): Plugin {
   return {
-    name: 'nazar-ocr-assets',
+    name: 'acuity-ocr-assets',
     buildStart() {
       const root = import.meta.dirname;
       const out = join(root, 'web', 'public', 'ocr');
@@ -80,7 +80,7 @@ function ocrAssets(): Plugin {
  */
 function vadAssets(): Plugin {
   return {
-    name: 'nazar-vad-assets',
+    name: 'acuity-vad-assets',
     buildStart() {
       const root = import.meta.dirname;
       const out = join(root, 'web', 'public', 'vad');

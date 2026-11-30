@@ -77,6 +77,6 @@ export function createApp(env, deps = {}) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
   createApp(process.env).listen(port, () => {
-    console.log(`Nazar on http://localhost:${port}`);
+    console.log(`Acuity on http://localhost:${port}`);
   });
 }

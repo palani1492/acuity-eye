@@ -1,5 +1,5 @@
 /*
- * Nazar service worker: after one online visit the app opens and works with no network.
+ * Acuity service worker: after one online visit the app opens and works with no network.
  *
  * Installed with the app: the shell plus every built file in /assets (about 0.8 MB: the app, its CSS and all
  * language bundles), so the eye test works offline in any language.
@@ -7,11 +7,11 @@
  * user's language only: the page sends { type: 'precache-audio', lang } on load and when the language changes.
  * Any other clip is cached the first time it plays.
  *
- * `BUILD` is filled in by the build (vite.config.ts, plugin "nazar-sw-manifest") from the files in dist/.
+ * `BUILD` is filled in by the build (vite.config.ts, plugin "acuity-sw-manifest") from the files in dist/.
  * It is empty when running from source, so the worker then caches only the shell and what the page fetches.
  */
 const BUILD = /*BUILD_MANIFEST*/ { version: 'dev', assets: [], audio: {} };
-const CACHE = `nazar-${BUILD.version}`;
+const CACHE = `acuity-${BUILD.version}`;
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',
@@ -48,7 +48,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('nazar-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => (k.startsWith('acuity-') || k.startsWith('nazar-')) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
