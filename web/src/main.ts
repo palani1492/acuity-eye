@@ -204,6 +204,14 @@ async function handsFree(
   }
 }
 
+/** "Didn't catch that": one short low tone instead of a spoken line, so listening never stops. */
+const againTone = () => beep(330, 70);
+/** What the recogniser heard, shown after "didn't catch that" so the person (and we) can see why. */
+const heardNote = (text: string) => {
+  const t = text.trim();
+  return t && t.length <= 40 ? ` (“${t}”)` : '';
+};
+
 const disclaimer = () => h('p', { class: 'disclaimer', 'data-testid': 'disclaimer' }, tx('common.disclaimer'));
 
 // ---------- Home ----------
@@ -854,13 +862,13 @@ async function optoTest(ctx: Ctx, o: OptoSpec): Promise<{ idx: number | null; tr
             showHeard(status.textContent);
             pick(hd.correction ? { fix: hd.answer } : hd.answer);
           },
-          onUnclear: (misses) => {
+          onUnclear: (misses, text) => {
             if (!pick || speaking) return;
             buzz('again');
             status.dataset.state = 'unclear';
             const key = misses >= 2 && chart === 'e' ? 'voice.tap' : 'voice.again';
-            status.textContent = tx(key);
-            void talk(key).catch(() => {});
+            status.textContent = tx(key) + heardNote(text);
+            againTone(); // shown, not spoken: speaking would close the mic for seconds, and the person may already be answering
           },
           onState: (s, detail) => {
             if (s === 'error' && (detail === 'not-allowed' || detail === 'service-not-allowed')) {
@@ -1071,12 +1079,12 @@ async function ask<T>(
           onAnswer: (v) => {
             if (!speaking) (buzz('accept'), done?.(v));
           },
-          onUnclear: (misses) => {
+          onUnclear: (misses, text) => {
             if (speaking || reading) return;
             buzz('again');
             status.dataset.state = 'unclear';
-            status.textContent = tx(misses >= 2 ? 'voice.tap' : 'voice.again');
-            void talk(misses >= 2 ? 'voice.tap' : 'voice.again').catch(() => {});
+            status.textContent = tx(misses >= 2 ? 'voice.tap' : 'voice.again') + heardNote(text);
+            againTone(); // shown, not spoken: the mic stays open so the answer can come at once
           },
           onState: (s, detail) => {
             if (s === 'error' && (detail === 'not-allowed' || detail === 'service-not-allowed')) {

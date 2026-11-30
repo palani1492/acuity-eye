@@ -211,3 +211,27 @@ test('test screen: "didn\'t catch that" never pushes the letter frame into the k
   expect(box.y + box.height, 'frame bottom above the keypad').toBeLessThanOrEqual(pad.y + 0.5);
   expect(box.y, 'frame top below the voice band').toBeGreaterThanOrEqual(band.y + band.height - 0.5);
 });
+
+test('"didn\'t catch that" is shown, not spoken: the mic stays open and the next answer counts at once', async ({ page }) => {
+  await prep(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __played: string[] };
+    w.__played = [];
+    const orig = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      w.__played.push(this.src);
+      return orig.call(this);
+    };
+  });
+  await setup(page);
+  await page.getByTestId('eye-start').click();
+  const e = page.getByTestId('optotype');
+  await expect(e).toBeVisible();
+  const first = await e.getAttribute('data-dir');
+  await sayAloud(page, 'banana');
+  await expect(page.locator('[data-state="unclear"]')).toContainText('banana');
+  await sayAloud(page, first!);
+  await expect(page.locator('[data-state="heard"]')).toBeVisible({ timeout: 2000 });
+  const played = await page.evaluate(() => (window as unknown as { __played: string[] }).__played);
+  expect(played.filter((u) => /voice\.(again|tap)/.test(u))).toEqual([]);
+});
