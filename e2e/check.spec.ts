@@ -351,6 +351,13 @@ test('family share: WhatsApp text carries a link that opens the result on anothe
   expect(text).toContain('Screening only, not a prescription.');
   const link = text.match(/(http\S+#\/r\/[A-Za-z0-9_-]+)/)![1];
 
+  // For the eye doctor: clinic notation in English, hints labelled as hints, same result link.
+  const doc = decodeURIComponent((await page.getByTestId('share-doctor').getAttribute('href'))!.slice('https://wa.me/?text='.length));
+  expect(doc).toContain('RE: 6/24 (logMAR 0.60) | pinhole 6/9 (logMAR 0.18), improved');
+  expect(doc).toContain('LE: 6/6 (logMAR 0.00)');
+  expect(doc).toContain('Reported warning signs: none');
+  expect(doc).toContain(link);
+
   // The calendar reminder names the person and the date, never the result.
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('share-ics').click()]);
   const ics = await (await import('node:fs/promises')).readFile((await dl.path())!, 'utf8');

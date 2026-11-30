@@ -32,6 +32,7 @@ import { rxCard } from './rx-card';
 import { ContrastRun, type TrialEngine, CONTRAST_DISTANCE_MM, CONTRAST_LOGMAR, STEP_COUNT, greyFor, stepLabel, stepLogCS, contrastBand } from './contrast';
 import { RULER_CM, openNearCam, readingAdd, formatAdd, type NearCam } from './nearpoint';
 import { encodeResult, decodeResult, waLink, followUpDays, addDays, icsEvent } from './report';
+import { clinicianSummary } from './clinician';
 import { recordCheck, findByName } from './history';
 import { trendBlock, trendText, simExtras, clinicBox } from './extras';
 import { followUpCard, followUpDue, setFollowUp, followCounts } from './followup';
@@ -1379,6 +1380,14 @@ function renderResult(p: Person, shared: boolean, step: string) {
     near: near ? tx('share.nearPart', { n: near.n ? `N${near.n}` : tx('res.notseen') }) : '',
     link,
   });
+  // For a clinic: Snellen, logMAR, N-size, in English. Sent only when the person taps the button.
+  const en = (k: CopyKey) => t(k, 'en');
+  const doctorMsg = clinicianSummary(p, {
+    dateText: tested.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+    passLine,
+    outcome: `${en(head[light][0])} ${en(head[light][1])}`,
+    link,
+  });
   const status = h('p', { class: 'share-status', 'aria-live': 'polite', 'data-testid': 'share-status' });
   const copyLink = async () => {
     try {
@@ -1399,6 +1408,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
       'div',
       { class: 'share-row' },
       h('a', { class: 'button wa', href: waLink(msg), target: '_blank', rel: 'noopener', 'data-testid': 'share-wa' }, tx('share.wa')),
+      h('a', { class: 'button secondary', href: waLink(doctorMsg), target: '_blank', rel: 'noopener', 'data-testid': 'share-doctor' }, tx('share.doctor')),
       h('button', { class: 'secondary', 'data-testid': 'share-copy', onclick: () => void copyLink() }, tx('share.copy')),
       days > 0 && h('button', { class: 'secondary', 'data-testid': 'share-ics', onclick: remind }, tx('share.remind')),
     ),
