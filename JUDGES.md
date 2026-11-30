@@ -2,8 +2,6 @@
 
 Live app: **https://acuity-eye.vercel.app** (phone or laptop, Chrome or Safari). No sign-in. Results stay on the phone. No server stores them.
 
-Demo video: YOUTUBE_LINK
-
 Acuity is a voice-first eye check. The family says "up", "down", "left", "right" or "can't see" in their own language. The result is a traffic light, with a free place to go next. It is a screening tool, not a diagnosis.
 
 **Start with step 1. It needs no mic and no setup.**
