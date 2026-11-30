@@ -14,7 +14,7 @@ A phone eye test for Indian homes, built for **India Runs on Voice** (Scaler × 
 | Safety | 6/12 pass line in **each** eye (WHO 2023). Urgent symptoms → "eye hospital today". A borderline eye is never a plain pass. A weak eye that the pinhole does not help → doctor, never "glasses". No result text says "normal" or "fine" (test: `tests/no-reassurance.test.ts`) |
 | Follow-through | Every result says **when**: today, within 2 days, or within a month, with a calendar reminder, a printable referral slip and "Did you go?" afterwards. In a Hyderabad school trial, messages to parents alone did not raise glasses wear (53.6% vs 52.9%, [PMC7700898](https://pmc.ncbi.nlm.nih.gov/articles/PMC7700898)) |
 | Measured (simulated) | 10,000 virtual eyes per scenario through the real test: 99.5% within 1 line; a truly 6/18-or-worse eye passes 0.09% of the time (CI gate: under 0.5%); sensitivity 97.8%, specificity 96.0% ([eval/results/patients.md](eval/results/patients.md)) |
-| Not done yet | No study on real people yet: planned for Round 3 against an optometrist's chart, with targets ([docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md)). Voice was tested with computer voices, not native speakers. No clinician or native-speaker review of the text yet ([docs/LANGUAGE-REVIEW.md](docs/LANGUAGE-REVIEW.md)). Regulation: CDSCO's 2026 Medical Device Software guidance puts screening software in scope, so selling it would need a licence and a clinical evidence file (our reading, not legal advice; [docs/REGULATION.md](docs/REGULATION.md)) |
+| Not done yet | No study on real people yet: planned for Round 3 against an optometrist's chart, with targets ([docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md)). Voice: one real speaker so far, 30 words through Sarvam on the live site (Tamil 10/10, Hindi 10/10, English 9/10; Kannada not yet), so a small first check, not a study. No clinician or native-speaker review of the text yet ([docs/LANGUAGE-REVIEW.md](docs/LANGUAGE-REVIEW.md)). Regulation: CDSCO's 2026 Medical Device Software guidance puts screening software in scope, so selling it would need a licence and a clinical evidence file (our reading, not legal advice; [docs/REGULATION.md](docs/REGULATION.md)) |
 | Engineering | 445 unit tests, 267 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push (types, unit, simulated-patient gate, browser tests, Docker) |
 
 ## How others check eyes today
@@ -77,11 +77,12 @@ A small badge on the test screens says which path is live (Sarvam, browser, off,
 
 The prompts are recorded Sarvam Bulbul clips in 4 languages (`web/public/audio/`), so phones without a Tamil or Kannada voice still speak.
 
-## Evidence (synthetic so far)
+## Evidence (mostly synthetic)
+- Real speech, 30 Nov: one speaker said each answer word twice per language on the live site (`#/speech-test`, Sarvam Saaras, scored by the app's own parser). Tamil 10/10, Hindi 10/10, English 9/10. The miss: "can't see" came back as "Can see." (dropped t); a whole reply of "can see" now counts as can't see, which can only lower a score. Kannada not yet tested. n = 1 speaker.
 - 10,000 virtual eyes per scenario through the real staircase, typical answers: 99.5% within 1 line. A 6/18-or-worse eye passes 0.11% of the time with no borderline rule, 0.09% with the borderline rule and one retest (CI gate: under 0.5%). With the retest: sensitivity 97.8%, specificity 96.0%; 8.9% of truly passing eyes are asked to check again. `eval/results/patients.md`
 - Letters and pictures charts have simulated rows too, labelled preview, with no gates.
 - Own-voice matcher, held-out takes at 10 dB noise: 75–93% correct, 0–2.5% wrong-confident. `eval/voicekey/RESULTS.md`
-- 445 unit tests, 267 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push.
+- 448 unit tests, 273 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push.
 - Agreement analysis for the real-people study: `npm run agreement -- results.csv` prints bias and Bland-Altman limits (example file `eval/agreement-example.csv`, synthetic numbers).
 - Language text status: `docs/LANGUAGE-REVIEW.md`. No native speaker has reviewed Tamil, Hindi or Kannada yet.
 - The real-people check is planned for Round 3: [docs/VALIDATION-PLAN.md](docs/VALIDATION-PLAN.md). Safety rules: [docs/SAFETY.md](docs/SAFETY.md).

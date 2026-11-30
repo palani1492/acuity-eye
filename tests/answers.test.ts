@@ -51,3 +51,12 @@ describe('parseAnswer', () => {
     expect(parseAlternatives(['hello', 'left'], 'en')).toEqual({ kind: 'answer', answer: 'left', correction: false });
   });
 });
+
+describe('real-speech misses (family test, 30 Nov)', () => {
+  it('"Can see." alone is can\'t see (dropped t); inside a longer reply it is not', () => {
+    expect(ans('Can see.', 'en')).toBe('cantsee');
+    expect(ans('can see', 'ta')).toBe('cantsee');
+    expect(ans('I can see it, up', 'en')).toBe('up');
+    expect(ans('I can see', 'en')).toBe('unclear');
+  });
+});

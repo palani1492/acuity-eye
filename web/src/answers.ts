@@ -72,6 +72,8 @@ export const TABLES: Partial<Record<Lang, Table>> = {
 
 export type Parsed = { kind: 'answer'; answer: Answer; correction: boolean } | { kind: 'unclear' };
 
+const WHOLE_CANTSEE = new Set(['can see', 'kan see', 'can si']);
+
 const norm = (s: string) =>
   s
     .toLowerCase()
@@ -126,6 +128,9 @@ export function parseAnswer(text: string, lang: Lang): Parsed {
   const t = norm(text);
   if (!t) return { kind: 'unclear' };
   const padded = ` ${t} `;
+  // Indian English often drops the t: Sarvam hears "can't see" as "Can see." (real speaker, 30 Nov). Only the whole
+  // reply counts, so "I can see it, up" still reads as up. A wrong can't-see only lowers a score; never a false pass.
+  if (WHOLE_CANTSEE.has(t)) return { kind: 'answer', answer: 'cantsee', correction: false };
   if (c.cantsee.some((p) => padded.includes(` ${p} `) || (p.includes(' ') && t.includes(p)))) return { kind: 'answer', answer: 'cantsee', correction: false };
   const toks = t.split(' ');
   if (toks.some((w) => c.cantseeKeys.has(soundKey(w)))) return { kind: 'answer', answer: 'cantsee', correction: false };

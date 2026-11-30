@@ -56,8 +56,8 @@ On the home page, tap **Teacher or health worker? Screen a group**. Name the gro
 
 ```bash
 npm ci
-npm run check        # TypeScript + 445 unit tests + the simulated-patient gate
-npx playwright test  # 267 browser tests (some skip on WebKit: WebKit has no fake camera, mic or speech voices, layout checks run on laptop only): iPhone (Safari engine), Android phone, laptop; all speech stubbed
+npm run check        # TypeScript + 448 unit tests + the simulated-patient gate
+npx playwright test  # 273 browser tests (some skip on WebKit: WebKit has no fake camera, mic or speech voices, layout checks run on laptop only): iPhone (Safari engine), Android phone, laptop; all speech stubbed
 docker compose up    # http://localhost:3000, works with no API key
 ```
 
@@ -69,4 +69,4 @@ docker compose up    # http://localhost:3000, works with no API key
 | Letters and pictures charts | Simulated rows exist, labelled preview, with no gates and no weight as evidence | same |
 | Letter size | 6/6 at 3 m = 4.36 mm (unit test); the 6/60 E measures 43.6 mm on screen in a browser test | `tests/optics.test.ts`, `e2e/check.spec.ts` |
 
-**All of these numbers are synthetic** (virtual patients and computer voices). They test the procedure and the code, not real people. The clinical check, 30–50 people against a clinic chart, is planned for Round 3 (`docs/VALIDATION-PLAN.md`). Analysis for that study is ready: `npm run agreement -- eval/agreement-example.csv` prints bias and Bland-Altman limits on a synthetic example file. Language text has had no native-speaker review yet (`docs/LANGUAGE-REVIEW.md`).
+**These numbers are synthetic** (virtual patients and computer voices), except one small real-speech check: one speaker, 30 words through Sarvam on the live site, Tamil 10/10, Hindi 10/10, English 9/10 (the miss, "can see" for can't see, is now handled; Kannada not yet). They test the procedure and the code, not real people. The clinical check, 30–50 people against a clinic chart, is planned for Round 3 (`docs/VALIDATION-PLAN.md`). Analysis for that study is ready: `npm run agreement -- eval/agreement-example.csv` prints bias and Bland-Altman limits on a synthetic example file. Language text has had no native-speaker review yet (`docs/LANGUAGE-REVIEW.md`).
