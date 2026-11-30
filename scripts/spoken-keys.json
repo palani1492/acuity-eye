@@ -26,5 +26,7 @@
   "duo.qRight",
   "duo.qLeft",
   "acc.head",
-  "opt.head"
+  "opt.head",
+  "res.green",
+  "res.grid"
 ]
