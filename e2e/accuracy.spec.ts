@@ -118,7 +118,10 @@ test('a borderline result in a shared link stays amber and has no retest button'
 test('screen limit: a screen too coarse for 6/6 ends the chart at 6/9 and says "or better"', async ({ page }) => {
   await prep(page);
   // 2 device px per mm (about 51 ppi): the 6/6 stroke at 3 m is 1.75 device px, under the 2 px limit.
-  await page.addInitScript(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 2 / window.devicePixelRatio, dpr: window.devicePixelRatio, at: '' })));
+  // Set after the page loads: Linux WebKit can report a different pixel ratio inside an init script, and a stale ratio
+  // sends the app back to the card screen.
+  await page.goto('/?fast=1&seed=7');
+  await page.evaluate(() => localStorage.setItem('eyecheck.calibration', JSON.stringify({ pxPerMm: 2 / window.devicePixelRatio, dpr: window.devicePixelRatio, at: '' })));
   await page.goto('/?fast=1&seed=7');
   await page.getByTestId('start').click();
   await page.getByTestId('who-next').click();

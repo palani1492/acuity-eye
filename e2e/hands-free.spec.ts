@@ -137,6 +137,13 @@ test('second eye: no repeated intro, so the mic is open when the first E shows; 
   await page.addInitScript(() => {
     localStorage.setItem('eyecheck.settings', JSON.stringify({ lang: 'en', voice: true, chart: 'e' }));
     // The "which way do the arms point" intro takes 4 s to say; everything else ends at once.
+    // CI Linux has no speech voices, and with none the app stays silent: give it one fake English voice.
+    const fake = { name: 'Test voice', lang: 'en-IN', localService: true, default: true, voiceURI: 'test' };
+    window.speechSynthesis.getVoices = () => [fake as SpeechSynthesisVoice];
+    (window as unknown as Record<string, unknown>).SpeechSynthesisUtterance = class {
+      voice: unknown = null; lang = ''; rate = 1; onend: unknown = null; onerror: unknown = null;
+      constructor(public text: string) {}
+    };
     window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
       setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), /arms of the E/.test(u.text) ? 4000 : 10);
     };
@@ -168,6 +175,13 @@ test('safety questions: answer while the question is still being read; its own w
   await page.route('**/api/config', (r) => r.fulfill({ json: { stt: false } }));
   await page.addInitScript(() => {
     localStorage.setItem('eyecheck.settings', JSON.stringify({ lang: 'en', voice: true, chart: 'e' }));
+    // CI Linux has no speech voices, and with none the app stays silent: give it one fake English voice.
+    const fake = { name: 'Test voice', lang: 'en-IN', localService: true, default: true, voiceURI: 'test' };
+    window.speechSynthesis.getVoices = () => [fake as SpeechSynthesisVoice];
+    (window as unknown as Record<string, unknown>).SpeechSynthesisUtterance = class {
+      voice: unknown = null; lang = ''; rate = 1; onend: unknown = null; onerror: unknown = null;
+      constructor(public text: string) {}
+    };
     window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
       setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), /last few days|curtain/i.test(u.text) ? 6000 : 10);
     };
