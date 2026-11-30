@@ -1,6 +1,6 @@
 # Voice-first tumbling-E acuity screen: research notes (29 Nov 2026)
 
-Legend: [V] = I read the figure in the primary text/abstract this session. [S] = from a search summary only, not opened. [U] = could not verify.
+Legend: [V] = figure read in the primary text or abstract. [S] = from a search summary only, not opened. [U] = could not verify.
 
 ## 1. India burden
 - [V] RAAB 2015-19 national survey, adults >=50, N=85,135, 31 districts. Blindness (PVA <3/60 better eye) 1.99% (95% CI 1.94-2.13). VI (PVA <6/12 better eye) 26.68%. Vashist et al., PLoS ONE 17(7):e0271736, 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC9302795 (doi 10.1371/journal.pone.0271736)

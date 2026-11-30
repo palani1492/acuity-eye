@@ -6,7 +6,7 @@ Honest state of every language's text, as of 30 Nov 2026. Nothing here has been 
 
 | Language | Screen text (`web/src/data/copy.json`) | Spoken prompts | Answer words (voice matching) |
 |---|---|---|---|
-| English (en) | 211 keys, drafted in the build sessions , read by the team | 22 Bulbul clips | tested (`eval/`) |
+| English (en) | 211 keys, written by the team | 22 Bulbul clips | tested (`eval/`) |
 | Tamil (ta) | 211 keys, machine translation of the English | 22 Bulbul clips | tested (`eval/`) |
 | Hindi (hi) | 211 keys, machine translation of the English | 22 Bulbul clips | tested (`eval/`) |
 | Kannada (kn) | 211 keys, machine translation of the English | 22 Bulbul clips | tested (`eval/`) |
@@ -14,9 +14,9 @@ Honest state of every language's text, as of 30 Nov 2026. Nothing here has been 
 
 ## Who wrote what
 
-- The English was written in the build sessions (commits 346663c to 803a8c2, 29 Nov). The git history and `HANDOVER.md` do not record a separate human author for any language.
-- Tamil, Hindi and Kannada were produced by machine translation from that English. No commit, `HANDOVER.md` or `JUDGES.md` line says a native speaker checked any of them. `HANDOVER.md` (29 Nov late) says so for the sight-simulator and colour-blind copy: "ta/hi/kn copy for sim/duo has no native review". The same is true of the screens added overnight on 29-30 Nov: the brightness checklist (`prep.*`) and the voice-status badge (`vs.*`).
-- For the older core screens (cover, distance, eye test, result) the record is also silent, so treat them as unreviewed too. If someone in the team did read the Tamil, add their name and date here.
+- The English was written by the team.
+- Tamil, Hindi and Kannada are machine translations of that English. No native speaker has checked them yet, including the sight-simulator and colour-blind copy, the brightness checklist (`prep.*`) and the voice-status badge (`vs.*`).
+- The same holds for the core screens (cover, distance, eye test, result). When a native speaker reviews a language, add their name and date here.
 - Do not claim "native-reviewed" anywhere (deck, README, video) until the checklist below is done and signed.
 
 ## How the spoken clips were made

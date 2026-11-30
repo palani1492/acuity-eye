@@ -19,7 +19,6 @@ Our reading, not legal advice. Checked against primary sources on 30 Nov 2026. A
 - Needed for any licence: a quality system (ISO 13485), risk management (ISO 14971), software lifecycle (IEC 62304), cybersecurity, a clinical evidence file. Performance evidence from outside India may need validation in Indian populations (Sec 12.4).
 - Round 3: [VALIDATION-PLAN.md](VALIDATION-PLAN.md) is the start of that evidence. 30-50 people at one clinic, Bland-Altman against a clinic chart, refer sensitivity at least 85%, zero severe false passes. A formal clinical investigation needs CDSCO permission (Sec 12.2), which is more than this plan.
 - What we do now: say "screening only", never claim diagnosis, tell users to see an eye doctor, state the intended use in plain words, and do not sell or distribute it as a medical device. Ask CDSCO or a regulatory adviser before any paid or public launch.
-- The rival's "July 2026 guidance" is real. This is the same document. We did not confirm what class any rival holds.
 
 ## Data (checked in the code)
 - Results, names and ages are stored on the phone only (localStorage, `web/src/store.ts`). The server has no database and writes no files (`server/index.js`).

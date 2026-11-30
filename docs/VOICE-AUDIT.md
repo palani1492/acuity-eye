@@ -1,6 +1,6 @@
 # Voice audit
 
-## Render the missing clips (when the Sarvam key arrives)
+## Render the missing clips
 
 ```
 node scripts/render-audio.mjs --dry-run                       # list + characters, no key, no API call
