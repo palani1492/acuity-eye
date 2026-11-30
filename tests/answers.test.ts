@@ -60,3 +60,17 @@ describe('real-speech misses (family test, 30 Nov)', () => {
     expect(ans('I can see', 'en')).toBe('unclear');
   });
 });
+
+describe('plausible near-miss direction words answer instead of re-asking', () => {
+  it('maps sound-alikes and one-letter misses', () => {
+    expect(ans('lift', 'en')).toBe('left');
+    expect(ans('laft', 'en')).toBe('left');
+    expect(ans('ride', 'en')).toBe('right');
+    expect(ans('righ', 'en')).toBe('right');
+    expect(ans('dawn', 'en')).toBe('down');
+    expect(ans('app', 'en')).toBe('up');
+  });
+  it('noise and long talk stay unclear', () => {
+    for (const t of ['banana', 'hello there', 'what is the weather today', 'mmm']) expect(ans(t, 'en')).toBe('unclear');
+  });
+});

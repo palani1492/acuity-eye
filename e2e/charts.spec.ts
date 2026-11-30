@@ -111,6 +111,12 @@ test('letters: the symbol is drawn at the same physical size as the E, and spoke
     await expect(page.getByTestId('voice-status')).toContainText(`Heard: ${sym}`);
     await expect.poll(() => e.getAttribute('data-trial')).not.toBe(before);
   }
+  // A mis-heard letter ("Yes" for S) still lands on a letter and scores; it never re-asks.
+  const t0 = await e.getAttribute('data-trial');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __fakeSay: (t: string) => boolean }).__fakeSay('Yes'))).toBe(true);
+  await expect(page.getByTestId('voice-status')).toContainText('Heard: S');
+  await expect(page.getByTestId('voice-status')).not.toHaveAttribute('data-state', 'unclear');
+  await expect.poll(() => e.getAttribute('data-trial')).not.toBe(t0);
   // Unclear speech never scores.
   const sym = await e.getAttribute('data-dir');
   const trial = await e.getAttribute('data-trial');

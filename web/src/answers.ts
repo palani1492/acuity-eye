@@ -17,10 +17,10 @@ type Table = { dirs: Record<Dir, string[]>; cantsee: string[]; no: string[] };
 
 const EN: Table = {
   dirs: {
-    up: ['up', 'upward', 'upwards', 'top', 'above'],
-    down: ['down', 'downward', 'downwards', 'bottom', 'below'],
-    left: ['left'],
-    right: ['right', 'write', 'rite'],
+    up: ['up', 'upward', 'upwards', 'top', 'above', 'upper', 'app', 'op'],
+    down: ['down', 'downward', 'downwards', 'bottom', 'below', 'dawn', 'town', 'dun'],
+    left: ['left', 'lef', 'lift', 'loft', 'lest'],
+    right: ['right', 'write', 'rite', 'ride', 'wright', 'light'],
   },
   cantsee: ["can't see", 'cant see', 'cannot see', "don't know", 'dont know', 'not sure', 'nothing', 'no idea', 'pass', 'not clear', 'blurry', 'kansi', 'kandsi', 'cansee'],
   no: ['no', 'not', 'sorry', 'wait', 'nope', 'wrong', 'actually'],
@@ -123,6 +123,26 @@ function dirOf(tok: string, c: Compiled): Dir | null {
   return c.dirWords.get(tok) ?? c.dirKeys.get(soundKey(tok)) ?? null;
 }
 
+const NEAR: [string, Dir][] = [['left', 'left'], ['right', 'right'], ['down', 'down'], ['upward', 'up'], ['bottom', 'down']];
+function nearDir(tok: string): Dir | null {
+  if (!/^[a-z]{4,}$/.test(tok)) return null;
+  const hits = new Set<Dir>();
+  for (const [w, d] of NEAR) {
+    // one substituted, dropped or added letter
+    let diff = Math.abs(w.length - tok.length) <= 1;
+    if (diff) {
+      let i = 0;
+      while (i < w.length && i < tok.length && w[i] === tok[i]) i++;
+      const sub = w.slice(i + 1) === tok.slice(i + 1);
+      const ins = w.slice(i) === tok.slice(i + 1);
+      const del = w.slice(i + 1) === tok.slice(i);
+      diff = sub || ins || del;
+    }
+    if (diff) hits.add(d);
+  }
+  return hits.size === 1 ? [...hits][0] : null;
+}
+
 export function parseAnswer(text: string, lang: Lang): Parsed {
   const c = compile(lang);
   const t = norm(text);
@@ -139,6 +159,12 @@ export function parseAnswer(text: string, lang: Lang): Parsed {
     const d = dirOf(w, c);
     if (d) found.push({ i, d });
   });
+  // Nothing matched: a short reply one letter off a Latin direction word ("laft", "righ") still answers; anything else is unclear.
+  if (!found.length && toks.length <= 3)
+    toks.forEach((w, i) => {
+      const d = nearDir(w);
+      if (d) found.push({ i, d });
+    });
   if (!found.length) return { kind: 'unclear' };
   const last = found[found.length - 1];
   const noBefore = toks.slice(0, last.i).some((w) => c.noWords.has(w) || c.noKeys.has(soundKey(w)));

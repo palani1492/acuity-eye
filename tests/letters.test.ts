@@ -30,7 +30,7 @@ describe('spoken letters, English as Indian speakers say it', () => {
   it('"no, K" corrects the last answer; two different letters, or nothing, is unclear', () => {
     expect(ans('no K')).toBe('K!');
     expect(ans('sorry, dee')).toBe('D!');
-    expect(ans('see dee')).toBe('unclear');
+    expect(ans('see dee')).toBe('D'); // two letters: the last wins, never a re-ask
     expect(ans('hello there')).toBe('unclear');
     expect(ans('')).toBe('unclear');
     expect(ans('see see')).toBe('C');
@@ -84,5 +84,60 @@ describe('alias tables', () => {
       const cs = [...(TABLES[l]?.cantsee ?? []), ...(TABLES.en?.cantsee ?? [])];
       expect(cs.map((c) => c.toLowerCase()).includes(word), `${lang} "${word}" is a cantsee word`).toBe(false);
     }
+  });
+});
+
+describe("every spoken answer lands on a letter or can't see", () => {
+  const fam: Record<string, string[]> = {
+    S: ['Yes', 'yes.', 'ess', 'es', 'is', 'as', 'ass', 'aes', 's.', 'S'],
+    C: ['see', 'sea', 'si', 'she', 'cee', 'c.'],
+    D: ['dee', 'the', 'di', 'de', 'tea'],
+    H: ['aitch', 'age', 'each', 'edge', 'etch', 'hedge', 'ech'],
+    K: ['kay', 'okay', 'ok', 'k.', 'cay', 'que', 'key'],
+    N: ['en', 'and', 'in', 'an', 'end', 'yen', 'inn'],
+    O: ['oh', 'owe', 'zero', 'o.', 'all'],
+    R: ['are', 'our', 'ar', 'aar', 'err', 'hour'],
+    V: ['vee', 'we', 'wee', 'be', 'bee', 've', 'wi'],
+    Z: ['zed', 'zee', 'jed', 'zad', 'said', 'set', 'jet'],
+  };
+  for (const [letter, words] of Object.entries(fam)) for (const w of words) it(`"${w}" is ${letter}`, () => expect(ans(w)).toBe(letter));
+
+  const native: [Lang, string, string][] = [
+    ['ta', 'எஸ்', 'S'], ['hi', 'एस', 'S'], ['hi', 'ऍस', 'S'], ['kn', 'ಎಸ್', 'S'], ['hi', 'सी', 'C'], ['kn', 'ಸಿ', 'C'], ['hi', 'डी', 'D'], ['kn', 'ಡಿ', 'D'],
+    ['ta', 'எச்', 'H'], ['hi', 'एच', 'H'], ['kn', 'ಎಚ್', 'H'], ['ta', 'கே', 'K'], ['hi', 'के', 'K'], ['kn', 'ಕೆ', 'K'], ['ta', 'என்', 'N'], ['hi', 'एन', 'N'], ['kn', 'ಎನ್', 'N'],
+    ['ta', 'ஓ', 'O'], ['hi', 'ओ', 'O'], ['kn', 'ಓ', 'O'], ['ta', 'ஆர்', 'R'], ['hi', 'आर', 'R'], ['kn', 'ಆರ್', 'R'], ['ta', 'வி', 'V'], ['hi', 'वी', 'V'], ['kn', 'ವಿ', 'V'],
+    ['ta', 'ஜெட்', 'Z'], ['hi', 'ज़ेड', 'Z'], ['kn', 'ಜೆಡ್', 'Z'], ['ta', 'யெஸ்', 'S'],
+    ['en', 'एस', 'S'], ['en', 'எஸ்', 'S'], // a recogniser may answer in another script than the language setting
+  ];
+  for (const [lang, w, letter] of native) it(`${lang} "${w}" is ${letter}`, () => expect(ans(w, lang)).toBe(letter));
+
+  it('bare "see" is C, "I can\'t see" is can\'t see', () => {
+    expect(ans('see')).toBe('C');
+    expect(ans("I can't see")).toBe('cantsee');
+    expect(ans('cannot see')).toBe('cantsee');
+    expect(ans('theriyala', 'ta')).toBe('cantsee');
+    expect(ans('தெரியல', 'ta')).toBe('cantsee');
+    expect(ans('नहीं दिख रहा', 'hi')).toBe('cantsee');
+  });
+  it('a clear letter beats everyday words around it', () => {
+    expect(ans('yes it is C')).toBe('C');
+    expect(ans("it's the K")).toBe('K');
+    expect(ans('and then N')).toBe('N');
+  });
+  it('by sound: a near miss maps to the nearest letter instead of re-asking', () => {
+    expect(ans('ayche')).toBe('H');
+    expect(ans('vey')).toBe('V');
+    expect(ans('zead')).toBe('Z');
+    expect(ans('aytch')).toBe('H');
+    expect(ans('kaay')).toBe('K');
+    expect(ans('essss')).toBe('S');
+  });
+  it('every alternative is tried exactly before any guess', () => {
+    const p = parseLetterAlternatives(['aytch', 'ess'], 'en');
+    expect(p.kind === 'answer' && p.answer).toBe('S');
+  });
+  it('silence, noise and long unrelated talk are unclear', () => {
+    for (const t of ['', '   ', '...', 'banana', 'hello there', 'what is the weather today', 'mmm', 'uh huh', 'the quick brown fox jumps over']) expect(ans(t), t).toBe('unclear');
+    expect(parseLetterAlternatives(['banana', 'hello there'], 'en').kind).toBe('unclear');
   });
 });
