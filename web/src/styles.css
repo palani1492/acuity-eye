@@ -2007,3 +2007,105 @@ h1, h2, h3, .person, .person span, td, th, .card, .panel { overflow-wrap: anywhe
     font-size: clamp(3rem, 20vh, 6rem);
   }
 }
+
+/* ==== Estimated glasses card (rx-card.ts). Owned by the rx-card change; keep these rules in this block. ==== */
+.rx-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--brand);
+  border-radius: 4px;
+  padding: 14px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.rx-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 6px;
+}
+.rx-card-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+}
+.rx-card-who {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.rx-card-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+}
+.rx-card-table th,
+.rx-card-table td {
+  border: 1px solid var(--line);
+  padding: 6px 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.rx-card-table thead th {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.rx-card-table th:first-child {
+  width: 2.2em;
+}
+.rx-card-table thead th:nth-child(2) {
+  width: 38%;
+}
+.rx-card-eye {
+  font-weight: 700;
+}
+.rx-card-num {
+  font-weight: 600;
+}
+.rx-card-doctor {
+  color: var(--red);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-align: start;
+}
+.rx-card-foot {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.rx-card-change {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rx-card-change h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.rx-card-change ul {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+.rx-card-change li[data-change='stronger'],
+.rx-card-change li[data-change='weaker'] {
+  font-weight: 600;
+}
+.rx-card-disclaimer {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+/* ==== end estimated glasses card ==== */
