@@ -3,15 +3,17 @@ import { test as base, type BrowserContext } from '@playwright/test';
 export * from '@playwright/test';
 
 /**
- * Hard silence for every browser in every spec. Chromium's --mute-audio does nothing in WebKit (the "iphone" project),
- * and a WebKit run once clicked out loud on the owner's Mac from the answer beep. This runs before the app and before
- * any spec's own init scripts:
- * - Web Audio: AudioContext is a no-op stub, so no audio device is ever opened (no beep, no chime, no click).
- * - Media: every element is forced muted at volume 0, and play() is refused like an autoplay block (the app falls back).
- * - Speech: speak() makes no sound and "ends" at once; cancel/pause/resume do nothing.
- * Specs may still override play()/speak() for their own checks; elements stay muted and Web Audio stays stubbed.
+ * Hard silence for every browser in every spec. Chromium runs with --mute-audio and a fake mic (playwright.config.ts);
+ * WebKit (the "iphone" project) has neither, and a WebKit run once clicked out loud on the owner's Mac. This runs
+ * before the app and before any spec's own init scripts:
+ * - Media (all browsers): every element is forced muted at volume 0, and play() is refused like an autoplay block.
+ * - Speech (all browsers): speak() makes no sound and "ends" at once; cancel/pause/resume do nothing.
+ * - WebKit only: AudioContext is a no-op stub (no beep, no chime, no audio device opened); getUserMedia is refused and
+ *   SpeechRecognition is an inert stand-in, so the real Mac mic and speech service are never touched.
+ *   (Chromium keeps its real, muted Web Audio and fake mic: the voice-detector specs need them.)
+ * Specs may still override play()/speak()/the recogniser for their own checks; elements stay muted.
  */
-export function hush(): void {
+export function hush(o: { webkit: boolean }): void {
   const w = window as unknown as Record<string, unknown>;
   const param = (): Record<string, unknown> => {
     const p: Record<string, unknown> = { value: 0, defaultValue: 0, minValue: -3.4e38, maxValue: 3.4e38 };
@@ -99,16 +101,42 @@ export function hush(): void {
       return Promise.reject(new DOMException('no audio in tests', 'EncodingError'));
     }
   }
-  w.AudioContext = SilentAudioContext;
-  w.webkitAudioContext = SilentAudioContext;
-  w.OfflineAudioContext = undefined;
-  w.AudioWorkletNode = class {
-    port = { postMessage: () => undefined, onmessage: null };
-    connect(d: unknown) {
-      return d;
+  if (o.webkit) {
+    w.AudioContext = SilentAudioContext;
+    w.webkitAudioContext = SilentAudioContext;
+    w.OfflineAudioContext = undefined;
+    w.AudioWorkletNode = class {
+      port = { postMessage: () => undefined, onmessage: null };
+      connect(d: unknown) {
+        return d;
+      }
+      disconnect() {}
+    };
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no mic in tests', 'NotAllowedError'));
+    // Hears nothing and stays open until stopped, like a quiet room. e2e/fake-rec.ts replaces it where a spec talks.
+    class SilentRecognition {
+      lang = '';
+      continuous = false;
+      interimResults = false;
+      maxAlternatives = 1;
+      onresult: unknown = null;
+      onend: (() => void) | null = null;
+      onerror: unknown = null;
+      onstart: unknown = null;
+      onspeechstart: unknown = null;
+      start() {}
+      stop() {
+        setTimeout(() => this.onend?.(), 0);
+      }
+      abort() {
+        setTimeout(() => this.onend?.(), 0);
+      }
+      addEventListener() {}
+      removeEventListener() {}
     }
-    disconnect() {}
-  };
+    w.SpeechRecognition = SilentRecognition;
+    w.webkitSpeechRecognition = SilentRecognition;
+  }
 
   const P = HTMLMediaElement.prototype;
   const mutedSet = Object.getOwnPropertyDescriptor(P, 'muted')?.set;
@@ -142,8 +170,8 @@ export function hush(): void {
 /** Every spec imports `test` from here, so the hush runs in every page of every context, with no opt-in. */
 export const test = base.extend<{ hushed: void }>({
   hushed: [
-    async ({ context }: { context: BrowserContext }, use: () => Promise<void>) => {
-      await context.addInitScript(hush);
+    async ({ context, browserName }: { context: BrowserContext; browserName: string }, use: () => Promise<void>) => {
+      await context.addInitScript(hush, { webkit: browserName === 'webkit' });
       await use();
     },
     { auto: true },

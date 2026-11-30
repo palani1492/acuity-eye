@@ -366,7 +366,7 @@ test('family share: WhatsApp text carries a link that opens the result on anothe
 
   // A different phone: fresh storage, no server involved.
   const other = await browser.newContext();
-  await other.addInitScript(hush);
+  await other.addInitScript(hush, { webkit: browser.browserType().name() === 'webkit' });
   const p2 = await other.newPage();
   await prep(p2);
   await p2.goto(link);
