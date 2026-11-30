@@ -2895,7 +2895,7 @@ button.danger:not(.secondary) {
 }
 .rung {
   border-top-color: #e2cfb3;
-  color: #6b6472;
+  color: #625d6c;
 }
 .rung[data-state='now'] {
   border-color: var(--brand);
@@ -2957,7 +2957,7 @@ button.danger:not(.secondary) {
     0 0 0 #dcc6a5;
 }
 .pad button:focus-visible {
-  outline-color: var(--gold);
+  outline-color: #8c5e0e;
 }
 .undo {
   color: var(--brand);
@@ -2969,6 +2969,10 @@ button.danger:not(.secondary) {
 @media not ((orientation: landscape) and (min-width: 760px)) {
   .test footer {
     position: relative;
+  }
+  /* Hints on the wood keep AA contrast (muted grey is only 4.1:1 on the darkest desk shade). */
+  .test footer .hint {
+    color: #4f4a57;
   }
   .test footer::before,
   .test footer::after {
@@ -2998,6 +3002,7 @@ button.danger:not(.secondary) {
     height: 34px;
     border-radius: 0 0 6px 6px;
     background: linear-gradient(180deg, #fff 0, #fff 16px, rgba(255, 255, 255, 0));
+    box-shadow: none;
   }
 }
 
