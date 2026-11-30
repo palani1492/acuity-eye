@@ -8,9 +8,9 @@ Live app: **https://acuity-eye.vercel.app** (phone or laptop, Chrome or Safari).
 <img src="docs/img/result-en.webp" width="30%" alt="Result for Amma">
 </p>
 
-*Home screen, the test in Tamil, and the result of the sample run.*
+*Home screen, the test in Tamil, and the result of the sample run. Captured from a local build with no Sarvam key, so the badge shows "Voice: browser".*
 
-## 1. Watch a full check with no mic (60–90 s)
+## 1. Watch a full check with no mic (60 to 90 s)
 
 Open **https://acuity-eye.vercel.app/?sample=1**
 
@@ -82,6 +82,6 @@ Some browser tests skip on WebKit, because WebKit has no fake camera, mic or spe
 | Letters and pictures charts | Simulated rows exist, labelled preview, with no gates and no weight as evidence | `eval/results/patients.md` |
 | Letter size | 6/6 at 3 m = 4.36 mm (unit test). The 6/60 E measures 43.6 mm on screen in a browser test | `tests/optics.test.ts`, `e2e/check.spec.ts` |
 
-**These numbers are synthetic** (virtual patients and computer voices), with one exception. I ran a small real-speech check: one speaker, 30 words through Sarvam on the live site. Tamil 10/10, Hindi 10/10, English 9/10. The miss was "can see" for "can't see", and the parser now handles it. Kannada is not tested yet. The recordings are not in the repo. The synthetic numbers test the procedure and the code, not real people. The clinical check, 30–50 people against a clinic chart, is planned for Round 3 (`docs/VALIDATION-PLAN.md`). The analysis for that study is ready: `npm run agreement -- eval/agreement-example.csv` prints bias and Bland-Altman limits on a synthetic example file. No native speaker has reviewed the language text yet (`docs/LANGUAGE-REVIEW.md`).
+**These numbers are synthetic** (virtual patients and computer voices), with one exception. I ran a small real-speech check: one speaker, 30 words through Sarvam on the live site. Tamil 10/10, Hindi 10/10, English 9/10. The miss was "can see" for "can't see", and the parser now handles it. Kannada is not tested yet. The recordings are not in the repo. The synthetic numbers test the procedure and the code, not real people. The clinical check, 30 to 50 people against a clinic chart, is planned for Round 3 (`docs/VALIDATION-PLAN.md`). The analysis for that study is ready: `npm run agreement -- eval/agreement-example.csv` prints bias and Bland-Altman limits on a synthetic example file. No native speaker has reviewed the language text yet (`docs/LANGUAGE-REVIEW.md`).
 
 Screening only, not a prescription. Selling it in India would need a CDSCO licence and a clinical evidence file (my reading of the 2026 guidance, not legal advice: `docs/REGULATION.md`).

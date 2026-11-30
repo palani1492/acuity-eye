@@ -11,12 +11,12 @@ A phone eye test for Indian homes, built for **India Runs on Voice** (Scaler × 
 </p>
 <p><img src="docs/img/sim.webp" width="71%" alt="See what Amma sees: a bus board blurred to her measured sight, next to the view with glasses"></p>
 
-*Home screen, the test in Tamil, the result, and "See what Amma sees". Captured from the sample run (`/?sample=1`).*
+*Home screen, the test in Tamil, the result, and "See what Amma sees". Captured from a local build with no Sarvam key, so the badge shows "Voice: browser". The test and the result come from the sample run (`/?sample=1`).*
 
 ## At a glance
 | | |
 |---|---|
-| Problem | 74 million Indians have vision impairment, and 97% of it is avoidable, mostly with glasses or cataract surgery. 74% of adults aged 50+ had uncorrected near vision (RAAB 2015–19, [Vashist 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9302795)). Of 971 Indian school children who had been given glasses, only 29.8% were wearing them ([Gajiwala 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8302287)) |
+| Problem | 74 million Indians have vision impairment, and 97% of it is avoidable, mostly with glasses or cataract surgery. 74% of adults aged 50+ had uncorrected near vision (RAAB 2015 to 2019, [Vashist 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9302795)). Of 971 Indian school children who had been given glasses, only 29.8% were wearing them ([Gajiwala 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8302287)) |
 | Why voice | A distance test puts you 3 m from the phone, so you cannot tap it. Today a second person has to stand at the phone: in Peek Acuity a tester swipes for you. With voice you can test yourself, in your own language, even if you cannot read: the E needs no letters |
 | Languages | Tamil, Hindi, Kannada, English: full screens, 30 recorded voice prompts each (Sarvam Bulbul) and answer words, with loanwords like "லெஃப்ட்". The Tamil, Hindi and Kannada text is machine translation, not yet reviewed by a native speaker. 7 more languages are in the picker as beta (Telugu, Bengali, Marathi, Gujarati, Odia, Malayalam, Punjabi): their screens are in English and they use the phone's own voice. Only Telugu has answer words, and they are not measured |
 | Works on | Any phone browser, no install, no sign-in. Offline after the first visit. Taps always work if voice fails. No key needed (`docker compose up`). Results stay on the phone unless you share them. Only voice answers reach the server, and it does not save them |
@@ -92,7 +92,7 @@ The prompts are recorded Sarvam Bulbul clips in 4 languages (`web/public/audio/`
 - Real speech, 30 Nov: one speaker said each answer word twice per language on the live site (`#/speech-test`, Sarvam Saaras, scored by the app's own parser). Tamil 10/10, Hindi 10/10, English 9/10. The miss: "can't see" came back as "Can see." with the t dropped. A whole reply of "can see" now counts as can't see, which can only lower a score (`tests/answers.test.ts`). Kannada not yet tested. n = 1 speaker. The recordings are not in the repo.
 - 10,000 virtual eyes per scenario through the real staircase, typical answers: 99.5% within 1 line. A 6/18-or-worse eye passes 0.11% of the time with no borderline rule, 0.09% with the borderline rule and one retest (CI gate: under 0.5%). With the retest: sensitivity 97.8%, specificity 96.0%, and 8.9% of truly passing eyes are asked to check again. With 5% of answers misheard: 99.3% within 1 line, 0.05% severe false pass. A person who only guesses: 1.08% severe false pass. `eval/results/patients.md`
 - Letters and pictures charts have simulated rows too, labelled preview, with no gates.
-- Own-voice matcher, held-out takes at 10 dB noise, computer voices: 75–93% correct, 0–2.5% wrong-confident. `eval/voicekey/RESULTS.md`
+- Own-voice matcher, held-out takes at 10 dB noise, computer voices: 75% to 93% correct, 0% to 2.5% wrong-confident. `eval/voicekey/RESULTS.md`
 - 448 unit tests, 273 browser tests (iPhone Safari engine, Android phone, laptop), CI on every push.
 - Agreement analysis for the real-people study: `npm run agreement -- results.csv` prints bias and Bland-Altman limits (example file `eval/agreement-example.csv`, synthetic numbers).
 - Language text status: `docs/LANGUAGE-REVIEW.md`. No native speaker has reviewed Tamil, Hindi or Kannada yet.
