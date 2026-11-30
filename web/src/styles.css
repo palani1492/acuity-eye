@@ -2932,7 +2932,7 @@ button.danger:not(.secondary) {
   border-radius: 4px;
   box-shadow:
     0 0 0 7px #fff,
-    0 0 0 8px #e2d1b6,
+    0 -1px 0 7.5px #ece0cc,
     0 18px 30px -18px rgba(92, 62, 30, 0.45);
 }
 /* Keys: ivory, raised, navy marks; they press down when tapped. */
@@ -3001,7 +3001,7 @@ button.danger:not(.secondary) {
     right: -8px;
     height: 34px;
     border-radius: 0 0 6px 6px;
-    background: linear-gradient(180deg, #fff 0, #fff 16px, rgba(255, 255, 255, 0));
+    background: linear-gradient(180deg, #fff 0, #fff 20px, rgba(255, 255, 255, 0));
     box-shadow: none;
   }
 }
