@@ -28,6 +28,7 @@ import { canUseMic, openMic, primeAudioContext } from './mic';
 import { SCREEN_LINES, SCREEN_PER_LINE, SCREEN_PASS_NEEDED, summary, sessionCsv, localDay, refer, retest, isRetest, getSessions, saveSession, type Session, type ScreenLine, type Screened } from './screener';
 import { rxPanel, rxLine } from './rx-ui';
 import { rxOlderThanYear, rxIsEmpty, type Rx } from './rx';
+import { rxCard } from './rx-card';
 import { ContrastRun, type TrialEngine, CONTRAST_DISTANCE_MM, CONTRAST_LOGMAR, STEP_COUNT, greyFor, stepLabel, stepLogCS, contrastBand } from './contrast';
 import { RULER_CM, openNearCam, readingAdd, formatAdd, type NearCam } from './nearpoint';
 import { encodeResult, decodeResult, waLink, followUpDays, addDays, icsEvent } from './report';
@@ -1450,6 +1451,14 @@ function renderResult(p: Person, shared: boolean, step: string) {
         shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
         h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
         h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
+        // Estimated glasses card (rx-card.ts): after the eyes, never for urgent symptoms. The old slip is phone only.
+        !isUrgent &&
+          rxCard(p, {
+            tx,
+            passLine,
+            rx: shared ? undefined : p.rx,
+            date: tested.toLocaleDateString(langInfo(lang()).bcp47, { day: 'numeric', month: 'short', year: 'numeric' }),
+          }),
         isCappedChart(p.chart) && h('p', { class: 'preview-note', 'data-testid': 'preview-note' }, tx(`opt.chart.${p.chart}` as CopyKey), ' · ', tx('opt.note')),
         h('p', { class: 'hint' }, tx('res.passLine', { line: lineByName(passLine).name }), ` · ${p.distanceMm / 1000} m`),
         // What to do next comes straight after the verdict: when to check again, where to go, then slip and sharing.
