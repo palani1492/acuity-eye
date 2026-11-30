@@ -12,3 +12,4 @@ spike/
 web/public/mediapipe/wasm/
 web/public/ocr/
 web/public/vad/
+!.env.example

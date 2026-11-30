@@ -1,5 +1,9 @@
 # Acuity: a family eye test you talk to
 
+**What:** a phone eye test you answer by voice, from 3 m away, in Tamil, Hindi, Kannada or English (or by tap).  
+**For whom:** Indian families, school teachers and ASHA workers. 74 million Indians have vision impairment, and 97.4% of it is avoidable.  
+**Try it now:** open https://acuity-eye.vercel.app/?sample=1 for a 60 to 90 second scripted run. No mic, no sign-in, nothing saved.
+
 A phone eye test for Indian homes, built for **India Runs on Voice** (Scaler × Wispr Flow, Round 2, "Build for Bharat"). Prop the phone up, stand 3 metres back and say which way the **E** points, in Tamil, Hindi, Kannada or English, or tap. It measures each eye, retests a weak eye through a pinhole, checks reading vision and asks five safety questions. Then it tells the family what to do next, and by when, in their language.
 
 **Live:** https://acuity-eye.vercel.app · **No mic? Watch a scripted run:** https://acuity-eye.vercel.app/?sample=1 · **Judges, 5 minutes:** [JUDGES.md](JUDGES.md) ([PDF](docs/JUDGES.pdf)) · **Deck:** [docs/Acuity-deck.pdf](docs/Acuity-deck.pdf) · **Run locally:** `docker compose up`, no keys
@@ -16,7 +20,7 @@ A phone eye test for Indian homes, built for **India Runs on Voice** (Scaler × 
 ## At a glance
 | | |
 |---|---|
-| Problem | 74 million Indians have vision impairment, and 97% of it is avoidable, mostly with glasses or cataract surgery. 74% of adults aged 50+ had uncorrected near vision (RAAB 2015 to 2019, [Vashist 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9302795)). Of 971 Indian school children who had been given glasses, only 29.8% were wearing them ([Gajiwala 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8302287)) |
+| Problem | 74 million Indians have vision impairment, and 97.4% of it is avoidable, mostly with glasses (uncorrected refractive error 41.5%) or cataract surgery (48%). 74.2% of adults aged 50+ had uncorrected near vision (RAAB 2015 to 2019, [Vashist 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9302795)). Of 971 Indian school children who had been given glasses, only 29.8% were wearing them ([Gajiwala 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8302287)) |
 | Why voice | A distance test puts you 3 m from the phone, so you cannot tap it. Today a second person has to stand at the phone, or a second screen shows the chart while the phone works as a remote. With voice you can test yourself, in your own language, even if you cannot read: the E needs no letters |
 | Languages | Tamil, Hindi, Kannada, English: full screens, 30 recorded voice prompts each (Sarvam Bulbul) and answer words, with loanwords like "லெஃப்ட்". The Tamil, Hindi and Kannada text is machine translation, not yet reviewed by a native speaker. 7 more languages are in the picker as beta (Telugu, Bengali, Marathi, Gujarati, Odia, Malayalam, Punjabi): their screens are in English and they use the phone's own voice. Only Telugu has answer words, and they are not measured |
 | Works on | Any phone browser, no install, no sign-in. Offline after the first visit. Taps always work if voice fails. No key needed (`docker compose up`). Results stay on the phone unless you share them. Only voice answers reach the server, and it does not save them |

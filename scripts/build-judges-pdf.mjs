@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { chromium } from '@playwright/test';
 const css = `body{font:11.5px/1.5 -apple-system,Helvetica,Arial,"Tamil Sangam MN","Kohinoor Devanagari","Noto Sans Tamil",sans-serif;color:#1a1a1a;max-width:100%}
 h1{font-size:21px;margin:0 0 6px}h2{font-size:15px;margin:18px 0 6px;break-after:avoid}h3{font-size:13px;break-after:avoid}
-img{max-width:100%;height:auto;break-inside:avoid}p:has(> img + img) img{width:31%!important;vertical-align:top}p > img:only-child{width:60%}
+img{max-width:100%;height:auto;break-inside:avoid}p:has(> img + img) img{width:24%!important;vertical-align:top}p > img:only-child{width:60%}
 pre{background:#f4f4f4;padding:8px;border-radius:4px;white-space:pre-wrap;font-size:10.5px;break-inside:avoid}
 code{font-size:10.5px;background:#f4f4f4;padding:0 2px;word-break:break-word}pre code{background:none}
 table{border-collapse:collapse;width:100%;font-size:10.5px;table-layout:fixed}tr{break-inside:avoid}
