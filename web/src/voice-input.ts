@@ -16,6 +16,8 @@ export interface VoiceHandlers<T> {
   onAnswer: (value: T, text: string) => void;
   /** Speech came in but held no answer. `misses` counts in a row; reset by a clear answer. */
   onUnclear: (misses: number, text: string) => void;
+  /** True: drop this phrase silently (no answer, no miss). */
+  ignore?: (text: string) => boolean;
   onState?: (s: ListenState, detail?: string) => void;
 }
 
@@ -62,6 +64,7 @@ export class VoiceInput<T> {
   }
   start() {
     this.l.start((text, alts) => {
+      if (this.h.ignore?.(text)) return; // e.g. the app's own question heard back while it is still being read
       const v = this.parse([text, ...alts], this.lang);
       if (v !== null) {
         this.misses = 0;

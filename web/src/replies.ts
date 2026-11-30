@@ -118,3 +118,13 @@ export function parseGo(text: string, lang: Lang): 'go' | 'wait' | 'skip' | null
   const found = (['go', 'wait', 'skip'] as const).filter((k) => (k === 'go' && yn === 'yes') || (k === 'wait' && yn === 'no') || any(k));
   return found.length === 1 ? found[0] : null;
 }
+
+/** Words of a phrase, lower-cased, punctuation dropped (any script). */
+export function echoWords(t: string): string[] {
+  return t.toLowerCase().replace(/[^\p{L}\p{N}\p{M}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+}
+/** Heard while the question plays: more than 3 words, or every word is one of the question's own, is the echo. */
+export function isEcho(heard: string, qWords: Set<string>): boolean {
+  const w = echoWords(heard);
+  return w.length === 0 || w.length > 3 || w.every((x) => qWords.has(x));
+}

@@ -908,10 +908,14 @@ body.sampling .test {
 }
 
 /* On the test screen the voice state is a band readable from 3 m: green while listening, ink when heard. */
+/* Fixed height: the letter is sized to the stage once per trial, so a band that grows to two lines ("Sorry, I didn't
+   catch that…") would push the stage under the crowding frame. Long messages get a smaller font instead. */
 .test-band .voice-status {
   display: grid;
   place-items: center;
-  min-height: 52px;
+  height: 52px;
+  overflow: hidden;
+  text-align: center;
   margin: 0;
   padding: 6px 14px;
   border-radius: 12px;
@@ -933,6 +937,12 @@ body.sampling .test {
 .test-band .voice-status[data-state='blocked'] {
   background: var(--amber-bg);
   color: #6d4100;
+}
+.test-band .voice-status[data-state='unclear'],
+.test-band .voice-status[data-state='blocked'] {
+  font-size: 1.05rem;
+  line-height: 1.12;
+  padding: 4px 10px;
 }
 @keyframes listen {
   50% {

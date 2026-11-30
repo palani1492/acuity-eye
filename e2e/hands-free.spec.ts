@@ -157,3 +157,56 @@ test('second eye: no repeated intro, so the mic is open when the first E shows; 
   await expect(page.getByTestId('optotype')).toBeVisible();
   await expect.poll(starts, { timeout: 1500 }).toBeGreaterThan(atMark);
 });
+
+// A fast reader answers a safety question before it has been read out; the app's own voice heard back is not an answer.
+test('safety questions: answer while the question is still being read; its own words heard back are ignored', async ({ page }, info) => {
+  test.skip(info.project.name === 'iphone', 'test WebKit has no speech voices, so a slow question cannot be faked');
+  test.setTimeout(90_000);
+  await silence(page);
+  await fakeRecognition(page);
+  await page.route('**/api/config', (r) => r.fulfill({ json: { stt: false } }));
+  await page.addInitScript(() => {
+    localStorage.setItem('eyecheck.settings', JSON.stringify({ lang: 'en', voice: true, chart: 'e' }));
+    window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
+      setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), /last few days|curtain/i.test(u.text) ? 6000 : 10);
+    };
+  });
+  await setup(page);
+  await page.getByTestId('eye-start').click();
+  await answerEye(page);
+  await page.waitForURL(/#\/check\/cover-left$/);
+  await sayAloud(page, 'start');
+  await answerEye(page);
+  await page.getByTestId('near-skip').click();
+  await page.waitForURL(/flags-sudden$/);
+  // The question echoed back: dropped silently, no "didn't catch that".
+  await sayAloud(page, 'in the last few days has sight');
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/flags-sudden$/);
+  await expect(page.getByTestId('voice-status')).not.toHaveAttribute('data-state', 'unclear');
+  const t0 = Date.now();
+  await sayAloud(page, 'no');
+  await page.waitForURL(/flags-curtain$/, { timeout: 2500 });
+  expect(Date.now() - t0, 'answered long before the 6 s question ended').toBeLessThan(2500);
+  await sayAloud(page, 'yes');
+  await page.waitForURL(/result|urgent|flags-pain$/, { timeout: 2500 });
+});
+
+test('test screen: "didn\'t catch that" never pushes the letter frame into the keypad (iPhone size, letters chart)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop', 'sets its own viewport');
+  await page.setViewportSize({ width: 440, height: 720 }); // short enough that the frame is fitted to the stage height, as on a real phone with a 6/60 letter
+  await silence(page);
+  await fakeRecognition(page);
+  await page.route('**/api/config', (r) => r.fulfill({ json: { stt: false } }));
+  await page.addInitScript(() => localStorage.setItem('eyecheck.settings', JSON.stringify({ lang: 'en', voice: true, chart: 'letters' })));
+  await setup(page);
+  await page.getByTestId('eye-start').click();
+  await expect(page.getByTestId('optotype')).toBeVisible();
+  for (let i = 0; i < 2; i++) await sayAloud(page, 'banana');
+  await expect(page.getByTestId('voice-status')).toHaveAttribute('data-state', 'unclear');
+  const box = (await page.getByTestId('optotype').boundingBox())!;
+  const pad = (await page.locator('.pad').boundingBox())!;
+  const band = (await page.locator('.test-band').boundingBox())!;
+  expect(box.y + box.height, 'frame bottom above the keypad').toBeLessThanOrEqual(pad.y + 0.5);
+  expect(box.y, 'frame top below the voice band').toBeGreaterThanOrEqual(band.y + band.height - 0.5);
+});

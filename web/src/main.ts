@@ -14,7 +14,7 @@ import { speakStep, stopSpeaking, unlockAudio } from './speak';
 import { registerServiceWorker, requestWakeLock } from './pwa';
 import { beep, chime } from './beep';
 import { VoiceInput, voiceSupported, loadConfig, parseDirection, serverSttOn } from './voice-input';
-import { parseYesNo, parseDigit, firstClear, parseGo } from './replies';
+import { parseYesNo, parseDigit, firstClear, parseGo, echoWords, isEcho } from './replies';
 import { parseAlternatives, TABLES } from './answers';
 import { plateSet, scoreColour } from './colour';
 import { parseDuoAlternatives, DUO_NOTE, type Duo } from './duochrome';
@@ -1026,6 +1026,8 @@ async function ask<T>(
   let done: ((v: T) => void) | null = null;
   const buttons = o.choices.map((c) => h('button', { class: `choice ${c.cls ?? ''}`, 'data-testid': c.testid, onclick: () => done?.(c.value) }, c.text));
   let speaking = false;
+  /** True while the question itself is read out: the mic stays open so a fast reader can answer at once (barge-in). */
+  let reading = false;
   const talk = async (key: CopyKey, vars?: Record<string, string>) => {
     speaking = true;
     voice?.pause();
@@ -1036,14 +1038,18 @@ async function ask<T>(
       if (!ctx.signal.aborted) voice?.resume();
     }
   };
+  const qWords = new Set(echoWords(o.q));
   const voice =
     voiceOn()
       ? new VoiceInput<T>(ctx.lang, o.parse, {
+          // While the question plays, the phone may hear its own voice. Only a short phrase that is not made of the
+          // question's own words counts; anything else is dropped without a "didn't catch that".
+          ignore: (text) => reading && isEcho(text, qWords),
           onAnswer: (v) => {
             if (!speaking) (buzz('accept'), done?.(v));
           },
           onUnclear: (misses) => {
-            if (speaking) return;
+            if (speaking || reading) return;
             buzz('again');
             status.dataset.state = 'unclear';
             status.textContent = tx(misses >= 2 ? 'voice.tap' : 'voice.again');
@@ -1080,12 +1086,17 @@ async function ask<T>(
       };
       ctx.signal.addEventListener('abort', () => reject(new Aborted()), { once: true });
     });
-    const reading = talk(o.qKey, o.qVars).catch((err) => {
-      if (err instanceof Aborted) throw err;
-    });
-    await Promise.race([reading, answer.then(() => stopSpeaking())]);
+    if (!sampling) voice?.start(); // listening from the start: the person may answer before the question ends
+    reading = true;
+    const read = say(ctx, o.qKey, o.qVars)
+      .catch((err) => {
+        if (err instanceof Aborted) throw err;
+      })
+      .finally(() => (reading = false));
+    await Promise.race([read, answer.then(() => stopSpeaking())]);
+    reading = false;
     if (!answered) {
-      voice?.start();
+      if (sampling) voice?.start();
       startSample();
     }
     return await answer;

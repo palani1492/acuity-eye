@@ -72,7 +72,11 @@ function playAudio(url: string): Promise<boolean> {
   return new Promise((resolve) => {
     player ??= new Audio();
     const a = player;
+    a.defaultPlaybackRate = SPEECH_RATE; // loading a new src resets playbackRate to this
     a.src = url;
+    a.playbackRate = SPEECH_RATE;
+    (a as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean }).preservesPitch = true;
+    (a as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
     currentAudio = a;
     let started = false;
     let settled = false;
@@ -107,7 +111,7 @@ function playAudio(url: string): Promise<boolean> {
     };
     const onStart = () => {
       started = true;
-      const d = Number.isFinite(a.duration) && a.duration > 0 ? a.duration * 1000 : MAX_CLIP_MS;
+      const d = Number.isFinite(a.duration) && a.duration > 0 ? (a.duration * 1000) / SPEECH_RATE : MAX_CLIP_MS;
       arm(Math.min(d, MAX_CLIP_MS) + 1500, true);
     };
     arm(4000, false);
@@ -137,11 +141,25 @@ function getVoices(): Promise<SpeechSynthesisVoice[]> {
   });
 }
 
+/**
+ * Female voices by name (iOS, macOS, Android, Windows). The recorded clips use a female voice (Sarvam "priya"), so a
+ * fallback line in a male voice sounds like a second person joining. Names only: the API has no gender field.
+ */
+const FEMALE = /\b(veena|isha|kajal|lekha|kiyara|vani|soumya|swara|heera|neerja|priya|aditi|raveena|samantha|karen|moira|tessa|serena|victoria|allison|ava|susan|zira|female)\b/i;
+const MALE = /\b(rishi|aaron|daniel|fred|alex|arthur|oliver|tom|ravi|hemant|prabhat|male)\b/i;
+const QUALITY = /enhanced|premium|natural|neural|online/i;
+
 export function pickVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisVoice | undefined {
   const norm = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase();
   const tag = langInfo(lang).bcp47.toLowerCase();
-  return voices.find((v) => norm(v) === tag) ?? voices.find((v) => norm(v).startsWith(`${lang}-`) || norm(v) === lang);
+  const exact = voices.filter((v) => norm(v) === tag);
+  const pool = exact.length ? exact : voices.filter((v) => norm(v).startsWith(`${lang}-`) || norm(v) === lang);
+  const score = (v: SpeechSynthesisVoice) => (FEMALE.test(v.name) ? 4 : 0) + (MALE.test(v.name) ? -4 : 0) + (QUALITY.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+  return pool.reduce<SpeechSynthesisVoice | undefined>((best, v) => (!best || score(v) > score(best) ? v : best), undefined);
 }
+
+/** Clips and the fallback voice play a little faster than they were recorded: fewer seconds per prompt, pitch kept. */
+export const SPEECH_RATE = 1.15;
 
 async function speakTts(text: string, lang: Lang, my: number): Promise<boolean> {
   if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return false;
@@ -152,7 +170,7 @@ async function speakTts(text: string, lang: Lang, my: number): Promise<boolean> 
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice;
     u.lang = voice.lang;
-    u.rate = 0.95;
+    u.rate = 1.05; // browser voices are slower than the clips at rate 1
     // Chrome sometimes never fires onend; resolve after a generous estimate.
     const guard = setTimeout(() => finish(), 3000 + text.length * 110);
     const finish = () => {
