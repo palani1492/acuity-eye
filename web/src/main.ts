@@ -20,6 +20,7 @@ import { plateSet, scoreColour } from './colour';
 import { parseDuoAlternatives, DUO_NOTE, type Duo } from './duochrome';
 import { swipeDir } from './swipe';
 import { h, svg, wait, Aborted } from './ui';
+import { clinicScene } from './clinic-art';
 import { openDistGuard } from './distguard';
 import { speechTestScreen } from './speechtest';
 import { prepChecklist } from './prep';
@@ -330,6 +331,7 @@ function guide() {
   return h(
     'figure',
     { class: 'guide', 'data-testid': 'guide' },
+    svg(clinicScene()),
     h('span', { class: 'guide-pic' }, doctorImg(112)),
     h('figcaption', { class: 'guide-say' }, tx('home.guide')),
   );
@@ -1490,7 +1492,7 @@ function renderResult(p: Person, shared: boolean, step: string) {
         h('h1', { tabindex: -1 }, tx('res.title', { name: p.name })),
         shared && h('p', { class: 'hint', 'data-testid': 'shared-note' }, tx('res.shared')),
         local && h('a', { class: 'link person-edit-link', href: `#/people/${p.id}`, 'data-testid': 'person-edit' }, tx('ppl.edit')),
-        h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, guideAvatar(), h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
+        h('section', { class: `light ${light}`, 'data-testid': 'light', 'data-light': light }, svg(clinicScene()), guideAvatar(), h('p', { class: 'light-head' }, tx(head[light][0])), h('p', {}, tx(head[light][1]))),
         h('div', { class: 'eyes' }, eyeRow('right'), eyeRow('left')),
         // Estimated glasses card (rx-card.ts): after the eyes, never for urgent symptoms. The old slip is phone only.
         !isUrgent &&

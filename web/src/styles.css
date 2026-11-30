@@ -2666,3 +2666,392 @@ button.danger:not(.secondary) {
 .sp .sp-word { font-size: clamp(2.4rem, 12vw, 4rem); font-weight: 700; text-align: center; margin: 1rem 0 0; }
 .sp .sp-summary { white-space: pre-wrap; font-size: 0.85rem; background: var(--card, #f6f3ec); padding: 0.75rem; border-radius: 0.75rem; }
 .sp input[type='text'] { width: 100%; box-sizing: border-box; }
+
+/* ---------- Her clinic ----------
+   The guide's portrait is painted in her consulting room: a peach-cream wall, soft window light from the left, a chart
+   out of focus behind her. Every screen stands in that room. The wall is one fixed layer behind the page (#app::before),
+   window light drifts across it slowly (#app::after, not on the eye test), and the controls are ivory and navy like her
+   coat and kurta, with her gold for focus. The eye test keeps its letter on a plain white lightbox: the room stops at the
+   lightbox frame, nothing is painted or moves inside it, and no size on that screen changes (the stage is measured). */
+:root {
+  --wall: #f8ebd9;
+  --wall-lo: #f2dfc4;
+  --ivory: #fffaf2;
+  --ivory-edge: #e4d3ba;
+  --desk: #ecd6b6;
+  --desk-lo: #dfc29b;
+  --paper-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) inset, 0 1px 2px rgba(92, 62, 30, 0.06), 0 10px 22px -16px rgba(92, 62, 30, 0.45);
+}
+#app {
+  position: relative;
+  isolation: isolate;
+}
+/* Behind the painted wall, the page takes the wall's lowest shade, so overscroll and tall pages never show a seam. */
+@media screen {
+  html,
+  body {
+    background: var(--wall-lo);
+  }
+}
+/* The wall: window light at the top left, the paint a shade deeper lower down, and a fine canvas grain. */
+#app::before,
+#app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+#app::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .28 0 0 0 0 .16 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(90% 60% at 0% 0%, rgba(255, 252, 245, 0.95), rgba(255, 252, 245, 0) 70%),
+    linear-gradient(180deg, var(--paper) 0%, var(--wall) 55%, var(--wall-lo) 100%);
+}
+/* Sunlight through the window blinds: three soft bars that drift and breathe. Transform and opacity only. */
+#app::after {
+  background:
+    linear-gradient(118deg, transparent 8%, rgba(255, 250, 238, 0.7) 14%, transparent 24%),
+    linear-gradient(118deg, transparent 26%, rgba(255, 250, 238, 0.5) 31%, transparent 38%),
+    linear-gradient(118deg, transparent 40%, rgba(255, 250, 238, 0.35) 44%, transparent 50%);
+  opacity: 0.9;
+  animation: clinic-sun 16s ease-in-out infinite alternate;
+}
+@keyframes clinic-sun {
+  from {
+    transform: translate3d(-3%, 0, 0);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate3d(3%, 0, 0);
+    opacity: 1;
+  }
+}
+/* The eye test: the room stays, the light stops (nothing moves near the letter). */
+#app:has(> .test)::after {
+  display: none;
+}
+
+/* Paper in the room: cards are ivory with a soft drop, like forms on her desk. */
+.eye-row,
+.near-row,
+.where,
+.counsel,
+.choice,
+.person,
+.person-extra,
+.prep {
+  box-shadow: var(--paper-shadow);
+}
+.eye-row,
+.near-row,
+.choice,
+.prep {
+  background: var(--ivory);
+  border-color: var(--ivory-edge);
+}
+/* Navy like her kurta, with a gold thread for focus. */
+.primary {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+    0 12px 22px -14px rgba(31, 42, 74, 0.75);
+  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 160ms ease;
+}
+.primary:active {
+  transform: translateY(1px) scale(0.99);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 6px 12px -10px rgba(31, 42, 74, 0.7);
+}
+.choice {
+  color: var(--brand);
+  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), border-color 140ms ease;
+}
+.choice:active {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) inset, 0 2px 6px -4px rgba(92, 62, 30, 0.45);
+}
+.secondary {
+  background: var(--ivory);
+  box-shadow: 0 8px 18px -14px rgba(31, 42, 74, 0.6);
+}
+
+/* Home: a window into her room. The painted corner (clinic-art.ts) fills the card; she stands in front of it and
+   speaks from the bubble. The room shows above the bubble; on small phones the strip is thinner so Start stays in view. */
+.guide {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: 104px 1fr;
+  align-items: end;
+  padding-top: 58px;
+  background: linear-gradient(180deg, #f7e6cf, #f1d9b9);
+  border: 1px solid #e7cba6;
+  box-shadow:
+    inset 0 0 0 4px rgba(255, 250, 241, 0.55),
+    0 14px 28px -20px rgba(92, 62, 30, 0.55);
+}
+.clinic-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* The desk edge she stands behind. */
+.guide::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 30px;
+  z-index: -1;
+  background: linear-gradient(180deg, #d9b68a, #c89d6c);
+  box-shadow: inset 0 2px 0 rgba(255, 240, 215, 0.6);
+}
+.guide-pic {
+  width: 104px;
+  height: 104px;
+  box-shadow:
+    0 0 0 3px var(--ivory),
+    0 0 0 5px var(--gold),
+    0 14px 24px -12px rgba(60, 36, 20, 0.6);
+}
+.guide-say {
+  background: var(--ivory);
+  border-color: #e6cfae;
+  box-shadow: 0 12px 22px -16px rgba(60, 36, 20, 0.55);
+}
+@media (max-width: 400px) {
+  .guide {
+    grid-template-columns: 78px 1fr;
+    padding-top: 40px;
+  }
+  .guide-pic {
+    width: 78px;
+    height: 78px;
+  }
+  .guide::after {
+    height: 24px;
+  }
+}
+@media (min-width: 900px) {
+  .guide {
+    grid-template-columns: 128px 1fr;
+    padding-top: 96px;
+  }
+  .guide-pic {
+    width: 128px;
+    height: 128px;
+  }
+}
+/* Her room settles in: the props fade up, she steps in, the light breathes, the plant sways a little. */
+.clinic-scene {
+  animation: clinic-fade 420ms var(--ease-out) both;
+}
+.guide-pic {
+  animation: clinic-arrive 520ms 80ms var(--ease-out) both;
+}
+@keyframes clinic-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+.clinic-scene .cl-light {
+  animation: clinic-breathe 7s ease-in-out infinite alternate;
+}
+@keyframes clinic-breathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.clinic-scene .cl-leaves {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: clinic-sway 5.5s ease-in-out infinite alternate;
+}
+@keyframes clinic-sway {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+/* The eye test, in her room. Chrome sits on the wall; the letter sits on a backlit white lightbox. */
+.test {
+  background: transparent;
+}
+.test-top {
+  color: #4f4a57;
+}
+.progress {
+  color: var(--brand);
+}
+.rung {
+  border-top-color: #e2cfb3;
+  color: #6b6472;
+}
+.rung[data-state='now'] {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.rung[data-state='now']::before {
+  border-top-color: var(--gold);
+}
+.rung[data-state='pass'] {
+  color: #2a6e45;
+}
+.test-band .voice-status {
+  background: var(--ivory);
+  box-shadow: inset 0 0 0 1px var(--ivory-edge), 0 8px 16px -14px rgba(92, 62, 30, 0.6);
+}
+.test-band .voice-status[data-state='listening'] {
+  background: var(--green-bg);
+  box-shadow: inset 0 0 0 1px #bfdcc8;
+}
+.test-band .voice-status[data-state='heard'] {
+  background: var(--brand);
+  box-shadow: none;
+}
+.heard-flash {
+  background: var(--brand);
+}
+.test-band .guide-avatar {
+  box-shadow: 0 0 0 2px var(--ivory), 0 0 0 3.5px var(--gold);
+}
+/* The lightbox: plain white, evenly lit. Its white runs 7 px past the stage (shadow spread, so the stage keeps its
+   measured size) before the frame, so the wall never touches the letter. */
+.stage {
+  background: #fff;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 7px #fff,
+    0 0 0 8px #e2d1b6,
+    0 18px 30px -18px rgba(92, 62, 30, 0.45);
+}
+/* Keys: ivory, raised, navy marks; they press down when tapped. */
+.pad button {
+  background: linear-gradient(180deg, #fffdf8, var(--ivory));
+  border-color: var(--ivory-edge);
+  color: var(--brand);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 2px 0 #dcc6a5,
+    0 8px 14px -10px rgba(92, 62, 30, 0.55);
+  transition: transform 110ms var(--ease-out), box-shadow 110ms var(--ease-out), background-color 120ms ease;
+}
+.pad button small {
+  color: #5b5867;
+}
+.pad button:active {
+  background: #f6ead8;
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 2px rgba(92, 62, 30, 0.18),
+    0 0 0 #dcc6a5;
+}
+.pad button:focus-visible {
+  outline-color: var(--gold);
+}
+.undo {
+  color: var(--brand);
+}
+.undo:active {
+  background: rgba(255, 250, 242, 0.8);
+}
+/* Portrait: the keys rest on her desk. A painted surface behind the footer (a pseudo-element, no layout). */
+@media not ((orientation: landscape) and (min-width: 760px)) {
+  .test footer {
+    position: relative;
+  }
+  .test footer::before,
+  .test footer::after {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    top: -6px;
+    left: -16px;
+    right: -16px;
+    bottom: calc(-12px - env(safe-area-inset-bottom));
+    background:
+      repeating-linear-gradient(178deg, rgba(120, 80, 40, 0) 0 9px, rgba(120, 80, 40, 0.045) 9px 11px),
+      linear-gradient(180deg, var(--desk), var(--desk-lo));
+    box-shadow:
+      inset 0 3px 0 rgba(255, 245, 228, 0.85),
+      inset 0 4px 0 rgba(150, 105, 60, 0.25),
+      0 -6px 14px -8px rgba(92, 62, 30, 0.25);
+  }
+  /* The lightbox's own light falls on the desk just below it, so a large letter that reaches past the stage still
+     ends on white, never on the wood. */
+  .test footer::after {
+    z-index: -1;
+    top: -8px;
+    bottom: auto;
+    left: -8px;
+    right: -8px;
+    height: 34px;
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(180deg, #fff 0, #fff 16px, rgba(255, 255, 255, 0));
+  }
+}
+
+/* Result: the verdict comes from her, in her room. The top of the card is a strip of the clinic (the same painting
+   as on home) fading into the verdict colour; her portrait, a size up, stands in front of it. */
+.result .light {
+  box-shadow: var(--paper-shadow);
+}
+.result .light:has(> .clinic-scene) {
+  isolation: isolate;
+  overflow: hidden;
+  padding-top: 64px;
+}
+.result .light > .clinic-scene {
+  grid-column: auto;
+  grid-row: auto;
+  inset: 0 0 auto;
+  height: 92px;
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent);
+  mask-image: linear-gradient(180deg, #000 50%, transparent);
+}
+.result .light:has(> .guide-avatar) {
+  grid-template-columns: 72px 1fr;
+}
+.result .light > .guide-avatar {
+  width: 72px;
+  height: 72px;
+  margin-top: -36px;
+  box-shadow: 0 0 0 3px var(--ivory), 0 0 0 4.5px var(--gold), 0 12px 20px -10px rgba(60, 36, 20, 0.55);
+}
+
+/* Intro art hangs on her wall like framed prints: a white mat in a thin wooden frame. */
+.cover-art,
+.pin-art,
+.dist-art,
+.near-art {
+  box-shadow:
+    0 0 0 6px var(--ivory),
+    0 0 0 8px #c9a274,
+    0 16px 26px -18px rgba(92, 62, 30, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app::after,
+  .clinic-scene,
+  .clinic-scene *,
+  .guide-pic {
+    animation: none !important;
+  }
+}
+@media print {
+  #app::before,
+  #app::after,
+  .clinic-scene {
+    display: none;
+  }
+}
