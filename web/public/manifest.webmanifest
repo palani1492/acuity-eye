@@ -4,8 +4,8 @@
   "description": "Voice-first family eye check. Screening only.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#eef3f2",
-  "theme_color": "#eef3f2",
+  "background_color": "#fbf4ea",
+  "theme_color": "#fbf4ea",
   "icons": [
     { "src": "/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }

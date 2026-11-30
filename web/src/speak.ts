@@ -38,14 +38,22 @@ export const AUDIO_BASE = '/audio';
 export async function speakStep(clipId: string, text: string, lang: Lang): Promise<SpeakResult> {
   stopSpeaking();
   const my = gen;
-  if (await playAudio(`${AUDIO_BASE}/${lang}/${clipId}.mp3`)) return 'audio';
-  if (my !== gen) return 'none'; // stopped while the clip was loading
-  if (await speakTts(text, lang, my)) return 'tts';
-  return 'none';
+  // <html data-speaking> lets the CSS give the guide avatar a "talking" cue while the voice plays.
+  const root = typeof document !== 'undefined' ? document.documentElement : null;
+  root?.setAttribute('data-speaking', '');
+  try {
+    if (await playAudio(`${AUDIO_BASE}/${lang}/${clipId}.mp3`)) return 'audio';
+    if (my !== gen) return 'none'; // stopped while the clip was loading
+    if (await speakTts(text, lang, my)) return 'tts';
+    return 'none';
+  } finally {
+    if (my === gen) root?.removeAttribute('data-speaking');
+  }
 }
 
 export function stopSpeaking(): void {
   gen++;
+  if (typeof document !== 'undefined') document.documentElement.removeAttribute('data-speaking');
   // Pause before cancelling: cancelling clears currentAudio, which used to leave the clip playing.
   const playing = currentAudio;
   currentAudio = null;
