@@ -67,12 +67,12 @@ export function waLink(text: string): string {
 }
 
 /**
- * Days until the follow-up. Urgent symptoms: today. Red: within 2 days. Amber: a month (matches "get an eye test within a month"; books the
+ * Days until the follow-up. Urgent symptoms: today. Red: a week (matches "Go within a week"). Amber: a month (matches "get an eye test within a month"; books the
  * glasses test). Green: a year (WHO/AAO yearly re-check for children and diabetics; adults also fine at a year).
  */
 export function followUpDays(light: Light, isUrgent: boolean): number {
   if (isUrgent) return 0;
-  if (light === 'red') return 2;
+  if (light === 'red') return 7;
   if (light === 'amber') return 30;
   return 365;
 }

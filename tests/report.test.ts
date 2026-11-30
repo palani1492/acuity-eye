@@ -59,7 +59,7 @@ describe('share, reminders, csv', () => {
   });
   it('follow-up: urgent today, red 2 days, amber a month, green a year', () => {
     expect(followUpDays('red', true)).toBe(0);
-    expect(followUpDays('red', false)).toBe(2);
+    expect(followUpDays('red', false)).toBe(7);
     expect(followUpDays('amber', false)).toBe(30);
     expect(followUpDays('green', false)).toBe(365);
   });
