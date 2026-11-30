@@ -32,7 +32,9 @@ All speech goes through `speakStep` (web/src/speak.ts): clip, else browser voice
 
 Stale clips: none. Every existing clip (22 keys x 4 languages = 88) matches the manifest hash of today's copy (tests/audio.test.ts enforces it).
 
-Missing clips: 8 keys x 4 languages = 32 clips. These currently fall back to the browser voice, which can be a different voice from "priya" in the middle of a session.
+Update, 30 Nov: commit 32f04f7 rendered the 8 missing keys. Now 30 keys x 4 languages = 120 clips, and no clip is missing. The text below records the state before that commit.
+
+Missing clips (before 32f04f7): 8 keys x 4 languages = 32 clips. These currently fall back to the browser voice, which can be a different voice from "priya" in the middle of a session.
 
 | Language | Clips | Characters |
 |---|---|---|

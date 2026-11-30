@@ -1,6 +1,14 @@
 # For judges: 5 steps, about 5 minutes
 
-Live app: **https://acuity-eye.vercel.app** (phone or laptop, Chrome or Safari). No sign-in. Results are kept on the phone; no server stores them.
+Live app: **https://acuity-eye.vercel.app** (phone or laptop, Chrome or Safari). No sign-in. Results stay on the phone. No server stores them.
+
+<p>
+<img src="docs/img/home.webp" width="30%" alt="Home screen">
+<img src="docs/img/test-ta.webp" width="30%" alt="The test in Tamil">
+<img src="docs/img/result-en.webp" width="30%" alt="Result for Amma">
+</p>
+
+*Home screen, the test in Tamil, and the result of the sample run.*
 
 ## 1. Watch a full check with no mic (60–90 s)
 
@@ -8,65 +16,72 @@ Open **https://acuity-eye.vercel.app/?sample=1**
 
 You should see:
 - A banner: *"Sample run: answers are scripted. Nothing is saved."*
-- The big tumbling E getting smaller, and a caption with the scripted answer, e.g. *Amma says: "left"*.
-- It ends on the **result screen**, amber: *"Distance vision is weak. Glasses will most likely help."*
-  - Right eye **6/9**. Left eye **6/18**, *with pinhole: 6/9*. The pinhole improved it, so glasses will likely fix it.
-  - Reading: **N8**, so small print is hard. It suggests reading glasses of about **+2.00** for age 54, to try and then confirm at an eye test.
-  - **See what Amma sees:** a bus board and shop sign blurred to her measured sight, next to a sharp version "With glasses". This is Peek Vision's sight-simulator idea. Families buy and wear glasses when they see the difference.
-  - Each eye also shows 20/x and logMAR for doctors, e.g. *20/60 · logMAR 0.48*.
-  - **Estimated glasses card**, laid out like a printed slip (R/L × SPH, CYL, AXIS, ADD): an SPH range per eye, *possible* astigmatism from the line clock (no axis: not measured) and the reading add. If a glasses slip is saved, it asks whether those glasses were worn and shows the change from the old slip. Labelled *Estimate from a screening, not a prescription*.
+- The tumbling E gets smaller. A caption shows the scripted answer, for example *Amma says: "left"*.
+- The run ends on the **result screen**, amber: *"Distance vision is weak. Glasses will most likely help."*
+  - Right eye **6/9**. Left eye **6/18**, *with pinhole: 6/9*. The pinhole improved the left eye, so glasses will likely fix it.
+  - Reading: **N8**, so small print is hard. For age 54 it suggests reading glasses of about **+2.00**, to try and then confirm at an eye test.
+  - **See what Amma sees:** a bus board and shop sign blurred to her measured sight, next to a sharp version labelled "With glasses". The idea comes from Peek Vision's sight simulator. It gives the family a reason to go. I have not measured whether it makes more people go.
+  - Each eye also shows 20/x and logMAR for doctors, for example *20/60 · logMAR 0.48*.
+  - **Estimated glasses card**, laid out like a printed slip (R/L × SPH, CYL, AXIS, ADD). It shows an SPH range per eye, *possible* astigmatism from the line clock (no axis, because the app does not measure it) and the reading add. If a glasses slip is saved, it asks whether those glasses were worn and shows the change from the old slip. The card says *Estimate from a screening, not a prescription*.
   - Where to go for a free check, a WhatsApp share button and a calendar reminder.
   - *"Screening only. Not a prescription."*
+
+![See what Amma sees: now, and with glasses](docs/img/sim.webp)
 
 ## 2. The same in Tamil
 
 Open **https://acuity-eye.vercel.app/?sample=1&lang=ta**
 
-The app speaks in recorded Tamil (Sarvam Bulbul clips, committed in `web/public/audio/ta/`). Captions show Tamil answer words such as *இடது* (left) and *மேலே* (up). Hindi: `&lang=hi`. Kannada: `&lang=kn`.
+The app speaks in recorded Tamil (Sarvam Bulbul clips in `web/public/audio/ta/`). Captions show Tamil answer words such as *இடது* (left) and *மேலே* (up). For Hindi, add `&lang=hi`. For Kannada, add `&lang=kn`. The Tamil, Hindi and Kannada text is machine translation, not yet reviewed by a native speaker.
 
 ## 3. Do it yourself, with taps or your voice
 
-1. On the home page, tap **Start eye check**. Type a name and age.
-2. **Card size:** hold any bank or ID card against the screen and drag until the box matches it. This sets the true letter size.
-3. **Distance:** stand 3 m away, or count 5 floor tiles of 60 cm. Prop the phone at eye height.
-4. Tap **Start** and walk back to the mark while a countdown runs (say **"start"** to skip it). Cover one eye. Say **up / down / left / right** or **"can't see"**, or tap the arrows.
-   - If the app can't hear you, it asks again and never scores that as wrong. After 2 tries it says a helper can tap the arrows.
-   - **No walking back:** the second eye and the pinhole retest start when you say **"start"** from the mark (**"wait"** pauses, **"skip"** skips the pinhole), or by themselves after a countdown. The same holds for the red-green extra check, which is read from the mark.
-   - Say **"no, left"** to fix your last answer.
-5. Answer the 5 yes/no safety questions. You can answer as soon as you have read one: the mic is open while it is read out, and the app ignores its own voice. Any "yes" (sudden loss, a curtain over your sight, pain, injury) shows **"Go to an eye hospital today"**.
+1. On the home page, tap **Start eye check**. Type a name and an age.
+2. **Card size:** hold a bank or ID card against the screen. Drag until the box matches the card. This sets the true letter size.
+3. **Distance:** stand 3 m away, or count 5 floor tiles of 60 cm. Put the phone at eye height.
+4. Tap **Start**. Walk back to the mark while the countdown runs (say **"start"** to skip it). Cover one eye. Say **up**, **down**, **left**, **right** or **"can't see"**, or tap the arrows.
+   - If the app cannot hear you, it asks again. It never scores an unclear answer as wrong. After 2 tries it tells you that a helper can tap the arrows.
+   - **No walking back:** say **"start"** from the mark to begin the second eye and the pinhole retest. Say **"wait"** to pause and **"skip"** to skip the pinhole. If you say nothing, each part starts when its countdown ends. The red-green extra check works the same way, from the mark.
+   - Say **"no, left"** to correct your last answer.
+5. Answer the 5 yes/no safety questions. You can answer while the app reads a question aloud. The mic stays open and the app ignores its own voice. A "yes" to any of the four warning signs (sudden loss, a curtain over your sight, pain, an injury) shows **"Go to an eye hospital today"**. A "yes" to diabetes adds a note to get a retina check every year.
 
-Voice on the live site uses Sarvam speech-to-text (Saaras): each short answer clip is sent to Sarvam and not stored by the app. If Sarvam is busy, out of credit or over the daily cap, the app switches to the browser's speech recogniser (in Chrome that runs on Google's servers). Taps always work.
+On the live site, voice uses Sarvam speech-to-text (Saaras v4). The app sends each short answer clip to Sarvam and does not store it. If Sarvam is busy, out of credit or over the daily cap, the app uses the browser's speech recogniser. In Chrome, that recogniser runs on Google's servers. Taps always work.
 
 ### Previews (built, not scored)
 
-- **Brightness and glare checklist:** on the distance screen, three lines before you start: screen brightness to full, no window or bright light behind the phone, room lights on. Text only.
-- **Voice badge and haptics:** a small badge shows which speech path is live (Sarvam, browser, off, or *Sample run*). On a phone that can vibrate, an accepted answer gives a short tick, "didn't catch that" a double pulse and a distance alert a long buzz. iPhone has no vibration in the browser, so nothing happens there.
-- **Camera distance guide:** on the distance screen tap *Check my distance with the camera (preview)*. The front camera finds your face and says *Step back*, *Come closer* or *Stop, you're at about 3.0 m*. Frames stay on the phone (MediaPipe face detector served from this site). It works best within about 2 m; at 3 m use the tape or tiles.
-- **Glasses prescription from a photo:** on the details screen (or under *More checks and tools* on the result screen) tap *Add glasses prescription from a photo (preview)*. On-device text recognition (tesseract.js) fills the right and left eye numbers; check them and save. It stays on the phone and is never in the share link. The result then shows *Glasses on file*.
-- **Result screen extras (real checks, not the sample run):** under the *More checks and tools* disclosure are the faint-letters contrast check (Pelli-Robson-like) and the near-point finder, both hints that never change the traffic light, plus a FHIR file for a clinic (an export, not an integration). Outside it: a printable A5 referral slip with a QR code of the share link, the person's trend from earlier checks, and, after a referral, a *Did you go?* question (asked again on the home screen when the app is reopened a day or more later). All of it stays on the phone.
-- **Letters and pictures charts:** home screen, *Chart type*. Results are capped at amber and marked not validated (`docs/PREVIEW-CHARTS.md`). The sample run always uses the E.
-- **Optional neural speech detector:** `?vad=silero` or the collapsed *Experimental* setting under the voice toggle (shown only when server speech is on). Off by default. About 17.7 MB of model and wasm load only when it is switched on; the service worker does not precache them.
-- **Borderline eye:** if an eye's result sits at the pass line and the last E decided it, the result is amber with *check this eye again* and one retest. The sample run never lands on this.
+- **Brightness and glare checklist:** the distance screen shows three lines before you start: screen brightness to full, no window or bright light behind the phone, room lights on. Text only.
+- **Voice badge and haptics:** a small badge shows which speech path is live (Sarvam, browser, off, or *Sample run*). On a phone that can vibrate, an accepted answer gives a short tick, "didn't catch that" gives a double pulse and a distance alert gives a long buzz. iPhone has no vibration in the browser, so nothing happens there.
+- **Camera distance guide:** on the distance screen, tap *Check my distance with the camera (preview)*. The front camera finds your face and says *Step back*, *Come closer* or *Stop, you're at about 3.0 m*. Frames stay on the phone (the MediaPipe face detector is served from this site). It works best within about 2 m. At 3 m, use the tape or the tiles.
+- **Glasses prescription from a photo:** on the details screen, or under *More checks and tools* on the result screen, tap *Add glasses prescription from a photo (preview)*. On-device text recognition (tesseract.js) fills in the right and left eye numbers. Check the numbers, then save. The slip stays on the phone and is never in the share link. The result then shows *Glasses on file*.
+- **Result screen extras (real checks, not the sample run):** the *More checks and tools* section holds the faint-letters contrast check (Pelli-Robson-like), the near-point finder and a FHIR file for a clinic (an export, not an integration). The two checks are hints and never change the traffic light. Outside that section you find a printable A5 referral slip with a QR code of the share link, the person's trend from earlier checks and, after a referral, a *Did you go?* question. The home screen asks it again when the app opens a day or more later. All of it stays on the phone.
+- **Letters and pictures charts:** on the home screen, open *Chart type*. Results are capped at amber and marked not validated (`docs/PREVIEW-CHARTS.md`). The sample run always uses the E.
+- **Optional neural speech detector:** add `?vad=silero`, or open the collapsed *Experimental* setting under the voice toggle (shown only when server speech is on). It is off by default. About 17.7 MB of model and wasm loads only when you switch it on. The service worker does not precache it.
+- **Borderline eye:** if an eye's result is at the pass line and the last E decided it, the result is amber with *check this eye again* and one retest. The sample run never lands on this.
 
 ## 4. Screener mode (teacher or health worker)
 
-On the home page, tap **Teacher or health worker? Screen a group**. Name the group (e.g. *Class 5B*), pick the pass line (6/9 for schools, 6/12 or 6/18 for adults) and test each child. The child points and you swipe the E the same way (as in Peek Acuity) or tap the arrow. The summary lists the children to refer first, and you can download a CSV.
+On the home page, tap **Teacher or health worker? Screen a group**. Name the group (for example *Class 5B*). Pick the pass line (6/9 for schools, 6/12 or 6/18 for adults). Then test each child. The child points, and you swipe the E the same way (as in Peek Acuity) or tap the arrow. The summary lists the children to refer first. You can download a CSV.
 
 ## 5. Run it and check the evidence yourself
 
 ```bash
-npm ci
-npm run check        # TypeScript + 448 unit tests + the simulated-patient gate
-npx playwright test  # 273 browser tests (some skip on WebKit: WebKit has no fake camera, mic or speech voices, layout checks run on laptop only): iPhone (Safari engine), Android phone, laptop; all speech stubbed
-docker compose up    # http://localhost:3000, works with no API key
+npm ci               # install the exact dependencies
+npm run check        # TypeScript, 448 unit tests and the simulated-patient gate
+npx playwright test  # 273 browser tests on iPhone (Safari engine), Android phone and laptop, speech stubbed
+docker compose up    # start the server at http://localhost:3000 (no API key needed)
 ```
+
+Some browser tests skip on WebKit, because WebKit has no fake camera, mic or speech voices. The layout checks run on laptop only.
 
 | Evidence | Result | Where |
 |---|---|---|
-| Simulated patients: 10,000 virtual eyes per scenario through the real staircase | 99.5% within 1 line of true acuity. **A 6/18-or-worse eye passed 0.11% of the time** with no borderline rule and 0.09% with the borderline rule and one retest (gate: under 0.5%, fails CI). With the retest: sensitivity 97.8%, specificity 96.0% at 6/12; 8.9% of truly passing eyes are asked to check again | `eval/results/patients.md` |
-| Same, with speech heard wrong 5% of the time | 99.3% within 1 line; severe false pass 0.13% with no rule, 0.05% with the retest | same |
-| Own-voice matcher (research module, not wired into the app yet): held-out takes, 10 dB noise | en 91%, kn 93%, hi 78%, ta 75% correct; **0–2.5% wrong-confident**, the rest re-asked | `eval/voicekey/RESULTS.md` |
-| Letters and pictures charts | Simulated rows exist, labelled preview, with no gates and no weight as evidence | same |
-| Letter size | 6/6 at 3 m = 4.36 mm (unit test); the 6/60 E measures 43.6 mm on screen in a browser test | `tests/optics.test.ts`, `e2e/check.spec.ts` |
+| Simulated patients: 10,000 virtual eyes per scenario through the real staircase | 99.5% within 1 line of true acuity. **A 6/18-or-worse eye passed 0.11% of the time** with no borderline rule and 0.09% with the borderline rule and one retest (gate: under 0.5%, fails CI). With the retest: sensitivity 97.8%, specificity 96.0% at 6/12. 8.9% of truly passing eyes are asked to check again | `eval/results/patients.md` |
+| Same, with 5% of answers heard wrong | 99.3% within 1 line. Severe false pass 0.13% with no rule, 0.05% with the retest | same |
+| Same, a person who only guesses | Severe false pass 1.74% with no rule, 1.08% with the retest | same |
+| Own-voice matcher (research module, not in the app): held-out takes, 10 dB noise, computer voices | en 91%, kn 93%, te 80%, hi 78%, ta 75% correct (84.6% pooled, below my 90% bar). **0.4% wrong-confident** overall (worst: hi 2.5%). The app asks again for the rest | `eval/voicekey/RESULTS.md` |
+| Letters and pictures charts | Simulated rows exist, labelled preview, with no gates and no weight as evidence | `eval/results/patients.md` |
+| Letter size | 6/6 at 3 m = 4.36 mm (unit test). The 6/60 E measures 43.6 mm on screen in a browser test | `tests/optics.test.ts`, `e2e/check.spec.ts` |
 
-**These numbers are synthetic** (virtual patients and computer voices), except one small real-speech check: one speaker, 30 words through Sarvam on the live site, Tamil 10/10, Hindi 10/10, English 9/10 (the miss, "can see" for can't see, is now handled; Kannada not yet). They test the procedure and the code, not real people. The clinical check, 30–50 people against a clinic chart, is planned for Round 3 (`docs/VALIDATION-PLAN.md`). Analysis for that study is ready: `npm run agreement -- eval/agreement-example.csv` prints bias and Bland-Altman limits on a synthetic example file. Language text has had no native-speaker review yet (`docs/LANGUAGE-REVIEW.md`).
+**These numbers are synthetic** (virtual patients and computer voices), with one exception. I ran a small real-speech check: one speaker, 30 words through Sarvam on the live site. Tamil 10/10, Hindi 10/10, English 9/10. The miss was "can see" for "can't see", and the parser now handles it. Kannada is not tested yet. The recordings are not in the repo. The synthetic numbers test the procedure and the code, not real people. The clinical check, 30–50 people against a clinic chart, is planned for Round 3 (`docs/VALIDATION-PLAN.md`). The analysis for that study is ready: `npm run agreement -- eval/agreement-example.csv` prints bias and Bland-Altman limits on a synthetic example file. No native speaker has reviewed the language text yet (`docs/LANGUAGE-REVIEW.md`).
+
+Screening only, not a prescription. Selling it in India would need a CDSCO licence and a clinical evidence file (my reading of the 2026 guidance, not legal advice: `docs/REGULATION.md`).
