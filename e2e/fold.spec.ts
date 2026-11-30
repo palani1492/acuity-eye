@@ -85,3 +85,36 @@ for (const [tag, vp] of [['dad', { width: 1067, height: 540 }], ['side', { width
     await page.waitForTimeout(300);
     await inView(page, 'countdown', vp); await inView(page, 'mark-start', vp);
   });
+
+// Small phones: no screen may scroll sideways (Undo beside the pad used to stick out 9-24 px at 360-390 px), and the
+// home Start button is on the first screen at 360x640.
+async function noSideScroll(page: Page, where: string) {
+  await page.waitForTimeout(300);
+  const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+  expect(sw, `${where}: page width`).toBeLessThanOrEqual(cw);
+}
+for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 844 }])
+  test(`no sideways scroll at ${vp.width}x${vp.height}; Start on the first screen`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop', 'sets its own viewport');
+    await silence(page);
+    await page.setViewportSize(vp);
+    await page.route('**/api/config', (r) => r.fulfill({ json: { stt: false } }));
+    await page.addInitScript(() => localStorage.setItem('eyecheck.settings', JSON.stringify({ lang: 'en', voice: false })));
+    await page.goto('/?seed=7');
+    await noSideScroll(page, 'home');
+    await inView(page, 'start', vp);
+    await page.getByTestId('start').click();
+    await page.getByTestId('who-next').click();
+    await noSideScroll(page, 'card');
+    await page.getByTestId('card-done').click();
+    await noSideScroll(page, 'distance');
+    await page.getByTestId('dist-ready').click();
+    await noSideScroll(page, 'cover eye');
+    await page.getByTestId('eye-start').click();
+    await expect(page.locator('[data-testid="optotype"]:visible')).toBeVisible();
+    await noSideScroll(page, 'test screen');
+    await inView(page, 'undo', vp);
+    await page.goto('/?seed=7');
+    await page.getByTestId('screener').click();
+    await noSideScroll(page, 'screener setup');
+  });
