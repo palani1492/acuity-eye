@@ -62,6 +62,7 @@ test('default: the detector is off, nothing from /vad is fetched, and the toggle
 });
 
 test('?vad=silero: loads from our own origin only and the tap run still completes', async ({ page, baseURL }) => {
+  test.setTimeout(90_000); // runs full checks; WebKit/CI runners are slow
   test.skip(test.info().project.name === 'iphone', 'headless WebKit has no fake mic');
   await prep(page);
   const w = watch(page);

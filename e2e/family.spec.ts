@@ -68,6 +68,7 @@ async function seed(page: Page, key: string, value: unknown) {
 }
 
 test('two checks for the same person show the trend, sparkline and the 2-line drop flag', async ({ page }) => {
+  test.setTimeout(90_000); // runs full checks; WebKit/CI runners are slow
   await prep(page);
   await runCheck(page, 'Amma', '54', '6/6', '6/9', true);
   await expect(page.getByTestId('trend')).toHaveCount(0); // first check: nothing to compare
