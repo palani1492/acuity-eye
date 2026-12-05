@@ -52,6 +52,7 @@ export class Listener {
   private serverStop: (() => void) | null = null;
   private loop = 0;
   private hardErrors = 0; // browser recogniser failing in a row (offline, no mic device)
+  private netFails = 0; // /api/stt calls failing in a row (offline, timeout)
 
   constructor(
     private lang: Lang,
@@ -176,6 +177,27 @@ export class Listener {
     }
   }
 
+  /**
+   * A /api/stt call failed (offline, timeout). The first miss just listens again; the second in a row means the
+   * network is down. Switch to the browser's recogniser if there is one, else stop and say so ("down": the screen
+   * shows the arrows message) instead of showing "Listening" forever. Returns true when the loop was handled here.
+   */
+  private networkFailed(my: number): boolean {
+    if (++this.netFails < 2 || my !== this.loop) return false;
+    this.netFails = 0;
+    if (recognitionCtor()) {
+      this.mode = 'browser';
+      reportLiveMode('browser');
+      this.serverStop = null;
+      if (this.listening) this.startBrowser();
+    } else {
+      this.active = false;
+      this.serverStop = null;
+      this.opts.onState?.('error', 'down');
+    }
+    return true;
+  }
+
   /** Record one phrase from the shared mic, send it, repeat. */
   private async startServer() {
     const my = ++this.loop;
@@ -258,6 +280,7 @@ export class Listener {
             signal: AbortSignal.timeout(12_000),
           });
           if (res.ok) {
+            this.netFails = 0;
             const { text, lang: detected } = (await res.json()) as { text?: string; lang?: string | null };
             if (my === this.loop && text?.trim()) this.onText(text, [text], detected ?? null);
           } else if (res.status === 429 || res.status === 501 || res.status === 502) {
@@ -272,7 +295,8 @@ export class Listener {
             }
           }
         } catch {
-          /* network error or timeout: listen again */
+          // Network error or timeout: listen again, but not forever (see networkFailed).
+          if (this.networkFailed(my)) return;
         }
       }
       if (outcome !== 'drop' && my === this.loop && this.listening) void this.startServer();
@@ -319,6 +343,7 @@ export class Listener {
               signal: AbortSignal.timeout(12_000),
             });
             if (res.ok) {
+              this.netFails = 0;
               const { text, lang: detected } = (await res.json()) as { text?: string; lang?: string | null };
               if (my === this.loop && text?.trim()) this.onText(text, [text], detected ?? null);
             } else if (res.status === 429 || res.status === 501 || res.status === 502) {
@@ -331,7 +356,7 @@ export class Listener {
               }
             }
           } catch {
-            /* network error or timeout: listen again */
+            if (this.networkFailed(my)) return;
           }
         }
         if (outcome !== 'drop' && my === this.loop && this.listening) void this.startServer();

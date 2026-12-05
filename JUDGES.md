@@ -108,7 +108,7 @@ Repo: https://github.com/palani1492/acuity-eye. About 9,000 own lines (9,061 cou
 |--|----------|
 | Languages | Full: Tamil, Hindi, Kannada, English (30 recorded voice prompts each, plus answer words). Beta, with English screens and the phone's own voice: Telugu, Bengali, Marathi, Gujarati, Odia, Malayalam, Punjabi |
 | Low-end phone | Any phone browser, no install, no sign-in. The E needs no reading |
-| Offline | Works offline after the first visit. Taps always work if voice fails |
+| Offline | Works offline with taps; voice needs a network (after two failed voice calls the app switches to the browser's own recogniser, or tells you to use the buttons) |
 | No key | `docker compose up` runs with no API key |
 | Privacy | Health data stays on the phone unless you share it. Only voice answers reach the server, and it does not save them |
 | Cost | Sarvam speech-to-text is about Rs 0.01 per answer (Rs 0.49 per minute, about 1.5 s per answer). A daily cap of 3,000 answers is about Rs 30 a day (`server/index.js`) |
