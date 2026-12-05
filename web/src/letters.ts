@@ -80,12 +80,42 @@ const NATIVE: Partial<Record<Lang, Record<Letter, string[]>>> = {
 };
 
 /**
+ * Closed set: the chart only has ten letters, so every OTHER letter name a recogniser can return is a mishearing of
+ * one of them, never a new answer. Each maps to the nearest Sloan letter by sound as Indian speakers say it, and the
+ * wrong guess costs one trial, where "unclear" costs a re-ask on every pass. Reasons:
+ *   B, P, W -> V   Indian English merges b/v/w ("vee" is heard as "B"; Tamil has no b/p split, "பி" is both); all end in "ee"/"yu" with a labial.
+ *   F       -> S   "eff" / "ess": same "e" + fricative frame; the fricative is the only difference and the one speakers blur.
+ *   T       -> D   "tee" / "dee": voicing is not kept (Tamil "டி" is both); "tea"/"tee" were already D.
+ *   G, J    -> Z   "jee" / "jay" vs "zed": Indian speakers say Z as "jed" (already in the Z table), so the affricate onset matches Z; K "kay" is only a vowel match.
+ *   M, L    -> N   "em" / "el" / "en": nasal and liquid swaps (n/l, m/n) are routine in Indian English, same "e" + consonant frame.
+ *   Q       -> K   "kyu" / "cue" starts with the K sound.
+ *   X       -> S   "eks" ends in the S sound and has the same "e" frame as "ess" ("ex" is already weak: it is also a word).
+ * Left unclear on purpose (no confident nearest letter, so re-ask): A "ay", E "ee", I "eye", U "you", Y "why".
+ * They are bare vowels or common words, and the sound sits equally near several Sloan letters (A: K "kay" / H "aitch"; E: C, D, V, Z all end in "ee").
+ */
+const CLOSED: Record<string, Letter> = {
+  b: 'V', p: 'V', w: 'V', pee: 'V', pea: 'V', dabalyu: 'V', dabliu: 'V',
+  f: 'S', eff: 'S', ef: 'S',
+  t: 'D',
+  g: 'Z', j: 'Z', gee: 'Z', jee: 'Z', jay: 'Z', jai: 'Z', jey: 'Z',
+  m: 'N', em: 'N', l: 'N', el: 'N', ell: 'N',
+  q: 'K', cue: 'K', queue: 'K', kyu: 'K', kew: 'K',
+  x: 'S', ex: 'S', eks: 'S', ecks: 'S',
+  // native script letter names for the same letters (ta, hi, kn, te)
+  'பி': 'V', 'பீ': 'V', 'டபிள்யூ': 'V', 'டபிள்யு': 'V', 'எஃப்': 'S', 'எப்': 'S', 'ஜி': 'Z', 'ஜே': 'Z', 'ஜீ': 'Z', 'எம்': 'N', 'எல்': 'N',
+  'கியூ': 'K', 'க்யூ': 'K', 'எக்ஸ்': 'S', 'டி': 'D', 'டீ': 'D',
+  'बी': 'V', 'पी': 'V', 'डब्ल्यू': 'V', 'डबल्यू': 'V', 'डबल्यु': 'V', 'एफ': 'S', 'जी': 'Z', 'जे': 'Z', 'एम': 'N', 'एल': 'N', 'क्यू': 'K', 'क्यु': 'K', 'एक्स': 'S', 'टी': 'D',
+  'ಬಿ': 'V', 'ಬೀ': 'V', 'ಪಿ': 'V', 'ಪೀ': 'V', 'ಡಬ್ಲ್ಯೂ': 'V', 'ಎಫ್': 'S', 'ಜಿ': 'Z', 'ಜೆ': 'Z', 'ಜೇ': 'Z', 'ಎಂ': 'N', 'ಎಲ್': 'N', 'ಕ್ಯೂ': 'K', 'ಎಕ್ಸ್': 'S', 'ಟಿ': 'D', 'ಟೀ': 'D',
+  'బి': 'V', 'పి': 'V', 'ఎఫ్': 'S', 'జి': 'Z', 'జె': 'Z', 'ఎం': 'N', 'ఎల్': 'N', 'క్యూ': 'K', 'ఎక్స్': 'S', 'టి': 'D',
+};
+
+/**
  * Aliases that are also everyday words ("is", "the", "and", "yes", "key"). They only decide when no clearer letter
  * is in the utterance and the utterance is short (three words or fewer), so "what is the weather" stays unclear.
  */
 const WEAK = new Set([
   'okay', 'ok', 'oh', 'are', 'owe', 'the', 'is', 'as', 'an', 'and', 'in', 'all', 'our', 'hour', 'be', 'bee', 'we', 'she', 'said', 'set', 'key', 'tea',
-  'yes', 'inn', 'end', 'age', 'each', 'ah', 'ow', 'ooh', 'ass', 'ace', 'yen', 'que', 'cay', 'err',
+  'pea', 'cue', 'queue', 'ex', 'yes', 'inn', 'end', 'age', 'each', 'ah', 'ow', 'ooh', 'ass', 'ace', 'yen', 'que', 'cay', 'err',
   'यस', 'येस', 'யெஸ்', 'யெஸ', 'ಯೆಸ್',
 ]);
 
@@ -116,6 +146,7 @@ export function letterWords(_lang?: Lang): Map<string, Letter> {
     if (!table) continue;
     for (const L of SLOAN) for (const w of table[L]) m.set(norm(w), L);
   }
+  for (const [w, L] of Object.entries(CLOSED)) m.set(norm(w), L);
   return m;
 }
 
