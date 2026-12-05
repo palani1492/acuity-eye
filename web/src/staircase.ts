@@ -157,9 +157,8 @@ export class Staircase {
   next(): Trial | null {
     if (this.s.phase === 'done') return null;
     if (!this.pending) {
-      const prev = this.done.at(-1)?.dir;
-      const choices = DIRS.filter((d) => d !== prev);
-      this.pending = { lineIdx: this.s.idx, dir: choices[Math.floor(this.rng() * choices.length)] };
+      // Independent uniform draw: a "never repeats" rule would let a guesser beat 1 in 4.
+      this.pending = { lineIdx: this.s.idx, dir: DIRS[Math.floor(this.rng() * DIRS.length)] };
     }
     return this.pending;
   }

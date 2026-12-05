@@ -63,14 +63,21 @@ describe('staircase (threshold mode)', () => {
     expect(s.result().trials).toBeLessThanOrEqual(5);
   });
 
-  it('never shows the same direction twice in a row', () => {
-    const s = new Staircase({ rng: seededRng(6) });
-    let prev: Dir | null = null;
-    for (let t = s.next(); t; t = s.next()) {
-      expect(t.dir).not.toBe(prev);
-      prev = t.dir;
+  it('draws each direction independently: repeats happen, and each direction is about 1 in 4', () => {
+    const rng = seededRng(6);
+    const s = new Staircase({ rng: seededRng(6), passNeeded: 5 });
+    const seq: Dir[] = [];
+    for (let t = s.next(); t && seq.length < 4000; t = s.next()) {
+      seq.push(t.dir);
       s.answer(t.dir);
     }
+    void rng;
+    const repeats = seq.filter((d, i) => i > 0 && d === seq[i - 1]).length;
+    // independent draws repeat about 1 time in 4 (a no-repeat rule gives exactly 0)
+    expect(repeats).toBeGreaterThan(0);
+    const share = repeats / (seq.length - 1);
+    expect(share).toBeGreaterThan(0.1);
+    expect(share).toBeLessThan(0.4);
   });
 
   it('undo replaces the last answer and shows the same E again', () => {

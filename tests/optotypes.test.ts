@@ -36,20 +36,29 @@ describe('SymbolStair', () => {
     expect(r.line).toBeNull();
     expect(r.logmar).toBeGreaterThan(1);
   });
-  it('never shows the same symbol twice in a row, and every symbol comes from the chart', () => {
+  it('draws symbols independently (repeats allowed), and every symbol comes from the chart', () => {
     for (const chart of ['letters', 'pictures'] as const) {
       const st = new SymbolStair(chart, { seed: 9 });
-      let prev = '';
       const seen = new Set<string>();
       for (let t = st.next(); t; t = st.next()) {
-        expect(t.dir).not.toBe(prev);
         expect(CHARTS[chart].symbols).toContain(t.dir);
         seen.add(t.dir);
-        prev = t.dir;
         st.answer(t.dir);
       }
       expect(seen.size).toBeGreaterThan(2);
     }
+    // across many runs, independent draws do repeat a symbol now and then
+    let repeats2 = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const st = new SymbolStair('letters', { seed });
+      let prev = '';
+      for (let t = st.next(); t; t = st.next()) {
+        if (t.dir === prev) repeats2++;
+        prev = t.dir;
+        st.answer(t.dir);
+      }
+    }
+    expect(repeats2).toBeGreaterThan(0);
   });
   it('next() is stable until answered, and undo shows the same symbol again ("no, D")', () => {
     const st = new SymbolStair('letters', { seed: 5 });
@@ -92,7 +101,7 @@ describe('SymbolStair', () => {
         for (let t = st.next(); t; t = st.next()) st.answer(alpha[Math.floor(rng() * alpha.length)]);
         if (st.result().passed) pass++;
       }
-      // symbols are never repeated, so a guesser is right slightly more often than 1/n; stay within 2.5x of the binomial
+      // symbols are drawn independently, so a guesser is right 1 time in n; stay within 2.5x of the binomial
       expect(pass / N).toBeLessThan(p * 2.5);
       expect(pass / N).toBeGreaterThan(p / 3);
     }
