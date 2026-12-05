@@ -77,3 +77,21 @@ describe('share, reminders, csv', () => {
     expect(toCsv([['Name', 'Right'], ['=HYPERLINK("x")', '6/9'], ['Ravi, K', null]])).toBe('"Name","Right"\r\n"\'=HYPERLINK(""x"")","6/9"\r\n"Ravi, K",""\r\n');
   });
 });
+
+describe('forged links are rejected (unsigned data)', () => {
+  const link = (right: unknown) => btoa(JSON.stringify({ v: 1, name: 'x', distanceMm: 3000, right }));
+  it('logMAR outside -0.3 to 1.3, a missing score, or a line the chart does not have', () => {
+    expect(decodeResult(link({ line: '6/6', logmar: 0, trials: 3 }))).not.toBeNull();
+    expect(decodeResult(link({ line: null, logmar: 1.3, trials: 3 }))).not.toBeNull();
+    expect(decodeResult(link({ line: '6/6', logmar: -0.31, trials: 3 }))).toBeNull();
+    expect(decodeResult(link({ line: '6/60', logmar: 1.31, trials: 3 }))).toBeNull();
+    expect(decodeResult(link({ line: '6/6', logmar: 99, trials: 3 }))).toBeNull();
+    expect(decodeResult(link({ line: '6/6', logmar: null, trials: 3 }))).toBeNull();
+    expect(decodeResult(link({ line: '6/5', logmar: 0, trials: 3 }))).toBeNull();
+    expect(decodeResult(link({ line: 7, logmar: 0, trials: 3 }))).toBeNull();
+    expect(decodeResult(link({ logmar: 0, trials: 3 }))).toBeNull();
+  });
+  it('a forged pinhole score is checked too', () => {
+    expect(decodeResult(link({ line: '6/24', logmar: 0.6, trials: 3, pinhole: { line: '6/6', logmar: -5, trials: 2 } }))).toBeNull();
+  });
+});

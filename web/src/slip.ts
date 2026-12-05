@@ -69,7 +69,7 @@ export function slipElement(p: Person, o: SlipOpts): HTMLElement {
       qr
         ? h('div', { class: 'slip-qr', 'data-testid': 'slip-qr' }, svg(qr.svg.replace('aria-label="QR code"', `aria-label="${tx('slip.qrAlt').replace(/"/g, '')}"`)), h('p', {}, tx('slip.scan'), bi && h('span', { class: 'slip-en' }, ` ${txEn('slip.scan')}`)))
         : h('p', { class: 'slip-noqr' }, o.appLink),
-      h('p', { class: 'slip-disc' }, h('strong', {}, 'Screening only, not a prescription.'), bi && ` ${tx('common.disclaimer')}`),
+      h('p', { class: 'slip-disc' }, h('strong', {}, 'Screening only, not a prescription.'), ' Self-reported screening done on a phone, not a clinical measurement.', bi && ` ${tx('common.disclaimer')}`),
     ),
   );
   return root;

@@ -2,6 +2,7 @@
  * Family report helpers. A shared result travels inside the link's #fragment, which browsers never send to a
  * server, so no server ever stores anyone's eye result. Calendar reminders carry no health detail.
  */
+import { lineIndex } from './optics';
 import type { Person } from './store';
 import type { Light } from './verdict';
 
@@ -43,7 +44,15 @@ export function decodeResult(code: string): Person | null {
     const o = JSON.parse(b64urlDecode(code)) as Record<string, unknown>;
     if (o.v !== 1 || typeof o.name !== 'string' || typeof o.distanceMm !== 'number') return null;
     if (o.age !== null && o.age !== undefined && typeof o.age !== 'number') return null;
-    const eyeOk = (e: unknown) => e === undefined || (typeof e === 'object' && e !== null && typeof (e as { logmar?: unknown }).logmar === 'number');
+    // A link is unsigned: anyone can type one. Accept only values the chart can produce (see LINES; 1.3 = worse than 6/60).
+    const scoreOk = (e: unknown): boolean => {
+      if (typeof e !== 'object' || e === null) return false;
+      const { line, logmar, trials } = e as { line?: unknown; logmar?: unknown; trials?: unknown };
+      if (typeof logmar !== 'number' || !Number.isFinite(logmar) || logmar < -0.3 || logmar > 1.3) return false;
+      if (line !== null && !(typeof line === 'string' && lineIndex(line) >= 0)) return false;
+      return trials === undefined || (typeof trials === 'number' && Number.isFinite(trials) && trials >= 0 && trials <= 200);
+    };
+    const eyeOk = (e: unknown) => e === undefined || (scoreOk(e) && ((e as { pinhole?: unknown }).pinhole === undefined || scoreOk((e as { pinhole?: unknown }).pinhole)));
     if (!eyeOk(o.right) || !eyeOk(o.left)) return null;
     const p = { id: 'shared', age: null, at: '', ...Object.fromEntries(KEYS.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])) } as Person;
     p.name = p.name.slice(0, 60);
