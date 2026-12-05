@@ -7,6 +7,7 @@
  *      ("no, left", "இல்ல இடது") → that last direction, flagged as a correction of the previous answer
  *      when it is the only direction; "up no down" in one phrase just answers this E with "down"
  *   3. anything else (no direction, two different directions without a correction) → unclear, ask again.
+ * A negation word after the last direction ("வலது இல்ல", "नीचे ना") or "not" right before it → unclear too.
  * "Unclear" is never scored as wrong.
  */
 import { soundKey } from './sound-key';
@@ -72,6 +73,7 @@ export const TABLES: Partial<Record<Lang, Table>> = {
 
 export type Parsed = { kind: 'answer'; answer: Answer; correction: boolean } | { kind: 'unclear' };
 
+const EN_NEGATORS = new Set(['not', "isn't", 'isnt', "aint", "ain't", 'never']);
 const WHOLE_CANTSEE = new Set(['can see', 'kan see', 'can si']);
 
 const norm = (s: string) =>
@@ -159,8 +161,9 @@ export function parseAnswer(text: string, lang: Lang): Parsed {
     const d = dirOf(w, c);
     if (d) found.push({ i, d });
   });
-  // Nothing matched: a short reply one letter off a Latin direction word ("laft", "righ") still answers; anything else is unclear.
-  if (!found.length && toks.length <= 3)
+  // Nothing matched: a one-word reply one letter off a Latin direction word ("laft", "righ") still answers; anything else is unclear.
+  // Only a lone word: in a sentence "night", "fight", "bright" are just words, not "right".
+  if (!found.length && toks.length === 1)
     toks.forEach((w, i) => {
       const d = nearDir(w);
       if (d) found.push({ i, d });
@@ -169,6 +172,12 @@ export function parseAnswer(text: string, lang: Lang): Parsed {
   const last = found[found.length - 1];
   const noBefore = toks.slice(0, last.i).some((w) => c.noWords.has(w) || c.noKeys.has(soundKey(w)));
   const distinct = new Set(found.map((f) => f.d));
+  // Negation after the direction ("வலது இல்ல", "नीचे ना") or English "not" right before it ("not left") says what the E is
+  // not, not what it is: ask again instead of scoring the named direction. "no, left" (a "no" before) still corrects.
+  const isNo = (w: string) => c.noWords.has(w) || c.noKeys.has(soundKey(w));
+  const noAfter = toks.slice(last.i + 1).some(isNo);
+  const notBefore = last.i > 0 && EN_NEGATORS.has(toks[last.i - 1]);
+  if (noAfter || notBefore) return { kind: 'unclear' };
   // "no, left" alone corrects the previous E; "up, no, down" in one breath is a change of mind about this E.
   if (noBefore) return { kind: 'answer', answer: last.d, correction: found.length === 1 };
   if (distinct.size === 1) return { kind: 'answer', answer: last.d, correction: false };

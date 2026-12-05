@@ -74,3 +74,35 @@ describe('plausible near-miss direction words answer instead of re-asking', () =
     for (const t of ['banana', 'hello there', 'what is the weather today', 'mmm']) expect(ans(t, 'en')).toBe('unclear');
   });
 });
+
+describe('negation after the direction asks again (not scored)', () => {
+  it('Tamil, Hindi, Kannada: direction then a no word', () => {
+    expect(ans('வலது இல்ல', 'ta')).toBe('unclear');
+    expect(ans('வலது இல்லை', 'ta')).toBe('unclear');
+    expect(ans('नीचे ना', 'hi')).toBe('unclear');
+    expect(ans('दाएं नहीं', 'hi')).toBe('unclear');
+    expect(ans('ಬಲ ಇಲ್ಲ', 'kn')).toBe('unclear');
+    expect(ans('ಎಡ ಅಲ್ಲ', 'kn')).toBe('unclear');
+  });
+  it('English: "not left" and "left no"', () => {
+    expect(ans('not left', 'en')).toBe('unclear');
+    expect(ans("it's not right", 'en')).toBe('unclear');
+    expect(ans('left no', 'en')).toBe('unclear');
+  });
+  it('a no before the direction is still a correction', () => {
+    expect(ans('no, left', 'en')).toBe('fix:left');
+    expect(ans('नहीं, दाएं', 'hi')).toBe('fix:right');
+    expect(ans('இல்ல இடது', 'ta')).toBe('fix:left');
+    expect(ans('ಇಲ್ಲ ಎಡ', 'kn')).toBe('fix:left');
+  });
+});
+
+describe('sound-alike words only count when they are the whole reply', () => {
+  it('one word: a near-miss still answers', () => {
+    expect(ans('laft', 'en')).toBe('left');
+    expect(ans('night', 'en')).toBe('right');
+  });
+  it('inside a sentence: night, fight, bright are not right', () => {
+    for (const t of ['good night', 'it is a fight', 'bright sun today']) expect(ans(t, 'en')).toBe('unclear');
+  });
+});
