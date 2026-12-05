@@ -12,8 +12,9 @@ const LANGS = new Set(['unknown', 'ta-IN', 'hi-IN', 'en-IN', 'bn-IN', 'mr-IN', '
 // Sarvam uses od-IN for Odia; browsers use or-IN.
 const SARVAM_LANG = { 'or-IN': 'od-IN' };
 
-/** @param {string} origin @param {string | undefined} host @param {Set<string>} extra */
+/** @param {string} origin @param {string | undefined} host comma separated host names @param {Set<string>} extra */
 export function originAllowed(origin, host, extra) {
+  // `host` may be one value or several (Host and X-Forwarded-Host): behind a proxy the public name is in the second.
   if (extra.has(origin.replace(/\/+$/, ''))) return true;
   let u;
   try {
@@ -22,7 +23,9 @@ export function originAllowed(origin, host, extra) {
     return false;
   }
   if (u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '[::1]') return true;
-  return !!host && u.host === host;
+  return String(host ?? '')
+    .split(',')
+    .some((h) => h.trim() !== '' && h.trim() === u.host);
 }
 
 /**
@@ -66,7 +69,7 @@ export function createApp(env, deps = {}) {
   // calling the paid speech API from a page. Calls with no Origin (curl, server to server, same-origin GET) pass; the rate limit covers them.
   app.use('/api', (req, res, next) => {
     const origin = req.headers.origin;
-    if (!origin || originAllowed(String(origin), req.headers.host, allowedOrigins)) return next();
+    if (!origin || originAllowed(String(origin), `${req.headers.host ?? ''},${req.headers['x-forwarded-host'] ?? ''}`, allowedOrigins)) return next();
     res.status(403).json({ error: 'origin not allowed' });
   });
 

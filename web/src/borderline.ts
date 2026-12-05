@@ -13,8 +13,8 @@
  *
  * Two strictnesses, one constant (BORDERLINE_RULE), numbers from eval/results/patients.md (10,000 eyes, 6/12):
  *  - 'narrow' (default): fewer re-checks. About 9% of truly passing eyes are asked to check again; always-guesses
- *    severe false pass 1.74% -> 1.02%.
- *  - 'any-wrong': a passed deciding line with even one wrong answer also counts. Always-guesses 1.74% -> 0.45%, but
+ *    severe false pass 1.89% -> 0.91%.
+ *  - 'any-wrong': a passed deciding line with even one wrong answer also counts. Always-guesses 1.74% -> 0.45% (measured before the 5 Dec independent-draw change), but
  *    about 26% of truly passing eyes are asked to check again.
  * A third rule, "probe E right but the full line then failed", added 6 to 18 points of re-checks and moved the
  * severe false pass by under 0.03 points, so it is not used.

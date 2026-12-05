@@ -63,21 +63,28 @@ describe('staircase (threshold mode)', () => {
     expect(s.result().trials).toBeLessThanOrEqual(5);
   });
 
-  it('draws each direction independently: repeats happen, and each direction is about 1 in 4', () => {
-    const rng = seededRng(6);
-    const s = new Staircase({ rng: seededRng(6), passNeeded: 5 });
+  it('draws each direction independently: about 1 in 4 repeats, each direction about 1 in 4', () => {
     const seq: Dir[] = [];
-    for (let t = s.next(); t && seq.length < 4000; t = s.next()) {
-      seq.push(t.dir);
-      s.answer(t.dir);
+    let repeats = 0;
+    let pairs = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = new Staircase({ rng: seededRng(seed) });
+      let prev: Dir | null = null;
+      for (let t = s.next(); t; t = s.next()) {
+        seq.push(t.dir);
+        if (prev) (pairs++, t.dir === prev && repeats++);
+        prev = t.dir;
+        s.answer(t.dir);
+      }
     }
-    void rng;
-    const repeats = seq.filter((d, i) => i > 0 && d === seq[i - 1]).length;
-    // independent draws repeat about 1 time in 4 (a no-repeat rule gives exactly 0)
-    expect(repeats).toBeGreaterThan(0);
-    const share = repeats / (seq.length - 1);
-    expect(share).toBeGreaterThan(0.1);
-    expect(share).toBeLessThan(0.4);
+    // a no-repeat rule would give 0 repeats and let a guesser who learns it beat 1 in 4
+    expect(repeats / pairs).toBeGreaterThan(0.22);
+    expect(repeats / pairs).toBeLessThan(0.28);
+    for (const d of ['up', 'down', 'left', 'right'] as Dir[]) {
+      const share = seq.filter((x) => x === d).length / seq.length;
+      expect(share).toBeGreaterThan(0.22);
+      expect(share).toBeLessThan(0.28);
+    }
   });
 
   it('undo replaces the last answer and shows the same E again', () => {

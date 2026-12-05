@@ -79,7 +79,7 @@ const md = [
   '',
   '## Sloan letters chart (gated)',
   '',
-  'Same 10,000 virtual eyes and the same real line logic, with 10 Sloan letters (guessing is right 1 time in 10) and a pass of 3 of 5. Chance of passing a 5-letter line by luck: 0.86%, below the E at 4 of 5 (1.56%). No borderline retest for letters. **Limit: the model has no letter-legibility term** (O/C/D are harder than others); only a study on people can show that.',
+  'Same 10,000 virtual eyes and the same real line logic, with 10 Sloan letters (guessing is right 1 time in 10) and a pass of 3 of 5. Chance of passing a 5-letter line by luck: 0.86%, below the home E at 3 of 5 (10.4%) and the screener E at 4 of 5 (1.56%). No borderline retest for letters. **Limit: the model has no letter-legibility term** (O/C/D are harder than others); only a study on people can show that.',
   '',
   '| Scenario | Within 1 line | Exact line | Bias (logMAR) | Sensitivity | Specificity | Severe false pass | Mean letters | 95th pct letters |',
   '|---|---|---|---|---|---|---|---|---|',

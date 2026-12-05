@@ -293,6 +293,9 @@ export class Listener {
               if (this.listening && my === this.loop) this.startBrowser();
               return;
             }
+            if (this.networkFailed(my)) return; // no browser speech: after two in a row say voice is down
+          } else if (res.status >= 500) {
+            if (this.networkFailed(my)) return; // proxy or platform error (504, 503): the same as no network
           }
         } catch {
           // Network error or timeout: listen again, but not forever (see networkFailed).
@@ -354,6 +357,9 @@ export class Listener {
                 if (this.listening && my === this.loop) this.startBrowser();
                 return;
               }
+              if (this.networkFailed(my)) return;
+            } else if (res.status >= 500) {
+              if (this.networkFailed(my)) return;
             }
           } catch {
             if (this.networkFailed(my)) return;

@@ -8,8 +8,18 @@ vi.mock('../web/src/mic', () => ({
   micRms: () => (loud ? 0.2 : 0),
   recorderMime: () => '',
 }));
+// Neural detector stand-in: ready = false runs the volume detector; ready = true runs startVadPhrase and hands over its callbacks.
+let gateReady = false;
+let gateCb: { onRealStart: () => void; onEnd: (pcm: Float32Array) => void; onMisfire: () => void } | null = null;
 vi.mock('../web/src/vad', () => ({
-  pageVad: () => ({ ensure: async () => {}, ready: false }),
+  pageVad: () => ({
+    ensure: async () => {},
+    get ready() {
+      return gateReady;
+    },
+    attach: (cb: NonNullable<typeof gateCb>) => ((gateCb = cb), () => {}),
+    fail: () => {},
+  }),
   pcmToWav: () => new ArrayBuffer(0),
 }));
 vi.mock('../web/src/voice-status', () => ({ reportLiveMode: vi.fn() }));
@@ -39,6 +49,8 @@ async function onePhrase() {
 describe('server speech with no network', () => {
   const fetchMock = vi.fn();
   beforeEach(() => {
+    gateReady = false;
+    gateCb = null;
     vi.useFakeTimers();
     fetchMock.mockReset();
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
@@ -102,5 +114,39 @@ describe('server speech with no network', () => {
     expect(states).not.toContain('error');
     expect(l.listening).toBe(true);
     l.stop();
+  });
+
+  it('server errors (504 from a proxy) count like a dead network', async () => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ ok: false, status: 504 });
+    const { Listener } = await import('../web/src/listen');
+    const states: [string, string | undefined][] = [];
+    const l = new Listener('en', { serverStt: true, endSilenceMs: 260, minSpeechMs: 100, onState: (s, d) => states.push([s, d]) });
+    l.start(() => {});
+    await onePhrase();
+    await onePhrase();
+    expect(states).toContainEqual(['error', 'down']);
+    expect(l.listening).toBe(false);
+  });
+
+  it('neural detector path: two failed phrases in a row also stop and say voice is down', async () => {
+    gateReady = true;
+    const { Listener } = await import('../web/src/listen');
+    const states: [string, string | undefined][] = [];
+    const l = new Listener('en', { serverStt: true, onState: (s, d) => states.push([s, d]) });
+    l.start(() => {});
+    await vi.advanceTimersByTimeAsync(100);
+    expect(gateCb).not.toBeNull();
+    gateCb!.onRealStart();
+    gateCb!.onEnd(new Float32Array(1600));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(states.some(([s]) => s === 'error')).toBe(false);
+    gateCb!.onRealStart();
+    gateCb!.onEnd(new Float32Array(1600));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(states).toContainEqual(['error', 'down']);
+    expect(l.listening).toBe(false);
   });
 });

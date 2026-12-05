@@ -103,7 +103,7 @@ export function simulate(partial: Partial<SimOptions> = {}, passLine = '6/12'): 
     truePassBl = 0;
   const trials: number[] = [];
   const useRule = o.borderline !== false;
-  // The retest draws from its own generator, so the first runs (and every older number) are reproduced exactly.
+  // The retest draws from its own generator, so the retest does not disturb the first run's draws. (Orientation draws became independent on 5 Dec, so numbers older than that do not reproduce.)
   const rng2 = seededRng(o.seed + 99991);
   let tpR = 0,
     fnR = 0,
@@ -115,7 +115,7 @@ export function simulate(partial: Partial<SimOptions> = {}, passLine = '6/12'): 
     const st = new Staircase({ mode: o.mode, fixedLine: o.fixedLine, passNeeded: o.passNeeded, rng });
     for (let tr = st.next(); tr; tr = st.next()) {
       const L = LINES[tr.lineIdx].logmar;
-      // 4 symbols: the original draw (unchanged RNG use, so every E row is reproduced exactly). More symbols: right with p = 1/symbols.
+      // 4 symbols: a uniform 1-in-4 guess, which does not exploit the (now independent) orientation draws. More symbols: right with p = 1/symbols.
       const guess = (): Answer => (n4 ? DIRS[Math.floor(rng() * 4)] : rng() < 1 / symbols ? tr.dir : (DIRS.find((d) => d !== tr.dir) as Answer));
       let a: Answer;
       if (rng() < o.lapse) a = guess();

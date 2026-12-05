@@ -76,3 +76,12 @@ describe('security headers', () => {
     expect(r.headers['content-security-policy']).toBeUndefined();
   });
 });
+
+describe('origin check behind a proxy', () => {
+  it('accepts the public name from X-Forwarded-Host', async () => {
+    const app = createApp({});
+    const get = (origin: string) => request(app).get('/api/config').set('host', 'internal:3000').set('x-forwarded-host', 'acuity.example').set('origin', origin);
+    expect((await get('https://acuity.example')).status).toBe(200);
+    expect((await get('https://evil.example')).status).toBe(403);
+  });
+});
