@@ -44,7 +44,15 @@
       "headers": [
         {
           "key": "Permissions-Policy",
-          "value": "microphone=(self), geolocation=(self)"
+          "value": "microphone=(self), geolocation=()"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
         }
       ]
     }

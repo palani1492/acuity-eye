@@ -35,6 +35,13 @@ export function originAllowed(origin, host, extra) {
 export function createApp(env, deps = {}) {
   const app = express();
   app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    // Same headers vercel.json sets, for the Docker / Node server. No CSP on purpose.
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'microphone=(self), geolocation=()');
+    next();
+  });
   app.use(compression());
   app.set('trust proxy', 1);
   const key = env.SARVAM_API_KEY || '';

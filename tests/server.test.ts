@@ -66,3 +66,13 @@ describe('server limits and origin check', () => {
     expect((await request(app).get('/api/config').set('origin', 'https://hall.example')).status).toBe(200);
   });
 });
+
+describe('security headers', () => {
+  it('nosniff, referrer policy and no geolocation', async () => {
+    const r = await request(createApp({})).get('/api/health');
+    expect(r.headers['x-content-type-options']).toBe('nosniff');
+    expect(r.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(r.headers['permissions-policy']).toContain('geolocation=()');
+    expect(r.headers['content-security-policy']).toBeUndefined();
+  });
+});
