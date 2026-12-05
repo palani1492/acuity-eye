@@ -121,9 +121,9 @@ I ran 10,000 virtual eyes per scenario through the real staircase code. Results 
 
 | Scenario | Result |
 |---|----------|
-| Typical answers | 99.5% within 1 line of true acuity. A 6/18-or-worse eye passed **0.11%** of the time with no borderline rule and **0.09%** with one retest. The CI gate is under 0.5%, and the build fails above it. With the retest: sensitivity 97.8%, specificity 96.0% at 6/12. 8.9% of truly passing eyes are asked to check again |
-| 5% of answers heard wrong | 99.3% within 1 line. Severe false pass 0.13% with no rule, 0.05% with the retest |
-| A person who only guesses | Severe false pass 1.74% with no rule, 1.08% with the retest |
+| Typical answers | 99.4% within 1 line of true acuity. A 6/18-or-worse eye passed **0.18%** of the time with no borderline rule and **0.09%** with one retest. The CI gate is under 0.5%, and the build fails above it. With the retest: sensitivity 97.8%, specificity 96.0% at 6/12. 9.2% of truly passing eyes are asked to check again |
+| 5% of answers heard wrong | 99.3% within 1 line. Severe false pass 0.07% with no rule, 0.02% with the retest |
+| A person who only guesses | Severe false pass 1.89% with no rule, 0.95% with the retest |
 | Sloan letters chart | 100.0% within 1 line. Severe false pass 0.00% typical, 0.04% for a guesser. The model has no letter-legibility term, so only people can test that |
 | Own-voice matcher (research module, not in the app) | Held-out takes, 10 dB noise, computer voices: 84.6% right overall (en 91.3%, kn 92.5%, te 80.0%, hi 77.5%, ta 75.0%), below my 90% bar. **0.4% wrong-confident** (worst: hi 2.5%). The app asks again for the rest. See `eval/voicekey/RESULTS.md` |
 

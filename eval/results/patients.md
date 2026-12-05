@@ -7,14 +7,14 @@ Observer model and limits: `eval/patients.ts`. This tests the procedure, not the
 
 | Scenario | Within 1 line | Exact line | Bias (logMAR) | Mean E's | 95th pct E's |
 |---|---|---|---|---|---|
-| Home check, typical answers (guess 50%, lapse 2%) | 99.5% | 79.7% | -0.017 | 11.3 | 17 |
-| Home check, speech heard wrong 2% of the time | 99.4% | 79.5% | -0.015 | 11.6 | 18 |
-| Home check, speech heard wrong 5% of the time | 99.3% | 79.0% | -0.011 | 11.9 | 20 |
-| Home check, always guesses instead of "can't see" | 95.0% | 68.7% | -0.057 | 12.0 | 19 |
-| Home check, distracted (lapse 5%) | 99.5% | 79.3% | -0.016 | 11.6 | 19 |
+| Home check, typical answers (guess 50%, lapse 2%) | 99.4% | 79.9% | -0.017 | 11.3 | 17 |
+| Home check, speech heard wrong 2% of the time | 99.4% | 79.4% | -0.014 | 11.6 | 18 |
+| Home check, speech heard wrong 5% of the time | 99.3% | 79.0% | -0.010 | 11.8 | 20 |
+| Home check, always guesses instead of "can't see" | 95.0% | 68.4% | -0.057 | 12.1 | 19 |
+| Home check, distracted (lapse 5%) | 99.4% | 80.1% | -0.014 | 11.6 | 19 |
 | Screener, one line 6/12, pass 3 of 5 (WHO) | — | — | — | 3.4 | 5 |
 | Screener, one line 6/12, pass 4 of 5 (Indian school practice) | — | — | — | 2.9 | 5 |
-| Screener 4 of 5, child always guesses | — | — | — | 3.2 | 5 |
+| Screener 4 of 5, child always guesses | — | — | — | 3.1 | 5 |
 
 ## Borderline eyes and the retest
 
@@ -24,14 +24,14 @@ A borderline eye (`web/src/borderline.ts`, rule `narrow`: the result is at the p
 
 | Scenario | Borderline (all eyes) | Truly passing eyes sent to retest | Severe false pass, no rule | Severe false pass, borderline = refer | Severe false pass, with one retest | Sensitivity, borderline = refer | Specificity, borderline = refer | Sensitivity, with retest | Specificity, with retest | Still borderline after retest |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Home check, typical answers (guess 50%, lapse 2%) | 6.0% | 8.9% | 0.11% | 0.09% | 0.09% | 98.3% | 88.7% | 97.8% | 96.0% | 1.4% |
-| Home check, speech heard wrong 2% of the time | 6.4% | 9.6% | 0.23% | 0.14% | 0.14% | 98.4% | 87.5% | 98.0% | 95.8% | 1.3% |
-| Home check, speech heard wrong 5% of the time | 6.7% | 11.1% | 0.13% | 0.05% | 0.05% | 98.5% | 85.2% | 98.1% | 94.4% | 1.6% |
-| Home check, always guesses instead of "can't see" | 8.2% | 8.2% | 1.74% | 1.02% | 1.08% | 95.6% | 90.0% | 94.2% | 97.4% | 1.8% |
-| Home check, distracted (lapse 5%) | 6.7% | 10.3% | 0.04% | 0.00% | 0.00% | 98.4% | 87.0% | 98.0% | 96.3% | 1.4% |
-| Screener, one line 6/12, pass 3 of 5 (WHO) | 8.6% | 3.6% | 1.94% | 0.64% | 0.69% | 97.6% | 93.2% | 97.1% | 96.6% | 1.2% |
-| Screener, one line 6/12, pass 4 of 5 (Indian school practice) | 6.1% | 12.9% | 0.18% | 0.05% | 0.05% | 99.8% | 77.8% | 99.8% | 87.0% | 1.4% |
-| Screener 4 of 5, child always guesses | 9.6% | 14.2% | 1.53% | 0.33% | 0.35% | 99.2% | 78.7% | 99.1% | 88.8% | 1.8% |
+| Home check, typical answers (guess 50%, lapse 2%) | 6.1% | 9.2% | 0.18% | 0.09% | 0.09% | 98.3% | 88.3% | 97.8% | 96.0% | 1.5% |
+| Home check, speech heard wrong 2% of the time | 6.4% | 10.2% | 0.20% | 0.05% | 0.05% | 98.3% | 86.7% | 97.8% | 95.3% | 1.4% |
+| Home check, speech heard wrong 5% of the time | 6.3% | 10.1% | 0.07% | 0.02% | 0.02% | 98.7% | 85.5% | 98.3% | 93.9% | 1.6% |
+| Home check, always guesses instead of "can't see" | 8.0% | 8.7% | 1.89% | 0.91% | 0.95% | 95.8% | 90.0% | 94.4% | 97.8% | 1.7% |
+| Home check, distracted (lapse 5%) | 6.4% | 9.3% | 0.22% | 0.16% | 0.16% | 98.3% | 88.3% | 97.7% | 96.1% | 1.3% |
+| Screener, one line 6/12, pass 3 of 5 (WHO) | 8.6% | 4.0% | 1.78% | 0.64% | 0.66% | 97.7% | 92.7% | 97.2% | 96.9% | 1.3% |
+| Screener, one line 6/12, pass 4 of 5 (Indian school practice) | 6.4% | 13.6% | 0.24% | 0.04% | 0.04% | 99.9% | 77.7% | 99.8% | 87.1% | 1.4% |
+| Screener 4 of 5, child always guesses | 9.3% | 13.4% | 1.76% | 0.57% | 0.59% | 99.1% | 78.4% | 99.0% | 88.1% | 1.7% |
 
 **All gates pass.**
 
@@ -51,5 +51,5 @@ Pictures for ages 3 to 6: 4 pictures, pass 4 of 5 (luck 1.56%). Not part of the 
 
 | Scenario | Within 1 line | Exact line | Bias (logMAR) | Sensitivity | Specificity | Severe false pass | Mean symbols | 95th pct symbols |
 |---|---|---|---|---|---|---|---|---|
-| Preview, Pictures: child (guess 80%, lapse 8%, softer edge), 4 pictures, pass 4 of 5 | 97.2% | 65.0% | 0.043 | 98.2% | 85.2% | 0.11% | 12.4 | 21 |
-| Preview, Pictures: child, screener, one line 6/12, 4 of 5 | — | — | — | 97.4% | 83.6% | 0.92% | 3.1 | 5 |
+| Preview, Pictures: child (guess 80%, lapse 8%, softer edge), 4 pictures, pass 4 of 5 | 97.2% | 64.4% | 0.044 | 98.4% | 84.3% | 0.20% | 12.5 | 21 |
+| Preview, Pictures: child, screener, one line 6/12, 4 of 5 | — | — | — | 97.7% | 83.0% | 0.85% | 3.1 | 5 |
