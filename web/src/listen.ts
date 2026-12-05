@@ -283,7 +283,7 @@ export class Listener {
             this.netFails = 0;
             const { text, lang: detected } = (await res.json()) as { text?: string; lang?: string | null };
             if (my === this.loop && text?.trim()) this.onText(text, [text], detected ?? null);
-          } else if (res.status === 429 || res.status === 501 || res.status === 502) {
+          } else if (res.status === 403 || res.status === 429 || res.status === 501 || res.status === 502) {
             // Server limit hit or no key: fall back to browser speech if we have it.
             this.opts.onState?.('error', 'server-limit');
             if (recognitionCtor()) {
@@ -346,7 +346,7 @@ export class Listener {
               this.netFails = 0;
               const { text, lang: detected } = (await res.json()) as { text?: string; lang?: string | null };
               if (my === this.loop && text?.trim()) this.onText(text, [text], detected ?? null);
-            } else if (res.status === 429 || res.status === 501 || res.status === 502) {
+            } else if (res.status === 403 || res.status === 429 || res.status === 501 || res.status === 502) {
               this.opts.onState?.('error', 'server-limit');
               if (recognitionCtor()) {
                 this.mode = 'browser';

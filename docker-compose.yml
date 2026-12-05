@@ -7,5 +7,8 @@ services:
     environment:
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       DAILY_STT_CAP: ${DAILY_STT_CAP:-3000}
+      RATE_PER_HOUR: ${RATE_PER_HOUR:-300}
+      RATE_PER_DAY: ${RATE_PER_DAY:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
       USAGE_TOKEN: ${USAGE_TOKEN:-}
     restart: unless-stopped

@@ -114,7 +114,7 @@ npx playwright test  # run the browser tests (speech is stubbed)
 docker compose up    # start the server at http://localhost:3000 (no key needed)
 ```
 
-Server speech-to-text is optional. To use it, put `SARVAM_API_KEY` in `.env`. `DAILY_STT_CAP` sets the maximum number of calls per day (default 3000).
+Server speech-to-text is optional. To use it, put `SARVAM_API_KEY` in `.env`. `RATE_PER_DAY` (alias `DAILY_STT_CAP`) sets the maximum number of calls per day for everyone (default 3000). `RATE_PER_HOUR` sets the per-IP hourly limit (default 300): raise it for a hall or school, where everyone shares one IP behind a NAT. `ALLOWED_ORIGINS` (comma separated) lists extra browser origins allowed to call `/api`; the app's own host and localhost are always allowed, other sites get 403. The Vercel function (`api/index.js`) runs the same Express app, so it uses the same settings.
 
 ## Stack
 Vite + TypeScript PWA (works offline with taps; voice needs a network), Express server, Vercel. Face detection for the distance preview: MediaPipe Tasks Vision (`@mediapipe/tasks-vision`, `blaze_face_short_range`), loaded only when the button is pressed, with its wasm and model served from this site (the wasm is copied from `node_modules` at build time). On-device OCR for the prescription preview: tesseract.js (worker, core and English model self-hosted, loaded only when a photo is used). Optional neural speech detector: @ricky0123/vad-web with onnxruntime-web, self-hosted. It is about 17.2 MB (model and wasm), fetched only when the detector is switched on, and not precached by the service worker. Network calls: Sarvam speech-to-text (on the live site), the browser's speech recogniser (fallback), and a WhatsApp share link when the family taps it.

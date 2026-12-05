@@ -12,6 +12,19 @@ const LANGS = new Set(['unknown', 'ta-IN', 'hi-IN', 'en-IN', 'bn-IN', 'mr-IN', '
 // Sarvam uses od-IN for Odia; browsers use or-IN.
 const SARVAM_LANG = { 'or-IN': 'od-IN' };
 
+/** @param {string} origin @param {string | undefined} host @param {Set<string>} extra */
+export function originAllowed(origin, host, extra) {
+  if (extra.has(origin.replace(/\/+$/, ''))) return true;
+  let u;
+  try {
+    u = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '[::1]') return true;
+  return !!host && u.host === host;
+}
+
 /**
  * Build the Express app. `env` is injected so tests can run with or without a key.
  * The server never receives or stores test results: those stay on the phone and travel only in a link's #fragment.
@@ -28,7 +41,27 @@ export function createApp(env, deps = {}) {
   const hasStt = Boolean(key);
   const transcribe = deps.transcribe ?? sarvamTranscribe;
   // One answer word is about 1.5 s at ₹0.49/min ≈ ₹0.01; 3000 clips ≈ ₹30/day. Counts are per server instance.
-  const guard = deps.guard ?? createGuard({ perHour: 300, dailyCap: Number(env.DAILY_STT_CAP) || 3000 });
+  // Per-IP hour limit and the all-users daily cap are env vars. A hall or school behind one NAT shares one IP: raise RATE_PER_HOUR there.
+  const guard =
+    deps.guard ??
+    createGuard({
+      perHour: Number(env.RATE_PER_HOUR) || 300,
+      dailyCap: Number(env.RATE_PER_DAY) || Number(env.DAILY_STT_CAP) || 3000,
+    });
+  const allowedOrigins = new Set(
+    String(env.ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((s) => s.trim().replace(/\/+$/, ''))
+      .filter(Boolean),
+  );
+
+  // Browsers always send Origin on a POST. Allow the app's own origin (same host), localhost, and ALLOWED_ORIGINS; refuse other sites
+  // calling the paid speech API from a page. Calls with no Origin (curl, server to server, same-origin GET) pass; the rate limit covers them.
+  app.use('/api', (req, res, next) => {
+    const origin = req.headers.origin;
+    if (!origin || originAllowed(String(origin), req.headers.host, allowedOrigins)) return next();
+    res.status(403).json({ error: 'origin not allowed' });
+  });
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/config', (_req, res) => res.json({ stt: hasStt }));
