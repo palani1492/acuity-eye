@@ -36,8 +36,8 @@ export interface ChartInfo {
   /**
    * Right answers needed to pass a 5-symbol line (null = the E's own rule applies).
    * Letters 3 of 5: guessing at 1/10 passes a line with p = C(5,3)·0.1³·0.9² + 5·0.1⁴·0.9 + 0.1⁵ = 0.86%. That is
-   * already below the E's 4 of 5 at 1/4 (1.56%), and well below the E's 3 of 5 (10.4%), so a looser rule costs no
-   * more false passes than the E chart does. 4 of 5 would add little (0.05%) but would fail adults who misread one
+   * below the screener E's 4 of 5 at 1/4 (1.56%) and well below the home E's 3 of 5 (10.4%), so a looser rule costs
+   * no more false passes than the E chart does. 4 of 5 would add little (0.05%) but would fail adults who misread one
    * letter of five (O/C/D, S/Z are the common swaps).
    * Pictures 4 of 5: guess 1/4 is the E's guess rate, so use the E screener's stricter rule (1.56%).
    */
@@ -137,9 +137,7 @@ export class SymbolStair implements StairLike {
     const t = this.st.next();
     if (!t) return null;
     if (!this.pending) {
-      const prev = this.syms.at(-1);
-      const choices = this.alphabet.filter((s) => s !== prev);
-      this.pending = choices[Math.floor(this.symRng() * choices.length)];
+      this.pending = this.alphabet[Math.floor(this.symRng() * this.alphabet.length)];
     }
     return { lineIdx: t.lineIdx, dir: this.pending };
   }
